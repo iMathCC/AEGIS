@@ -1,14 +1,29 @@
 # Current State — Autonomous System
 
 ## Snapshot
-- Data: 2026-11-27
-- Branch: `delivery-25-polish-merge` (dirty, muitas alterações preexistentes preservadas)
-- Node: v24.22.3 / npm 11.19.1
-- OpenCode: v2.2.6 (`/home/matheus/.opencode/bin/opencode`)
-- D35: experiência diária evoluída em `/hoje` e `/revisao-diaria` (próxima ação explicável, ações rápidas iniciar/concluir/adiar com contratos existentes, revisão com planejado/executado/pendente e reflexão local honesta). Evidência: `docs/quality/DELIVERY_35_ACCEPTANCE_EVIDENCE.md`.
-- D34/D34.1: planejamento vs execução DTO oficial, longitudinal mínimo, feedback humano mínimo, dashboard E2E independente, C05 determinístico, fault injection E2E; auth E2E estabilizado. Evidência: `docs/quality/DELIVERY_34_ACCEPTANCE_EVIDENCE.md`.
+- Data: 2026-11-28
+- Branch local: `main` (worktree **suja**, 381 entradas modificadas/não rastreadas preservadas)
+- HEAD local: `9794b82911e3afd89199cf2aa08ad2b9aa8ae610`
+- `origin/main` remoto (ls-remote, sem fetch): `644c38eca7ab637a3e9015a22c9f0ef06a555215` (merge PR #1 informado pelo usuário)
+- Node local observado: v18.19.1 / npm 9.2.0 (**incompatível com `.nvmrc` 24 / engines >=24 <25**)
+- D49: auditoria de prontidão para produção concluída **sem operações remotas**. Classificação: **NOT READY FOR PRODUCTION**. Evidência: `docs/quality/DELIVERY_49_PRODUCTION_READINESS_ASSESSMENT.md`.
+- D45/D44/D47 (conforme checkpoint/usuário): correções e merge PR #1 reportados no remoto; **não revalidados no commit remoto** nesta auditoria por ausência de fetch/clone limpo.
+- D37: motor de captura de observações pessoais (`personal_observations`). Evidência: `docs/quality/DELIVERY_37_ACCEPTANCE_EVIDENCE.md`.
+- D35: experiência diária evoluída em `/hoje` e `/revisao-diaria`. Evidência: `docs/quality/DELIVERY_35_ACCEPTANCE_EVIDENCE.md`.
+- D34/D34.1: planejamento vs execução DTO oficial, longitudinal mínimo, feedback humano mínimo. Evidência: `docs/quality/DELIVERY_34_ACCEPTANCE_EVIDENCE.md`.
 - D33: inteligência operacional/longitudinal. Evidência: `docs/quality/DELIVERY_33_ACCEPTANCE_EVIDENCE.md`.
 - D32: integração de produto. Evidência: `docs/quality/DELIVERY_32_ACCEPTANCE_EVIDENCE.md`.
+
+## Delivery 49 (auditoria de preparação para produção)
+| Item | Estado | Evidência |
+|---|---|---|
+| Auditoria somente leitura, sem operações remotas | PASS | `docs/quality/DELIVERY_49_PRODUCTION_READINESS_ASSESSMENT.md` |
+| Matriz Cloudflare Free / config / secrets / DB / segurança / deploy / observabilidade | PASS (documental) | relatório D49 §§4-9 |
+| Validações locais completas em Node 24 | NOT RUN | ambiente local Node 18; D49-VAL-001 |
+| Estado git limpo e artefato remoto auditado | FAIL | D49-GIT-001 |
+| Rate limit adaptation/observations no filesystem auditado | FAIL/NOT VERIFIED remoto | D49-SEC-001 |
+| Secrets/D1 remoto/migrations remotas/quotas verificadas | NOT VERIFIED | D49-CFG-001 |
+| Go/No-Go | **NOT READY FOR PRODUCTION** | relatório D49 §12, §15 |
 
 ## Delivery 35 (experiência diária)
 | Item | Estado | Evidência |
@@ -19,6 +34,17 @@
 | Reflexão diária: sem contrato backend inventado; rascunho localStorage explícito | PASS | `DailyReviewPage.tsx` (rótulo device-local, não enviado à API) |
 | Testes unitários modelo hoje/revisão atualizados | PASS | `apps/web/test/today-model.test.ts` (13 passed) |
 | Validações gerais D35 | PASS | format/lint/typecheck/test/integration/e2e/build/db:generate/backup:drill/deploy:check verdes; e2e 15 passed/3 skipped/0 failed |
+
+## Delivery 37 (captura de observações pessoais e evidências)
+| Item | Estado | Evidência |
+|---|---|---|
+| Modelo `personal_observations` com kind intenção/planejamento/executado/resultado observado/resultado confirmado/inferência | PASS | `packages/db/src/schema/personal-observations.ts`, migração `0013_overrated_nebula.sql` |
+| Proveniência, confidence, evidência, correção com `superseded_by/correctsId`, auditoria atômica | PASS | `apps/api/src/modules/observations/service.ts`, `packages/db/src/repositories/observations.ts` |
+| API `/api/v1/observations` (list/create/get/correct/summary) | PASS | `apps/api/src/modules/observations/routes.ts`, `packages/shared/src/observations.ts` |
+| UI `/observacoes` com captura rápida, histórico, correção, origem e indicadores de cobertura | PASS | `apps/web/src/features/observations/ObservationsPage.tsx`, `apps/web/src/lib/navigation.ts` |
+| Indicadores sem zeros fictícios; limitações/cobertura explícitas | PASS | `packages/domain/src/observations.ts`, endpoint summary |
+| Testes domínio/API/migração/E2E isolado | PASS | `packages/domain/test/observations.test.ts`, `apps/api/test/observations/observations-api.test.ts`, `apps/api/test/db/observations-migration.test.ts`, `apps/web/e2e/observations.spec.ts` |
+| Validações gerais D37 | PASS | `docs/quality/DELIVERY_37_ACCEPTANCE_EVIDENCE.md` (format/lint/typecheck/test/test:integration/build/db:generate/backup:drill/deploy:check + E2E isolado 8789) |
 
 ## Delivery 34 (planejamento vs execução + longitudinal + feedback mínimo)
 | Item | Estado | Evidência |

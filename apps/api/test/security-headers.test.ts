@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { app } from '../src/app';
+import { API_CONTENT_SECURITY_POLICY, app } from '../src/app';
 
 const ORIGIN = 'https://personal-os.test';
 
@@ -21,6 +21,14 @@ describe('headers de segurança da API', () => {
       'max-age=15552000; includeSubDomains',
     );
     expect(response.headers.get('strict-transport-security')).not.toContain('preload');
+    expect(response.headers.get('content-security-policy')).toBe(API_CONTENT_SECURITY_POLICY);
+  });
+
+  it('aplica CSP às rotas públicas de autenticação', async () => {
+    const response = await app.request(`${ORIGIN}/api/v1/auth/csrf`, {}, env);
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-security-policy')).toBe(API_CONTENT_SECURITY_POLICY);
   });
 
   it('aplica as mesmas regras a respostas de erro autenticado', async () => {
@@ -49,6 +57,7 @@ describe('headers de segurança da API', () => {
     expect(response.headers.get('strict-transport-security')).toBe(
       'max-age=15552000; includeSubDomains',
     );
+    expect(response.headers.get('content-security-policy')).toBe(API_CONTENT_SECURITY_POLICY);
     for (const line of logs) {
       expect(line).not.toContain('SENSITIVE_MARKER');
     }

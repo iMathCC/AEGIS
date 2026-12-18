@@ -214,6 +214,9 @@ describe('estados de autenticação', () => {
     expect(() =>
       assertChallengeUsable({ ...valid, expiresAt: '2026-11-20T11:59:00.000Z' }, 'login', NOW),
     ).toThrow();
+    for (const expiresAt of ['', 'not-a-date']) {
+      expect(() => assertChallengeUsable({ ...valid, expiresAt }, 'login', NOW)).toThrow();
+    }
   });
 
   it('valida token de recuperação', () => {
@@ -226,5 +229,8 @@ describe('estados de autenticação', () => {
     expect(() =>
       assertRecoveryTokenUsable({ ...valid, expiresAt: '2026-11-20T11:00:00.000Z' }, NOW),
     ).toThrow();
+    for (const expiresAt of ['', 'not-a-date']) {
+      expect(() => assertRecoveryTokenUsable({ ...valid, expiresAt }, NOW)).toThrow();
+    }
   });
 });

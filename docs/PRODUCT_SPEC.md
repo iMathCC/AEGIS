@@ -4,6 +4,13 @@
 - **Data:** 2026-11-20
 - **Status:** Proposta para aprovação
 - **Responsável:** Engenharia de software
+- **Nota de implementação (Entrega 13, somente local):** Objetivos com horizonte, prazo, prioridade, critério de sucesso, marcos, progresso manual/métrico, arquivamento e priorização determinística passaram a existir em `/objetivos`. Projetos, tarefas, progresso derivado de projetos/tarefas e restauração de objetivos continuam pendentes; ver [ADR-0016](decisions/0016-objetivos-e-estrategia-de-vida.md).
+- **Nota de implementação (Entrega 15, somente local):** inteligência determinística e revisão semanal passaram a existir em `/inteligencia` e `/revisao`, sobre fatos reais de Estudos, Objetivos, Projetos, Tarefas e Execução. Projeções e recomendações são cálculos sob demanda, nunca gravados ou executados automaticamente; somente revisões com snapshot congelado e reflexões opcionais são persistidas. Ver [ADR-0018](decisions/0018-inteligencia-e-revisao-semanal.md).
+- **Nota de implementação (Entrega 16, somente local):** estratégia e planejamento passaram a existir em `/estrategia`, `/planejamento`, `/ciclos`, `/capacidade` e `/cenarios`, sobre áreas e metas reais. Visão é versionada, capacidade é configurada (não observada), prioridade sugerida nunca substitui a declarada, cenários não alteram fatos e revisões trimestrais congelam snapshot. Ver [ADR-0019](decisions/0019-planejamento-estrategico-e-cenarios.md).
+- **Nota de implementação (Entrega 17, somente local):** camada única de dados pessoais em `/financas`, `/saude`, `/treinamento`, `/leitura` (alias `/conhecimento`), `/tempo`, `/importacoes` e `/integracao`. Coleta manual ou por CSV/JSON com preview, validação, dedupe, correção versionada, proveniência e histórico. Nenhuma credencial de terceiro é solicitada e nenhum valor ausente é inventado. Ver [ADR-0020](decisions/0020-dados-pessoais-e-integracao.md).
+- **Nota de implementação (Entrega 18, somente local):** painel de vida e motor de decisão em `/inteligencia/vida`, `/inteligencia/alertas`, `/inteligencia/decisoes` e `/inteligencia/revisoes`. Alertas, recomendações e próximas ações são derivações determinísticas com evidência; apenas reconhecer/dispensar alerta é persistido. Nenhuma recomendação é executada e nenhuma relação entre domínios afirma causalidade. Ver [ADR-0021](decisions/0021-motor-de-decisao-e-painel-de-vida.md).
+- **Nota de implementação (Entrega 26, somente local):** painel longitudinal em `/desempenho`, `/desempenho/domínios`, `/desempenho/execução`, `/desempenho/padrões` e `/desempenho/revisões`, alimentado por `GET /api/v1/intelligence/performance`. Evolução, comparação, padrões, associações, simulações, execução e consolidações mensais/trimestrais reutilizam os motores já versionados; nenhum número é calculado no navegador e nenhum dado derivado é gravado. Janelas incompletas, ausências, hipóteses e simulações são declaradas como tal: ausência nunca é zero, estimativa nunca é tempo medido, correlação nunca é causalidade e simulação nunca é previsão. Nenhuma decisão pendente foi aprovada por esta entrega.
+- **Nota de implementação (Entrega 27, somente local):** motor de adaptação pessoal em `/adaptacao`, com propostas determinísticas, impactos, alternativas, simulações e registro explícito de decisão humana. Reutiliza sinais existentes de decisão/desempenho/planejamento/execução/dados pessoais; nenhuma recomendação é executada automaticamente, ausência não vira zero, simulação não é previsão e comparação de resultado é observacional sem causalidade. Ver [ADR-0022](decisions/0022-motor-de-adaptacao-pessoal.md).
 
 Este documento define **o que** o sistema deve fazer. Decisões de **como** estão em [ARCHITECTURE.md](ARCHITECTURE.md), [DATA_MODEL.md](DATA_MODEL.md) e nos [ADRs](decisions/).
 
@@ -112,6 +119,12 @@ Prioridade: **M** (must), **S** (should), **C** (could). Fase indica a primeira 
 | FR-012 | Navegação por período (dia, semana, mês, ano, intervalo customizado) | M | 2 | Filtro altera todos os widgets compatíveis e é refletido na URL |
 | FR-013 | Drill-down de indicador para observações de origem | S | 3 | Clique em ponto do gráfico lista observações que o compõem |
 | FR-014 | Comparação entre períodos e metas | S | 3 | Exibe valor atual, período anterior, variação e meta quando existir |
+| FR-077 | Centro de operação diário em `/hoje` com data local, ciclo e origem dos dados | M | 6 | Cabeçalho usa o fuso da conta; indicadores distinguem carregando, ausente, vazio e pronto |
+| FR-078 | Prioridades e próximas ações com evidência e elegibilidade | M | 6 | Origem de cada item visível; tarefa bloqueada não é sugerida; prioridade declarada não é sobrescrita |
+| FR-079 | Execução rápida de tarefa com versão e chave de idempotência | M | 6 | Conclusão usa `If-Match`/`Idempotency-Key` existentes e recarrega indicadores |
+| FR-080 | Capacidade declarada separada de compromisso estimado | M | 6 | Nenhum tempo realizado é inventado; ausência de perfil é informada |
+| FR-081 | Captura rápida de tarefa e sessão de estudo com contratos existentes | M | 6 | Validação antes da mutação; demais registros redirecionam ao módulo especializado |
+| FR-082 | Revisão diária com fatos, cálculos, recomendações e rascunho de reflexão não persistido | M | 6 | Reflexão nunca é preenchida automaticamente nem enviada; CTA para revisão semanal versionada |
 
 ### 6.3 Registro e planejamento
 
@@ -135,6 +148,11 @@ Prioridade: **M** (must), **S** (should), **C** (could). Fase indica a primeira 
 | FR-032 | Criar projetos vinculados a objetivo e/ou área | M | 2 | CRUD; projeto sem objetivo é permitido e sinalizado |
 | FR-033 | Calcular progresso de objetivo a partir de projetos/tarefas/métricas | S | 3 | Fórmula documentada e exibida; pesos configuráveis |
 | FR-034 | Arquivar objetivos/projetos sem apagar histórico | S | 2 | Arquivamento preserva vínculos e dados; restauração disponível |
+| FR-035 | Gerenciar projetos com situação, prioridade, prazo, marcos e vínculos opcionais a objetivos | M | 2 | `planned\|active\|paused\|completed\|cancelled\|archived`; many-to-many sem duplicar dados do objetivo |
+| FR-036 | Gerenciar tarefas com situação, prioridade, prazo, estimativa, projeto/marco/objetivo opcionais e conclusão rápida | M | 2 | `todo\|in_progress\|blocked\|completed\|cancelled`; conclusão idempotente e condicionada à versão |
+| FR-037 | Declarar dependências entre tarefas sem self-loop, ciclos ou referências inválidas | M | 2 | Validação antes da gravação; cancelamento de pré-requisito libera dependente |
+| FR-038 | Calcular progresso, atraso, bloqueio derivado, paralisação e próxima ação determinística | M | 2 | Canceladas fora do denominador; sem trabalho elegível progresso é `null`; explicação e versão do algoritmo |
+| FR-039 | Exibir painel de execução, linha do tempo e sinais degradáveis no dashboard central | M | 2 | Falha do módulo não derruba o dashboard; sem recomendação automática nem causalidade inventada |
 
 ### 6.5 Métricas e análise
 
@@ -148,6 +166,8 @@ Prioridade: **M** (must), **S** (should), **C** (could). Fase indica a primeira 
 | FR-045 | Calcular correlação entre métricas com tamanho de amostra e ressalvas | S | 3 | Coeficiente, n e aviso de correlação ≠ causalidade |
 | FR-046 | Detectar lacunas e valores discrepantes (outliers) | C | 3 | Lacunas listadas; outlier marcado, nunca removido automaticamente |
 | FR-047 | Comparar métricas de áreas diferentes em um mesmo painel | S | 3 | Seleção de até 6 séries com eixos normalizados |
+| FR-048 | Exibir evolução longitudinal por domínio com janelas, comparabilidade e limitações explícitas | M | 3 | Séries com no máximo 200 pontos, `null` preservado, janela incompleta sinalizada e nenhum cálculo no cliente |
+| FR-049 | Consolidar revisões mensais e trimestrais com snapshot imutável e versão de algoritmo | M | 3 | Snapshot persistido ou consolidação sob demanda explicitados; nenhuma versão antiga recalculada |
 
 ### 6.6 Projeções e recomendações
 
@@ -159,6 +179,10 @@ Prioridade: **M** (must), **S** (should), **C** (could). Fase indica a primeira 
 | FR-053 | Gerar recomendações determinísticas com evidências e nível de confiança | M | 5 | Cada recomendação referencia dados que a fundamentam |
 | FR-054 | Aceitar, dispensar ou marcar recomendação como executada | M | 5 | Estado persistido; nenhuma ação de negócio é executada automaticamente |
 | FR-055 | Usar provedor de IA externo opcional, com consentimento e sem quebrar o núcleo | C | 5 | Com IA desabilitada, todas as funções determinísticas continuam operando |
+| FR-056 | Detectar desvios e propor adaptações estratégicas com evidência, confiança e limitações | M | 5 | Propostas determinísticas, explicáveis e versionadas; nenhuma ação automática |
+| FR-057 | Simular alternativas de adaptação com premissas e trade-offs explícitos | M | 5 | Simulação rotulada como não preditiva; sem alterar fatos de domínio |
+| FR-058 | Registrar decisão humana de adaptação (aceitar/rejeitar/adiar) com auditoria e idempotência | M | 5 | Confirmação explícita, `If-Match`/version, `Idempotency-Key`, auditoria atômica |
+| FR-059 | Comparar resultado observado após decisão de adaptação sem inferir causalidade | S | 5 | Sem baseline/follow-up mensurável retorna `insufficient_data`; comparação observacional |
 
 ### 6.7 Módulos especializados
 
@@ -245,6 +269,47 @@ Prioridade: **M** (must), **S** (should), **C** (could). Fase indica a primeira 
 - Estados: `new`, `accepted`, `dismissed`, `acted`, `expired`. Nenhum estado altera dados de negócio automaticamente.
 - IA externa, se habilitada, apenas redige/explica recomendações; não calcula números oficiais nem escreve dados.
 
+### 8.6 Inteligência, revisão e honestidade dos dados (Entrega 15, somente local)
+
+- O painel de inteligência responde **o que aconteceu**, **o que avançou**, **o que ficou pendente**, **o que precisa de atenção** e **quais são os próximos passos**, sempre ligando cada número a uma fonte real e a um algoritmo versionado.
+- Observação, métrica, tendência, alerta, recomendação, projeção e cobertura são apresentados separadamente. Uma observação não é tendência; tendência exige pelo menos 3 pontos observados e projeção linear, pelo menos 4.
+- Dado ausente é `null` ou `insufficient_data`; nunca zero. Variação percentual com base zero ou ausente não é exibida como número. Ausência de registro não é afirmada como inatividade da pessoa.
+- Áreas sem fonte conectada (finanças, saúde, treino, leitura etc.) aparecem em `unconnectedAreas` com limitação explícita; nenhum valor é assumido para elas. Não há tempo de execução real de tarefas — apenas estimativa — e isso é sinalizado na cobertura.
+- A revisão semanal usa `local_date` e fuso IANA explícitos, compara a semana atual com a anterior, permite selecionar a semana corrente ou a anterior e salva um snapshot congelado com reflexões manuais opcionais. Atualizar reflexões não recalcula nem apaga o snapshot original; versões e histórico são preservados.
+- A linha do tempo usa eventos reais de `audit_log`, filtráveis e paginados, com DTOs curtos. Projeções insuficientes e recomendações são explicativas: nenhuma recomendação é executada automaticamente e nenhuma IA externa é habilitada.
+
+### 8.7 Estratégia e planejamento (Entrega 16, somente local)
+
+- A visão de vida é editável e versionada: declaração, princípios e resultados desejados ficam separados de metas concretas. Cada edição cria uma nova versão, preserva a anterior e registra a nota de mudança; nada é pré-preenchido com valores genéricos.
+- Áreas estratégicas e metas reaproveitam `areas` e `goals`. Metas concretas, resultados esperados e critérios de sucesso são distintos da visão e dos princípios.
+- Ciclos trimestrais registram nome, período, tema, metas selecionadas, resultados esperados, projetos prioritários e critérios de sucesso. Períodos inválidos ou sobrepostos a ciclos ativos/planejados/pausados são rejeitados; ciclos encerrados não voltam a estado mutável.
+- Capacidade é **configurada** pelo usuário (minutos semanais, reserva, distribuição por área, indisponibilidades e preferências textuais). Compromissos usam **estimativas** informadas; não existe tempo executado real. Tarefas concluídas, canceladas e bloqueadas ficam fora do cálculo e a cobertura parcial é exibida.
+- Priorização é explicável: fórmula, pesos, normalização, motivos e limitações são públicos. `declaredPriority` permanece intacto; `suggestedPriority` é apenas sugestão e nunca é gravada como prioridade oficial nem dispara ação.
+- Trade-offs descrevem disputa de recursos e sobrecarga sem recomendar abandono automático de nada.
+- Cenários copiam o estado lógico, aplicam hipóteses explícitas e comparam com a base. Metas, projetos, tarefas e observações reais não mudam e nenhuma tarefa é executada. Cenários salvos são hipóteses, não previsões.
+- Revisão trimestral só pode ser criada para ciclo concluído; reflexões pessoais são opcionais. O snapshot é congelado no salvamento: editar reflexões cria versão nova sem recalcular o passado silenciosamente.
+- Sinais de Inteligência (alertas, recomendações, cobertura e fontes com dados) vêm do mesmo motor determinístico da Entrega 15. Nenhuma recomendação é executada e nenhuma IA externa é usada.
+
+### 8.8 Camada de dados pessoais e integração (Entrega 17, somente local)
+
+- A cadeia `Coleta → Validação → Normalização → Persistência → Histórico → Integração → Análise → Decisão` é explícita: nada é persistido antes da validação e do preview, e nenhuma decisão é executada automaticamente.
+- Os onze domínios modelados são contas/categorias/transações/composição patrimonial, métricas/observações de saúde, sessões de treino, materiais/sessões/notas de leitura e registros de tempo. Cada registro guarda `source_id`, `external_id`, `origin_kind` (observado, estimado, derivado, importado ou corrigido), `confidence` e `algorithm_version`.
+- Coleta manual e importação CSV/JSON usam os mesmos contratos. O preview mostra linhas válidas, inválidas e duplicadas antes da confirmação; a confirmação grava lote, registros, proveniência e auditoria no mesmo lote atômico. Limites: 12.000 bytes e 200 linhas por chamada; conteúdos que parecem fórmula de planilha são rejeitados. Nenhuma dedupe apaga registros: ela sinaliza duplicatas para revisão humana.
+- Correção cria uma nova versão, marca a anterior como `superseded` e registra ambas as mudanças na auditoria. Histórico e listagens filtram versões superadas por padrão.
+- Resumos cobrem fluxo de caixa, patrimônio, cobertura de observações, sono/medidas de saúde, treino, leitura e tempo. Transferências entre contas próprias não entram como receita ou despesa; patrimônio é `null` quando não há composição informada no período; ausência de registro é limitação explícita, não zero.
+- Integração mostra quais fontes alimentam cada domínio e onde há sobreposição de período. Ela não afirma causalidade nem produz recomendação executável, e preserva os algoritmos das Entregas 15 e 16.
+- Privacidade reforçada: nunca solicitar senha bancária, token, cookie ou credencial de terceiro; snapshots de auditoria, logs e relatórios de importação não contêm descrições, notas, valores financeiros ou medições de saúde. Open Finance, E2EE e envio externo seguem fora do escopo.
+
+### 8.9 Inteligência, decisão e revisão integradas (Entrega 18, somente local)
+
+- O painel de vida reúne fatos observados, indicadores por área, comparações entre janelas equivalentes, alertas, recomendações, próxima ação e resumo entre domínios. Cada item distingue fato, indicador, tendência, hipótese, recomendação e simulação; quando a evidência é fraca, o estado é `insufficient_data`.
+- Toda conclusão mostra: dado identificado, fontes, período, observações e cobertura, dados ausentes, confiança, algoritmo versionado, cálculo e limitações. Nenhuma conclusão afirma causa; a ausência de registro não é ausência de atividade.
+- Alertas derivados de objetivos parados, esforço sem entrega, atrasos, bloqueios, capacidade, limites financeiros e áreas sem dados podem ser reconhecidos ou dispensados. Somente esse estado (com versão otimista) é gravado; o alerta continua sendo recalculado de forma determinística.
+- Recomendações mostram prioridade declarada, prioridade sugerida, impacto esperado, confiança e limitações. A sugestão **nunca** altera automaticamente prioridade, status ou capacidade; a decisão é humana.
+- A próxima ação prioriza tarefas executáveis com dependências resolvidas e, na ausência delas ou com dados insuficientes, propõe a coleta da informação que desbloqueia a análise.
+- Revisões semanal, mensal e trimestral comparam janelas equivalentes e marcam itens como observados, calculados ou insuficientes, com snapshot persistido apenas quando já existe registro salvo no período.
+- A interface é utilizável com dados incompletos: `null` é exibido como "dados insuficientes", nenhum indicador fictício aparece, e filtros de severidade/área/estado/período permitem chegar à evidência sem sair do produto.
+
 ## 9. Ambiguidades e decisões de produto
 
 | ID | Pergunta | Impacto | Recomendação | Status |
@@ -283,6 +348,10 @@ Não são metas de resultado pessoal; são critérios de que o **sistema** cumpr
 | --- | --- |
 | Área | Domínio de vida (finanças, estudos etc.) usado para agrupar entidades e dashboards |
 | Objetivo | Resultado desejado com horizonte, prazo e critério de sucesso mensurável |
+| Ciclo | Período trimestral com tema, metas selecionadas, resultados esperados e critérios de sucesso |
+| Capacidade configurada | Minutos semanais informados pelo usuário, com reserva, distribuição e indisponibilidades |
+| Capacidade comprometida | Soma de estimativas de tarefas elegíveis; nunca confundida com tempo executado |
+| Cenário | Cópia lógica do estado com hipóteses explícitas, usada somente para comparação |
 | Projeto | Esforço finito que contribui para um ou mais objetivos |
 | Evento | Acontecimento registrado pelo usuário, com data/hora e vínculos opcionais |
 | Observação | Valor de uma métrica em um instante, com origem e confiança |
@@ -291,3 +360,5 @@ Não são metas de resultado pessoal; são critérios de que o **sistema** cumpr
 | Recomendação | Sugestão fundamentada em evidências, sujeita a decisão humana |
 | Origem | Proveniência: manual, importação, integração, inferência ou cálculo |
 | Check-in | Registro diário subjetivo de estado e reflexão |
+| Command Center | Página `/hoje` que recompose leituras existentes em um fluxo operacional; não é novo sistema de tarefas nem nova engine |
+| Revisão diária | Visão de encerramento do dia; nesta versão a reflexão é rascunho local não persistido, distinto da revisão semanal versionada |

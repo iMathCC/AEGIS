@@ -7,7 +7,7 @@ para um plano pago.
 
 Estado atual: a conta Cloudflare foi autenticada via OAuth, o subdomínio `imathscc` está ativo e o Worker
 `personal-os` foi publicado em `https://personal-os.imathscc.workers.dev` (Delivery 8, versão
-`62f512ad-8778-4622-a787-979b3d5499be`). O D1 `personal-os` existe com as migrations `0000`–`0003` aplicadas.
+`62f512ad-8778-4622-a787-979b3d5499be`). O D1 `personal-os` existe com as migrations `0000`–`0003` aplicadas; a migração aditiva `0004` da Entrega 13 foi validada localmente e ainda não foi aplicada em produção. O parágrafo anterior é o registro histórico da publicação: as mudanças das Entregas 13 a 17, inclusive `0004`–`0008`, permanecem preparadas localmente, **sem aplicação remota**. O Worker publicado continua na versão da Entrega 10.
 Os três segredos estão configurados **somente no Worker remoto**; valores não são registrados aqui nem no Git.
 O plano Free foi confirmado pelo usuário no Dashboard. A configuração efetiva
 `apps/api/wrangler.production.toml` (gitignored) contém o UUID real do D1 e `RP_ID`/`ORIGIN` do hostname publicado.
@@ -141,8 +141,8 @@ relatórios. Nesta preparação nenhum banco remoto foi criado.
 
 ## 8. Como executar migrations
 
-Localmente, as migrations `0000`–`0003` já foram validadas do zero e em upgrade (drill da Entrega 6). A aplicação em
-banco vazio usa esta ordem: `0000` → `0001` → `0002` → `0003`.
+Localmente, as migrations `0000`–`0004` já foram validadas do zero e em upgrade (drills das Entregas 6 e 13). A
+aplicação em banco vazio usa esta ordem: `0000` → `0001` → `0002` → `0003` → `0004`.
 
 Somente com autorização e após a criação do D1 remoto, em workflow separado e aprovado:
 
@@ -226,7 +226,7 @@ Classificação de todos os serviços e recursos auditados:
 | --- | --- | --- | --- |
 | Workers | 1 Worker, API + roteamento | Gratuito dentro das cotas | 100 k req/dia, 10 ms CPU; excesso = erro, nunca fatura |
 | Workers Static Assets | Frontend, PWA, `_headers` | Gratuito com limites | Requisições ilimitadas; 20 k arquivos/versão; 25 MiB/arquivo |
-| D1 | 1 banco `personal-os`, migrations 0000–0003 | Gratuito dentro das cotas | 5 M leituras e 100 k escritas/dia, 500 MB/banco, 5 GB/conta, 10 bancos |
+| D1 | 1 banco `personal-os`, migrations 0000–0004 validadas localmente (0004 pendente em produção) | Gratuito dentro das cotas | 5 M leituras e 100 k escritas/dia, 500 MB/banco, 5 GB/conta, 10 bancos |
 | Workers Logs / Observability | Logs estruturados, `invocation_logs = false`, traces desligados | Gratuito com limites ou condições | 200 k eventos/3 dias até 01/12/2026; 0,5 GB/7 dias depois; sem upgrade pago |
 | Workers KV | **Não usado** | Gratuito com limites | Não criar namespace; inclusion no Free não autoriza uso descuidado |
 | R2 | **Não usado** (backups ficam em arquivos locais) | Gratuito com limites, mas evitado | Não criar bucket; backup remoto só com autorização |
@@ -257,7 +257,7 @@ npm run backup:d1 -- --mode remote --allow-remote \
 npm run restore:d1 -- --from backups/meu-backup       # somente em banco vazio
 ```
 
-- Allowlist de 15 tabelas de domínio/auditoria; `schema.sql` + `manifest.json` com SHA-256 e contagens.
+- Allowlist de 22 tabelas de domínio/auditoria (inclui `goal_milestones` desde a Entrega 13, as cinco tabelas de execução desde a Entrega 14 e `weekly_reviews` desde a Entrega 15); `schema.sql` + `manifest.json` com SHA-256 e contagens.
 - **Não** entram no backup: `sessions`, `recovery_codes`, `recovery_tokens`, `auth_challenges`, `idempotency_keys`
   e `rate_limits`. O usuário guarda os códigos de recuperação separadamente.
 - D1 Free oferece Time Travel de 7 dias como complemento; usar restore remoto é operação potencialmente destrutiva e
@@ -464,6 +464,100 @@ pessoal em produção. O primeiro registro de passkey exige autorização separa
   não foi alterado nesta entrega.
 - CPU p95 em ambiente publicado segue sem medição conclusiva; nenhuma otimização foi aplicada.
 
+## 17. Entrega 16 — planejamento estratégico no plano Free (somente local)
+
+- Nenhuma mudança de plano, billing, domínio, DNS, Worker, D1 remoto, segredo ou versão publicada. O Worker em
+  produção continua na versão da Entrega 10; as Entregas 12–16 permanecem no working tree, **sem commit/push/deploy**.
+- O módulo `/planejamento` reaproveita o mesmo Worker, D1 e assets. `0007_strategic_planning.sql` cria nove
+  tabelas aditivas somente em bancos locais/de teste; nenhuma migração remota foi aplicada e nenhuma migração
+  aplicada foi editada. `npx wrangler deploy --config apps/api/wrangler.production.toml --dry-run` validou
+  2403,24 KiB / 415,41 KiB gzip e encerrou sem publicar.
+- Não há novo recurso Cloudflare, fila, Cron, R2, token, API paga ou IA externa obrigatória. Os cálculos são
+  determinísticos e locais em `packages/domain`; cenários não executam tarefas nem alteram fatos reais.
+  Custo recorrente: **R$ 0** no plano Free.
+- Validação local sob Node 24.22.3 (runtime exigido por `engines`/`.nvmrc`): `npm run check` (307 testes),
+  `npm run test:integration` (38/38), `npm run backup:drill` (31 tabelas/43 linhas, checksum igual),
+  `npm audit --audit-level=high` (exit 0; 8 moderados dev-only), `npm run deploy:check` e dry-run do Wrangler.
+- Ressalvas operacionais inalteradas: CPU p95 em produção sem amostra suficiente, rate limit de aplicação
+  ausente nas rotas novas (o helper estouraria o teto de 8 consultas) e trade-off do precache do ECharts.
+  ADR-0019 é aceito apenas no escopo local da Entrega 16; ADR-0005/0008 e D-11/D-13/D-14 seguem não aprovados.
+
+## 18. Entrega 17 — dados pessoais e integração no plano Free (somente local)
+
+- Nenhuma mudança de plano, billing, domínio, DNS, Worker, D1 remoto, segredo, versão publicada, promoção ou
+  rollback. As Entregas 12–17 permanecem no working tree, **sem commit/push/deploy**; a versão em produção
+  continua sendo a da Entrega 10. A classificação local é **aprovada com ressalvas**, não uma autorização de
+  publicação.
+- Os módulos `/financas`, `/saude`, `/treinamento`, `/leitura` (alias `/conhecimento`), `/tempo`,
+  `/importacoes` e `/integracao` reaproveitam o mesmo Worker, D1 e assets. `0008_life_data.sql` cria doze
+  tabelas aditivas somente em bancos locais/de teste; nenhuma migração remota foi aplicada e nenhuma migração
+  aplicada foi reescrita. `npx wrangler deploy --config apps/api/wrangler.production.toml --dry-run` validou
+  **2521,46 KiB / 436,20 KiB gzip** e encerrou sem publicar.
+- Não há novo recurso Cloudflare, fila, Cron, R2, KV, token, API paga, assinatura, serviço externo
+  obrigatório ou IA externa habilitada. Importação é manual/CSV/JSON, com preview antes de gravar e revisão
+  humana de duplicatas; nunca são pedidos senha bancária, token, cookie ou credencial de terceiro. Custo
+  recorrente: **R$ 0** no plano Free.
+- A allowlist de backup passou de 31 para **43 tabelas**. O drill isolado (`/tmp/opencode/personal-os-drill-HTFc6F`)
+  cobriu `0000`–`0008` com **43 tabelas/56 linhas**, SHA-256 de ida/volta igual
+  (`bcec85a7037d060b686d7627903ee3e3d7b2b38f2e5393f513dfbe8347685fff`), 0 violações de FK, 11/11 triggers e
+  nenhuma tabela sensível restaurada. Nenhum dado real foi usado: a fixture é fictícia e identificada como tal.
+- Validação local sob Node 24.22.3: `npm run check` (**331 testes**: domínio 89, shared 19, web 65, API 158),
+  `npm run test:integration` (**43/43**), `npm run backup:drill`, `npm run format:check`, `npm run lint`,
+  `npm run typecheck`, `npm run build`, `npm run db:generate` (sem drift), `npm run deploy:check`,
+  `npm audit --audit-level=high` (exit 0; 8 moderados dev-only já classificados) e dry-run do Wrangler.
+  Bundle inicial **669,51 kB bruto / 179,54 kB gzip** (CSS 32,30 kB / 6,38 kB gzip); chunk lazy do ECharts
+  **516,24 kB / 174,78 kB gzip**.
+- Ressalvas operacionais: CPU p95 em produção sem amostra suficiente, rate limit de aplicação residual também
+  em `/life/*` e trade-off do precache do ECharts. ADR-0020 é aceito **somente no escopo local da Entrega 17**;
+  ADR-0005/0008 e D-11/D-13/D-14 seguem não aprovados. Nenhuma destas decisões foi aprovada por consequência.
+
+## 19. Entrega 18 — decisão e painel de vida no plano Free (somente local)
+
+- Nenhuma mudança de plano, billing, domínio, DNS, Worker, D1 remoto, segredo, versão publicada, promoção ou
+  rollback. As Entregas 12–18 permanecem no working tree, **sem commit/push/deploy**; a versão em produção
+  continua sendo a da Entrega 10. A classificação local é **aprovada com ressalvas**, não uma autorização de
+  publicação.
+- As páginas `/inteligencia/{vida,alertas,decisoes,revisoes}` e as rotas `/api/v1/intelligence/*` da camada
+  de decisão reaproveitam o mesmo Worker, D1 e assets. `0009_decision_alert_states.sql` cria uma tabela
+  aditiva somente em bancos locais/de teste; nenhuma migração remota foi aplicada e nenhuma migração aplicada
+  foi reescrita.
+- Não há novo recurso Cloudflare, fila, Cron, R2, KV, token, API paga, assinatura, serviço externo obrigatório
+  ou IA externa habilitada. Nenhum número oficial é calculado por IA e nenhuma recomendação é executada
+  automaticamente. Custo recorrente: **R$ 0** no plano Free.
+- A allowlist de backup passou de 43 para **44 tabelas**, incluindo `intelligence_alert_states`. O drill local
+  cobre `0000`–`0009` com apenas estado de alerta fictício, sem dado real, checksum de ida/volta igual,
+  0 violações de FK e nenhuma tabela sensível restaurada.
+- Validação local: `format:check`, lint, typecheck, 419 testes (domínio 131, shared 27, web 84, API 177), integração 45/45, build, `deploy:check`, `wrangler deploy --dry-run` (2624,64 KiB / 459,27 KiB gzip) e `npm audit --audit-level=high` (0 high/critical; 8 moderados dev-only). Nenhuma operação remota foi executada.
+- Ressalvas operacionais: CPU p95 em produção sem amostra suficiente, rate limit de aplicação residual também
+  nas rotas de decisão e trade-off do precache do ECharts. ADR-0021 é aceito **somente no escopo local da
+  Entrega 18**; ADR-0005/0008 e D-11/D-13/D-14 seguem não aprovados. Nenhuma destas decisões foi aprovada por
+  consequência.
+
+## 20. Entrega 19 — preparação de publicação integrada (somente local)
+
+- Nenhuma mudança de plano, billing, domínio, DNS, Worker, D1 remoto, segredo, versão publicada, promoção ou
+  rollback. As Entregas 12–18 permanecem no working tree, sem commit/push/deploy; a versão em produção
+  documentada continua sendo a da Entrega 10. O estado remoto real, incluindo `d1_migrations`, segue
+  **não verificado**.
+- O runbook canônico de publicação foi consolidado em `deploy.md` §8, com separação explícita entre
+  preparação local, operações remotas somente leitura, escrita remota, publicação e rollback. Worker/assets e
+  D1 são tratados como componentes independentes: rollback de código não reverte migrations nem dados.
+- Validação local: `format:check`, lint, typecheck, domínio 131/131, shared 27/27, web 84/84, API 180/180
+  (inclui smoke integrado das rotas de leitura das Entregas 12–18), integração 45/45, E2E 13 passados/1
+  ignorado, build, `db:generate` sem drift, `deploy:check`, `wrangler deploy --dry-run` e
+  `npm audit --audit-level=high` (0 high/critical; 8 moderados dev-only).
+- Bundle: `715,49 kB / 187,98 kB gzip`; ECharts lazy `516,24 kB / 174,78 kB gzip`; dry-run
+  `2624,64 KiB / 459,27 KiB gzip`. Sem nova dependência, serviço pago, API externa obrigatória, Cron, fila,
+  R2 ou IA habilitada. Custo recorrente: **R$ 0** no plano Free.
+- Backup/restore: drill isolado `/tmp/opencode/personal-os-drill-5NxKp8` cobriu `0000`–`0009` com 44
+  tabelas/57 linhas, 0 FK inválidas, 11/11 triggers, checksum de ida/volta igual, nenhuma tabela sensível
+  restaurada e SHA-256 `a56a0f349802e1c9e4bc7bfedfd18a2425ee880ca4bb649121a2ffd0d131c587`.
+- Ressalvas: CPU p95 sem amostra de produção, rate limit de aplicação ausente nas áreas 12–18 (o helper D1
+  custa 2 consultas e estouraria o teto de 8), precache do ECharts, CSP de API não emitida pelo Hono e
+  `idx_audit_request_entity` presente apenas na migration `0003`. ADR-0005/0008 e D-11/D-13/D-14 seguem não
+  aprovados. Classificação local: **pronto com ressalvas para autorização de publicação**, sem autorização
+  implícita.
+
 ## Referências
 
 - [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/) e
@@ -476,3 +570,63 @@ pessoal em produção. O primeiro registro de passkey exige autorização separa
 - [ADR-0011 — Domínio e workers.dev](../decisions/0011-dominio-e-workers-dev.md)
 - [Runbook de deploy](deploy.md), [backup/restauração](restore-drill.md) e
   [medições locais](local-measurements.md)
+
+---
+
+## 21. Entrega 20 — auditoria local e verificação remota somente leitura
+
+### 21.1 Leitura remota (Wrangler 4.166.0)
+
+- URL: `https://personal-os.imathscc.workers.dev`. Deployment ativo/mais recente observado:
+  `3c262c3f-b50d-4ee1-bffc-90dfa114cf00`, criado em `2026-11-21T17:34:45.763Z`, origem `Secret Change`.
+  É evidência daquela leitura, não uma publicação da Entrega 20.
+- Escopo: metadados de conta/worker, `deployments`/`versions`, estado de migrações D1, linhas de
+  `d1_migrations` e metadados de `sqlite_master`; somente `GET`/`HEAD`. Nenhuma linha pessoal, token, cookie ou
+  segredo lido; `Set-Cookie` e cookies redigidos.
+- D1 remoto: `0000_init.sql`, `0001_audit_append_only.sql`, `0002_audit_no_replace.sql` e
+  `0003_core_studies.sql` aplicados em 2026-11-21 14:42:44/45; `0004`–`0009` não aplicados.
+- Schema remoto vs. local fresco `0000`–`0003`: 23 tabelas/55 índices/11 triggers contra 22/55/11; única
+  diferença de SQL de objeto é `_cf_KV`.
+- Sondas: `GET /` 200 com CSP/HSTS/`no-store`; `GET /api/v1/health` 200, `version 0.1.0`;
+  `GET /api/v1/auth/me` 401; `GET /api/v1/studies/areas` 401; `GET /api/v1/auth/csrf` 200; protegidas e
+  estáticas conforme esperado. API tem HSTS/`no-store`/`nosniff`, sem CSP (CSP mantida nos assets, deliberada).
+
+### 21.2 Limites de mudança e custo
+
+- **Publicação NÃO autorizada.** Nenhum deploy, promoção de versão, aplicação de migração, escrita remota,
+  segredo, DNS ou billing alterado. Git: `main`, baseline `25805de3eb693c37e3cfab85a7b4abffac4c128e` (0/0
+  contra `origin/main`), depois 106 untracked/51 modified e, ao final da documentação D20, 109 untracked/57
+  modified; sem commit/push/PR/merge.
+- Custo recorrente permanece **R$ 0** no Cloudflare Free; nenhum serviço pago, cartão ou IA externa.
+- Ressalvas: CPU p95 e cotas reais de produção não verificados (sem carga artificial); rate limit apenas em
+  `/auth/*`; API JSON sem CSP; `operation_results` com retenção indefinida do corpo; `idx_audit_request_entity`
+  ausente do schema Drizzle; índice faltante em `life_import_batches.source_id`; CHECK de tamanho da resposta
+  de idempotência divergente; precache do ECharts 174,78 kB gzip; dashboard de planejamento com 18 consultas;
+  `quick_check` como fallback explícito de `integrity_check` no drill. ADR-0005, ADR-0008, D-11, D-13 e D-14
+  seguem pendentes.
+- Validação local verde: 434 testes (136/27/89/182), integração 45/45, E2E 13 passados/1 skip, drill 44/57
+  com SHA-256 `8b88b51f277fcf1bd491e6c04a16ce3a5ba845669d474e4580bb4920ebbf20bb`, build
+  `720,42 kB / 189,64 kB gzip` (ECharts lazy `516,24/174,78 kB`, precache 15 entradas/1311,79 KiB),
+  dry-run `2625,45 KiB / 459,38 KiB gzip`, `deploy:check` OK, `npm audit --audit-level=high` 0 high/critical
+  (8 moderados dev-only).
+
+---
+
+## 22. Entrega 22 — sem mudança no plano Free
+
+- Nenhum serviço pago, cartão, token de Analytics, Logpush externo, R2 obrigatório, IA externa ou nova dependência
+  foi adicionado. Configuração, bindings e limites do plano Free permanecem os mesmos; custo recorrente **R$ 0**.
+- Observabilidade usa apenas logs estruturados já existentes, `[observability]` do Wrangler e o painel gratuito;
+  ver [`OBSERVABILITY.md`](OBSERVABILITY.md). CPU p95 e cotas reais seguem sem amostra de produção.
+- Publicação e migrações remotas continuam sem autorização; checklist e classificação em
+  [`RELEASE_READINESS.md`](RELEASE_READINESS.md). Nenhuma consulta remota, deploy, promoção, segredo, DNS ou
+  billing foi alterado nesta entrega.
+
+---
+
+## 23. Entrega 23 — custo inalterado
+
+- Nenhuma dependência paga, serviço externo, IA, job, cron, R2 obrigatório ou mudança de plano foi introduzida.
+  As correções G1–G5 são locais e usam apenas D1, Workers e ferramentas já existentes; custo recorrente **R$ 0**.
+- A migração `0011` adiciona duas triggers e não altera cotas ou limites do Free; observabilidade continua nos logs
+  estruturados já existentes, sem token de Analytics ou Logpush pago.

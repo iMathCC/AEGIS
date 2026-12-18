@@ -101,7 +101,7 @@ apps/api/src/
   lib/                     # helpers de infraestrutura (crypto, datas)
 ```
 
-Módulos só são criados quando entram na fase correspondente. A Fase 1 contém `auth`, `areas`, `audit`, `export` e `health`. O módulo `auth` está implementado na Entrega 3 (domínio, contratos compartilhados, rotas, middlewares e UI mínima); os demais módulos de negócio entram nas entregas seguintes.
+Módulos só são criados quando entram na fase correspondente. A Fase 1 contém `auth`, `areas`, `audit`, `export` e `health`. O módulo `auth` está implementado na Entrega 3 (domínio, contratos compartilhados, rotas, middlewares e UI mínima); `studies` foi ampliado na Entrega 12 e `goals` passou a existir localmente na Entrega 13, com domínio puro, contratos em `packages/shared`, rotas em `/api/v1/goals`, repositório em `packages/db` e página `/objetivos`. Na Entrega 14, `projects`, `tasks` e `execution` seguem o mesmo desenho: projetos, tarefas, dependências, marcos de projeto e vínculos opcionais com objetivos em `0005`; o motor de execução é puro em `packages/domain`, e `/api/v1/execution/dashboard` compõe sinais no máximo 3 consultas de serviço (2 de contexto do middleware), sem gravar projeções. Na Entrega 15, `intelligence` reúne o motor determinístico em `packages/domain/src/intelligence.ts`, os contratos em `packages/shared/src/intelligence.ts` e as rotas `/api/v1/intelligence/*`; a única tabela nova é `weekly_reviews` (`0006`). Na Entrega 16, `planning` completa a cadeia visão → áreas/metas → ciclos → capacidade → priorização → cenários → revisão trimestral: motor puro em `packages/domain/src/planning.ts`, contratos em `packages/shared/src/planning.ts`, rotas `/api/v1/planning/*` e nove tabelas aditivas em `0007`, reaproveitando `areas` e `goals` por extensão. Na Entrega 17, `life` é um **módulo único** para os onze domínios de dados pessoais e o lote de importação: motor puro em `packages/domain/src/life.ts`, contratos em `packages/shared/src/life.ts`, adaptadores tipados em `apps/api/src/modules/life/adapters.ts`, rotas `/api/v1/life/*`, doze tabelas em `0008` e páginas em `apps/web/src/features/life/`. Não há apps separados, filas, serviços externos obrigatórios nem JSON livre no lugar de modelagem. Na Entrega 18, `decision` é um módulo de composição — não um novo domínio de dados: o motor puro em `packages/domain/src/decision.ts` reúne sinais de objetivos, execução, planejamento, dados de vida e inteligência; os contratos em `packages/shared/src/decision.ts` são consumidos por `apps/api/src/modules/decision/` e por `apps/web/src/features/decision/`; apenas `intelligence_alert_states` (`0009`) é persistida. As rotas são montadas no mesmo prefixo `/api/v1/intelligence` do módulo `intelligence`, sem segundo Worker, fila ou banco. Na Entrega 27, `adaptation` segue o mesmo padrão de composição local: motor puro em `packages/domain/src/adaptation.ts`, contratos em `packages/shared/src/adaptation.ts`, rotas `/api/v1/adaptation/*` e UI em `/adaptacao`; apenas `adaptation_decisions` (`0012`) persiste decisões humanas explícitas, com auditoria atômica e idempotência, sem execução automática. Na D37, `observations` adiciona captura transversal de observações pessoais (`personal_observations`, migração `0013`), com semântica explícita fato/intenção/resultado/inferência, correção por supersessão, auditoria atômica e API `/api/v1/observations`; reutiliza referências a áreas/tarefas/projetos/objetivos/sessões de estudo sem duplicar domínios existentes. Os demais módulos de negócio entram nas entregas seguintes.
 
 ## 4. Topologia de deploy
 
@@ -206,7 +206,7 @@ Exemplo: `POST /api/v1/tasks`.
 
 O plano free permite 5 milhões de leituras/dia, mas cada leitura de linha conta, e dashboards com varreduras completas degradam CPU e cota. Estratégia:
 
-1. Observações brutas são a fonte da verdade (`metric_observations`, `transactions`, `study_sessions` etc.).
+1. Observações brutas são a fonte da verdade (`metric_observations`, `personal_observations`, `transactions`, `study_sessions` etc.).
 2. `metric_daily` guarda agregados por métrica/dia com `algorithm_version`.
 3. Escritas relevantes marcam o dia como “sujo” em uma tabela `aggregation_queue` (ou recalculam o dia no mesmo batch, se barato).
 4. Cron noturno recalcula dias sujos e os últimos 7 dias (janela móvel).
@@ -214,6 +214,18 @@ O plano free permite 5 milhões de leituras/dia, mas cada leitura de linha conta
 6. Dashboards leem `metric_daily` e tabelas de resumo, nunca varrem anos de observações.
 
 **Reprodutibilidade:** agregados são derivados; apagar e recalcular deve produzir o mesmo resultado. Guardar `algorithm_version` e `computed_at`.
+
+A camada de execução (Entrega 14) **não** cria tabela de agregados: progresso, bloqueio derivado, atividade/paralisação, riscos e próxima ação são calculados sob demanda em `packages/domain` com relógio e `today` injetados. Somente os fatos (projeto, tarefa, dependência, marco e vínculo) são persistidos; cada resultado derivado carrega `algorithmVersion` no DTO. Isso evita drift entre projeção e fato e mantém o dashboard dentro de 3 consultas de serviço. Progresso de objetivo permanece declarado ou vindo de `study_minutes`; tarefas e projetos não alteram esse número sem declaração explícita.
+
+A camada de inteligência (Entrega 15) segue a mesma fronteira: métricas, séries, tendências, consistência, alertas, recomendações, projeções e cobertura são calculadas sob demanda a partir de projeções explícitas das tabelas de fato. O chamador injeta `now`, fuso e `today`; o domínio não acessa banco, relógio do sistema, PRNG ou serviço externo. `weekly_reviews` é a única exceção persistida, e seu `snapshot_json` é congelado no salvamento — atualizações posteriores mudam apenas as reflexões e a versão. A linha do tempo reutiliza `audit_log` com allowlist de entidades, nunca JSON bruto. O dashboard consome 5 consultas de domínio + 2 de contexto; `computeReview`, 6 + 2. Nenhum ponto de série, projeção ou recomendação é materializado.
+
+A camada de planejamento (Entrega 16) mantém a mesma fronteira: ciclos, capacidade, priorização, trade-offs, simulação/comparação de cenários e revisão trimestral são funções puras e determinísticas em `packages/domain/src/planning.ts`, com versões explícitas em `PLANNING_ALGORITHMS`. Fatos persistidos são apenas configurados pelo usuário ou registrados (visão versionada, perfis de capacidade, ciclos, cenários salvos, snapshot de revisão). Prioridade sugerida, limitações e deltas são calculados sob demanda e nunca gravados como decisão; a simulação clona o estado lógico e não toca Metas/Projetos/Tarefas/observações reais. `preferences_json` é texto livre persistido e não participa do cálculo de capacidade. As composições da API respeitam o teto de 8 consultas e os sinais do painel vêm de `getIntelligenceIntegration`, o mesmo motor da Entrega 15 — nunca de contagens aproximadas de `audit_log`.
+
+A camada de dados pessoais (Entrega 17) reforça a mesma fronteira. O domínio puro em `packages/domain/src/life.ts` implementa parser CSV, limites de importação, dedupe, cobertura e resumos com relógio/PRNG injetados; a API apenas projeta dados e grava fatos modelados. `LIFE_ALGORITHMS` versiona os novos cálculos sem substituir Inteligência/Planejamento. Correção cria nova versão e marca a anterior `superseded` no mesmo `db.batch()` que a auditoria; snapshots e logs não contêm descrições, notas, valores financeiros nem medições de saúde. O painel usa uma consulta com subconsultas escalares para contar as doze tabelas (um `UNION ALL` de onze termos excede o limite do D1), e o preview de importação não grava nada antes da confirmação explícita.
+
+A camada de decisão (Entrega 18) é composicional: `packages/domain/src/decision.ts` recebe projeções explícitas de todas as camadas anteriores e devolve alertas, recomendações, próxima ação, comparações e revisões com `explanation` e `algorithmVersion`. Não há segundo motor em API/web, não há cálculo de números oficiais por IA externa e nenhum resultado derivado é gravado. A única mutação é `acknowledge`/`dismiss` de alerta, gravada em `intelligence_alert_states` com versão otimista e `audit_log` no mesmo `db.batch()`. Períodos de comparação usam janelas equivalentes; se a janela anterior não for comparável, a comparação é `insufficient_data`. Correlação só é estimada nos pares compatíveis do catálogo; nos demais a relação é descritiva e `causality` é `not_claimed`. A composição da API usa uma consulta de fatos com subconsultas escalares, uma de séries, três de leitura de contexto e uma mutação em lote, respeitando o teto de oito consultas.
+
+A camada longitudinal (Entrega 26) é uma extensão pura da camada de decisão, não um segundo motor: `packages/domain/src/performance.ts` compõe janelas, evolução por domínio, padrões, associações, projeções, execução, evolução de objetivos e snapshots a partir das mesmas funções versionadas (`comparePeriodMetric`, `analyzeTrend`, `analyzeConsistency`, `buildProjection`, `assessDataSufficiency`, `analyzeCrossDomain`, `buildPerformanceReview`). Os contratos ficam em `packages/shared/src/performance.ts`; `GET /api/v1/intelligence/performance` vive no módulo `decision` e reaproveita `compute()` com **6 consultas**, sem repositório, tabela ou migration nova. Nenhum resultado derivado é persistido: quando não há snapshot gravado, a resposta declara `persistedSnapshot: false` e `immutable: true` para a consolidação sob demanda. Séries são limitadas a 200 pontos e o DTO permite somente campos declarados antes da resposta; `null` permanece lacuna, nunca zero. A UI consome somente o DTO: nenhum indicador é recalculado no navegador.
 
 ### 7.3 Histórico e auditoria
 
@@ -226,24 +238,64 @@ O plano free permite 5 milhões de leituras/dia, mas cada leitura de linha conta
 
 - **React 19 + Vite + TypeScript estrito**; roteamento por `react-router` (**adotado na Entrega 4**, modo biblioteca, justificativa em [ADR-0001](decisions/0001-stack-e-monorepo.md)). Estado de servidor por `@tanstack/react-query` e formulários com `react-hook-form` + `zod` continuam **propostos** (D-14), não adotados.
 - **Tailwind CSS v4** + **shadcn/ui** (componentes copiados para o repo, sem dependência de runtime do shadcn). Tokens escuros em `src/index.css` são a fonte do tema desde a Entrega 4.
-- **ECharts** via `echarts/core` com imports seletivos; wrapper próprio (`<Chart>`) com `ResizeObserver`; carregamento lazy por rota. Não usar `echarts-for-react` (dependência desnecessária).
+- **ECharts** via `echarts/core` com imports seletivos; wrapper próprio (`<LazyChart>` → `EChartImpl`) com `ResizeObserver`; carregamento lazy por gráfico. Não usar `echarts-for-react` (dependência desnecessária).
 - **PWA** com `vite-plugin-pwa` (Workbox):
   - `registerType: 'prompt'` para evitar atualização silenciosa no meio de um formulário.
   - Precache do shell e assets com hash; `NetworkFirst` para GETs de API com cache curto (5 min) e `stale-while-revalidate` para dados de referência.
   - Nunca cachear mutações; requisições não-GET falham claramente offline.
   - Fallback offline com dados da última sessão.
 - **Acessibilidade:** componentes Radix (base do shadcn), foco visível, navegação por teclado, contraste AA.
-- **Orçamento de bundle:** inicial ≤ 250 KB gzip; chunk de gráficos ≤ 300 KB gzip; medir no CI com `vite build` + relatório de tamanho.
+- **Orçamento de bundle:** inicial ≤ 250 KB gzip; chunk de gráficos ≤ 300 KB gzip; medir no CI com `vite build` + relatório de tamanho (hoje documental; o CI não tem gate automático de tamanho).
+
+#### Estratégia de gráficos e bundle (Entrega 12.1)
+
+`EChartImpl.tsx` registra apenas `LineChart`, `BarChart`, `GridComponent`, `TooltipComponent` e `CanvasRenderer` via `echarts/core`; não há `import` do bundle completo nem `echarts-for-react`. Os cinco módulos são usados pelas opções (`chart-options.ts`), `animation: false`, e os dois gráficos compartilham uma única promise de `lazy(() => import('./EChartImpl'))` (`LazyChart.tsx:5`) — uma requisição, somente quando `/estudos` tem série. O HTML não injeta `modulepreload` do ECharts e o chunk não reaparece no bundle inicial.
+
+Medição do build (Vite 8.3.8, 21/11/2026): inicial **442,51 kB bruto / 133,34 kB gzip** (CSS 28,55 kB / 5,68 kB gzip); chunk do ECharts **516,24 kB bruto / 174,78 kB gzip**. Ambos dentro dos budgets documentados; o aviso do Vite ocorre porque o limite padrão é 500 kB **brutos**, não comprimidos. Não há import morto para remover: `DataZoom`, `Legend` e `MarkLine` aparecem apenas em tabelas internas de locale/tema do core. `manualChunks` não reduziria bytes e `chunkSizeWarningLimit: 550` apenas esconderia o sinal.
+
+Medição do build na Entrega 16 (22/11/2026): inicial **628,97 kB bruto / 170,80 kB gzip** (CSS 31,69 kB / 6,32 kB gzip); chunk lazy do ECharts **516,24 kB / 174,78 kB gzip**. Ambos dentro dos budgets documentados (250 kB gzip inicial, 300 kB gzip de gráficos); o aviso do Vite continua ocorrendo pelo limite padrão de 500 kB **brutos**. O bundle do Worker no `wrangler deploy --dry-run` foi 2403,24 KiB / 415,41 KiB gzip, sem publicação.
+
+Medição do build na Entrega 17 (22/11/2026): inicial **669,51 kB bruto / 179,54 kB gzip** (CSS 32,30 kB / 6,38 kB gzip); chunk lazy do ECharts permanece **516,24 kB / 174,78 kB gzip**. Dentro dos budgets de 250 kB e 300 kB gzip; o aviso do Vite pelo limite de 500 kB brutos e a ressalva do precache seguem válidos. O Worker no `wrangler deploy --dry-run` ficou em **2521,46 KiB / 436,20 KiB gzip**, sem publicação.
+
+**Ressalva:** o service worker (`globPatterns` em `vite.config.ts:37`) coloca o chunk do ECharts no precache (~172 kB gzip), baixando-o mesmo para quem nunca abre Estudos. Não bloqueia o primeiro paint, mas antecipa o download. Adiar o registro do SW para `idle` ou usar `globIgnores` para o chunk são opções de baixo custo com trade-off de disponibilidade offline; **exigem decisão humana** e não foram aplicadas nesta entrega.
 
 ### 8.0 Estrutura da SPA (Entrega 4)
 
 - `src/app/`: `App` decide entre boot, erro de inicialização, autenticação e shell; `AuthScreen` contém apenas setup/login/recuperação; `AppShell` é o layout autenticado; `routes.tsx` mapeia as rotas.
-- `src/features/`: `auth` (bootstrap de sessão e sessões ativas), `dashboard`, `planned` (módulos sem implementação) e `settings`. Regras de negócio continuam em `packages/domain`; a UI apenas consome DTOs e deriva estados de apresentação.
-- `src/lib/api.ts` continua sendo o único cliente HTTP. O dashboard lê somente `GET /auth/me` e `GET /health`; `GET /auth/sessions` alimenta Configurações. Não existe endpoint de áreas/objetivos/atividades/alertas, então a UI exibe estados vazios e status honestos em vez de dados simulados.
+- `src/features/`: `auth` (bootstrap de sessão e sessões ativas), `dashboard`, `studies`, `goals` (Entrega 13), `planned` (módulos sem implementação) e `settings`. Regras de negócio continuam em `packages/domain`; a UI apenas consome DTOs e deriva estados de apresentação.
+- `src/lib/api.ts` continua sendo o único cliente HTTP. O dashboard lê `GET /auth/me`, `GET /health`, Estudos e — desde a Entrega 13 — `GET /goals/dashboard`, com fallback explícito para `null` quando Objetivos falha; `GET /auth/sessions` alimenta Configurações. Módulos ainda sem endpoint permanecem com estados vazios e status honestos, sem dados simulados. `/objetivos` tem filtros, formulário, detalhe, marcos e gráficos lazy; os gráficos usam as mesmas opções puras do módulo de Estudos.
 - `src/components/` concentra botão shadcn, ícones SVG próprios e componentes de `loading`/`erro`/`vazio`; `src/lib/navigation.ts` é a fonte única do mapa de dez áreas e de sua disponibilidade.
 - Testes de UI usam Vitest com ambiente Node e `react-dom/server` (sem `jsdom`/testing-library); funções puras cobrem disponibilidade de módulos, status das áreas, formatação no fuso do usuário e estados de interface.
 
-### 8.1 Estratégia offline (v1)
+### 8.1 Fluxo diário (Entrega 25)
+
+`src/features/today/` é apenas composição de leituras já existentes: `ExecutionSignals` e
+`useExecutionDashboard`, `intelligenceApi.dashboard`, `decisionApi.alerts`/`nextActions`,
+`planningApi.dashboard`/`capacityProfile`, `tasksApi` e `studiesApi`. As rotas `/hoje` e
+`/revisao-diaria` não introduzem entidade, tabela, endpoint, migration, engine de inteligência nem
+dependência. `model.ts` contém funções puras de apresentação (indicadores com estado explícito,
+priorização com origem, capacidade declarada versus estimada e agrupamento da revisão diária);
+mutações continuam exclusivamente no cliente HTTP tipado, com CSRF, `Idempotency-Key` e
+`If-Match`. A data local vem de `account.user.timezone`.
+
+A reflexão diária é **rascunho em memória**: não há contrato, endpoint ou tabela para persisti-la,
+então a interface declara isso explicitamente e direciona reflexões versionadas para `/revisao`.
+O snapshot semanal permanece imutável; a visão diária apenas consome as mesmas APIs e não
+recalcula tendências.
+
+### 8.1.1 Painel longitudinal (Entrega 26)
+
+`src/features/performance/` consome `GET /intelligence/performance` por meio de `performanceApi` em
+`src/lib/api.ts` e do hook `usePerformanceDashboard`, que reutiliza `useDecisionRequest` com
+`AbortController`. Não há TanStack Query, cliente HTTP paralelo nem cálculo de indicadores no
+navegador: o cliente apenas formata DTOs, monta opções puras reaproveitando o builder de séries de
+inteligência e renderiza `<LazyChart>`. As cinco páginas (`/desempenho`, `/desempenho/domínios`,
+`/desempenho/execução`, `/desempenho/padrões`, `/desempenho/revisões`) compartilham filtro de
+período, cabeçalho de navegação e estados explícitos de carregamento, erro, vazio e dado parcial.
+Gráficos exibem apenas séries com pelo menos 3 pontos observados; `null` vira lacuna. Nenhuma
+recomendação é executada e nenhuma simulação é apresentada como previsão.
+
+### 8.2 Estratégia offline (v1)
 
 Leitura offline + escrita online. Não haverá fila de mutações offline na Fase 1: sincronização de conflitos exige versionamento e resolução que não se justifica antes de validar uso. A UI mostra estado offline e bloqueia ações de escrita com mensagem clara. Reavaliar na Fase 6.
 
@@ -281,12 +333,16 @@ Jobs devem ser idempotentes, registrar execução em `job_runs` e nunca exceder 
 
 Sem depender de produtos pagos:
 
-- `X-Request-Id` em toda resposta; logs estruturados em JSON (console) com request ID, rota, status, duração e `rows_read/rows_written` do D1.
+- `X-Request-Id` em toda resposta; logs estruturados em JSON (console) com request ID, rota, status e duração.
 - Workers Logs free: 200 mil eventos/dia, retenção de 3 dias (verificar mudança de preço em dez/2026).
 - `wrangler tail` para depuração ao vivo.
 - Tabela `job_runs` para auditoria de crons.
 - Health check `GET /api/v1/health` (sem autenticação, sem dados sensíveis) para monitoramento externo gratuito opcional (ex.: UptimeRobot free) — decisão futura.
 - Nunca logar tokens, cookies, valores financeiros detalhados ou conteúdo de notas.
+
+**Estado atual (Entrega 22):** os logs não incluem `rows_read/rows_written`; não existem cron, `job_runs`, `metric_daily` nem agregação materializada. `durationMs` é wall-clock e não é CPU p95. Contagens de statements vêm de instrumentação local e do explorer do Wrangler. Inventário completo em [`operations/OBSERVABILITY.md`](operations/OBSERVABILITY.md).
+
+**Atualização da Entrega 23:** falhas do D1 são classificadas em `constraint`, `unavailable` e `execution`; apenas `constraint` vira `409 CONFLICT`, as demais falhas de dados viram `503 DEPENDENCY_UNAVAILABLE`. O diagnóstico `data_store_failure` registra categoria e nome técnico, nunca mensagem original, SQL ou valores. A origem do limitador vem somente de `CF-Connecting-IP` validado como IP literal; sem origem confiável em produção a rota falha fechado, e o fallback por dispositivo existe apenas com `DB_TEST`. CPU p95 e cotas reais continuam sem medição.
 
 ## 12. Ambientes, configuração e CI/CD
 
@@ -417,3 +473,10 @@ Valores verificados na documentação oficial em **2026-11-20**. Limites mudam; 
 - [ADR-0009](decisions/0009-ia-desacoplada.md) — IA opcional e proveniência
 - [ADR-0010](decisions/0010-backup-e-exportacao.md) — Exportação e backups
 - [ADR-0011](decisions/0011-dominio-e-workers-dev.md) — Domínio e `workers.dev`
+- [ADR-0012](decisions/0012-invariantes-operacionais-de-auth.md) — Invariantes operacionais de auth
+- [ADR-0013](decisions/0013-modelo-central-estudos.md) — Modelo central e Estudos
+- [ADR-0014](decisions/0014-playwright-e2e.md) — Testes de navegador
+- [ADR-0015](decisions/0015-delivery-12-nucleo-e-estudos.md) — Núcleo e Estudos (Entrega 12)
+- [ADR-0016](decisions/0016-objetivos-e-estrategia-de-vida.md) — Objetivos e Estratégia de Vida (Entrega 13)
+- [ADR-0017](decisions/0017-camada-de-execucao.md) — Camada de execução (Entrega 14)
+- [ADR-0018](decisions/0018-inteligencia-e-revisao-semanal.md) — Inteligência e revisão semanal (Entrega 15)

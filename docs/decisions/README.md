@@ -20,6 +20,21 @@ Cada ADR registra uma decisão estrutural, o contexto, as alternativas e as cons
 | [0012](0012-invariantes-operacionais-de-auth.md) | Invariantes operacionais de autenticação e auditoria | Aceito com ajustes |
 | [0013](0013-modelo-central-estudos.md) | Modelo central, Estudos e idempotência recuperável (Entrega 5) | Aceito no escopo local da Entrega 5 |
 | [0014](0014-playwright-e2e.md) | Playwright para testes de navegador (Entrega 6) | Aceito no escopo local da Entrega 6 |
+| [0015](0015-delivery-12-nucleo-e-estudos.md) | Núcleo de dados e evolução de Estudos (Entrega 12) | Aceito no escopo local da Entrega 12; sem deploy |
+| [0016](0016-objetivos-e-estrategia-de-vida.md) | Objetivos e Estratégia de Vida (Entrega 13) | Aceito no escopo local da Entrega 13; sem deploy |
+| [0017](0017-camada-de-execucao.md) | Camada de execução: projetos, tarefas e sinais determinísticos (Entrega 14) | Aceito no escopo local da Entrega 14; sem deploy |
+| [0018](0018-inteligencia-e-revisao-semanal.md) | Inteligência determinística e revisão semanal (Entrega 15) | Aceito no escopo local da Entrega 15; sem deploy |
+| [0019](0019-planejamento-estrategico-e-cenarios.md) | Estratégia e Planejamento Pessoal (Entrega 16) | Aceito no escopo local da Entrega 16; sem deploy |
+| [0020](0020-dados-pessoais-e-integracao.md) | Camada de dados pessoais e integração (Entrega 17) | Aceito no escopo local da Entrega 17; sem deploy |
+| [0021](0021-motor-de-decisao-e-painel-de-vida.md) | Motor de decisão e painel de vida (Entrega 18) | Aceito no escopo local da Entrega 18; sem deploy |
+| [0022](0022-motor-de-adaptacao-pessoal.md) | Motor de adaptação pessoal (Entrega 27) | Aceito no escopo local da Entrega 27; sem deploy |
+| [0023](0023-reflexao-diaria-local-e-sincronizacao.md) | Reflexão diária local e proposta de sincronização | Proposto (rascunho local na D36) |
+| [0024](0024-observacoes-pessoais-e-evidencias.md) | Observações pessoais, fatos, inferências e evidências (D37) | Aceito no escopo local da D37; sem deploy |
+
+> [Dossiê de decisões da Entrega 22](DELIVERY_22_DECISION_DOSSIER.md) reúne ADR-0005, ADR-0008, D-11, D-13 e D-14
+> com evidências e recomendações técnicas. **Nenhuma recomendação é aprovação**: os cinco itens continuam
+> `Proposto` até decisão humana explícita. A Entrega 23 corrigiu gaps operacionais locais (G1–G5), mas não aprovou
+> nenhuma dessas decisões nem autorizou publicação, migração remota ou mudança de retenção.
 
 ## Status possíveis
 

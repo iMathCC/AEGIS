@@ -1,0 +1,30 @@
+[
+  {
+    "id": "D29-DEMO-001",
+    "title": "Ciclo controlado OpenCode - evidência local",
+    "objective": "Demonstrar execução real do OpenCode via orquestrador com quality gate e persistência.",
+    "justification": "Critério de aceite da Delivery 29 Phase 1.",
+    "priority": 10,
+    "dependencies": [],
+    "scope": [
+      "/tmp/opencode/autonomous-evidence"
+    ],
+    "acceptanceCriteria": [
+      "OpenCode executa uma tarefa segura local",
+      "Arquivo de evidência criado em /tmp/opencode/autonomous-evidence/D29-DEMO-001.txt",
+      "Quality gate passa",
+      "Estado persistido"
+    ],
+    "safetyLimits": [
+      "Sem operações remotas",
+      "Sem alterações no repo",
+      "Sem segredos"
+    ],
+    "validation": [
+      "test -f /tmp/opencode/autonomous-evidence/D29-DEMO-001.txt"
+    ],
+    "prompt": "Crie o diretório /tmp/opencode/autonomous-evidence se necessário e escreva um arquivo chamado /tmp/opencode/autonomous-evidence/D29-DEMO-001.txt contendo exatamente duas linhas: 'D29-DEMO-001 OK' e a data ISO atual. Não modifique nenhum arquivo do repositório. Não execute comandos remotos. Responda apenas com o caminho do arquivo criado.",
+    "maxAttempts": 2,
+    "timeoutMs": 180000
+  }
+]

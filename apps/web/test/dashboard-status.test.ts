@@ -1,7 +1,12 @@
 import type { HealthResponse } from '@personal-os/shared';
 import { describe, expect, it } from 'vitest';
 import { NAVIGATION_ITEMS } from '@/lib/navigation';
-import { areaStatusLabel, deriveAreaStatus } from '@/features/dashboard/status';
+import {
+  areaStatusLabel,
+  coverageLabel,
+  deriveAreaStatus,
+  deriveDataCoverage,
+} from '@/features/dashboard/status';
 
 const healthy: HealthResponse = {
   status: 'ok',
@@ -43,12 +48,56 @@ describe('status das áreas do dashboard', () => {
     expect(deriveAreaStatus(studies, { health: healthy, counts, loading: true })).toBe('loading');
   });
 
+  it('só marca projetos, tarefas e execução como ativos com sinais reais da API', () => {
+    const projects = NAVIGATION_ITEMS.find((item) => item.key === 'projects');
+    const tasks = NAVIGATION_ITEMS.find((item) => item.key === 'tasks');
+    const execution = NAVIGATION_ITEMS.find((item) => item.key === 'execution');
+    expect(projects).toBeDefined();
+    expect(tasks).toBeDefined();
+    expect(execution).toBeDefined();
+    if (!projects || !tasks || !execution) return;
+
+    const signals = { activeProjects: 1, taskSignals: 2, projects: 3 };
+    expect(deriveAreaStatus(projects, { health: healthy, counts })).toBe('no-data');
+    expect(deriveAreaStatus(tasks, { health: healthy, counts })).toBe('no-data');
+    expect(deriveAreaStatus(execution, { health: healthy, counts })).toBe('no-data');
+    expect(deriveAreaStatus(projects, { health: healthy, counts, execution: signals })).toBe(
+      'active',
+    );
+    expect(deriveAreaStatus(tasks, { health: healthy, counts, execution: signals })).toBe('active');
+    expect(deriveAreaStatus(execution, { health: healthy, counts, execution: signals })).toBe(
+      'active',
+    );
+    expect(
+      deriveAreaStatus(projects, {
+        health: healthy,
+        counts,
+        execution: { ...signals, activeProjects: 0 },
+        loading: true,
+      }),
+    ).toBe('loading');
+  });
+
+  it('não rotula módulos disponíveis sem sinal no dashboard como sem dados', () => {
+    const available = NAVIGATION_ITEMS.filter((item) => item.availability === 'available');
+    const withoutSpecificSignal = available.filter(
+      (item) =>
+        !['overview', 'goals', 'projects', 'tasks', 'execution', 'settings', 'studies'].includes(
+          item.key,
+        ),
+    );
+    expect(withoutSpecificSignal.length).toBeGreaterThan(5);
+    for (const item of withoutSpecificSignal) {
+      expect(deriveAreaStatus(item, { health: healthy, counts })).toBe('available');
+      expect(deriveAreaStatus(item, { health: healthy, counts, loading: true })).toBe('loading');
+    }
+  });
+
   it('nunca inventa atividade em módulos sem endpoint', () => {
     const planned = NAVIGATION_ITEMS.filter((item) => item.availability === 'planned');
     const notConfigured = NAVIGATION_ITEMS.filter((item) => item.availability === 'not-configured');
 
     expect(planned).not.toHaveLength(0);
-    expect(notConfigured).not.toHaveLength(0);
     for (const item of [...planned, ...notConfigured]) {
       expect(deriveAreaStatus(item, { health: healthy, counts })).not.toBe('active');
     }
@@ -73,13 +122,43 @@ describe('status das áreas do dashboard', () => {
     expect(deriveAreaStatus(overview, { health: healthy, counts, loading: false })).toBe('active');
   });
 
+  it('mantém nulo como indisponível na cobertura de dados', () => {
+    const coverage = deriveDataCoverage({ health: null, counts }, false);
+    expect(coverage.map((item) => item.state)).toEqual([
+      'unavailable',
+      'unavailable',
+      'unavailable',
+      'unavailable',
+    ]);
+
+    const partial = deriveDataCoverage(
+      { health: healthy, counts, goals: { total: 0 }, studies: { sessionCount: 0 } },
+      true,
+    );
+    expect(partial.map((item) => item.state)).toEqual(['loaded', 'loaded', 'loaded', 'loading']);
+    expect(partial.map((item) => coverageLabel(item.state))).toEqual([
+      'Carregado',
+      'Carregado',
+      'Carregado',
+      'Carregando',
+    ]);
+  });
+
   it('oferece rótulos estáveis para cada estado', () => {
     expect([
       areaStatusLabel('active'),
+      areaStatusLabel('available'),
       areaStatusLabel('no-data'),
       areaStatusLabel('loading'),
       areaStatusLabel('not-configured'),
       areaStatusLabel('planned'),
-    ]).toEqual(['Ativa', 'Sem dados', 'Carregando', 'Não configurada', 'Em preparação']);
+    ]).toEqual([
+      'Ativa',
+      'Disponível',
+      'Sem dados',
+      'Carregando',
+      'Não configurada',
+      'Em preparação',
+    ]);
   });
 });

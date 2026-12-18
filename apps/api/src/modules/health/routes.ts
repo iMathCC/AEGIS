@@ -14,11 +14,20 @@ healthRoutes.get('/health', async (c) => {
     dbOk = false;
   }
 
+  const dbStatus = dbOk ? 'ok' : 'unavailable';
+  const status = dbOk ? 'ok' : 'degraded';
+
   const payload = healthResponseSchema.parse({
-    status: dbOk ? 'ok' : 'degraded',
-    db: dbOk ? 'ok' : 'unavailable',
+    status,
+    db: dbStatus,
     version: c.env.APP_VERSION || 'dev',
     time: new Date().toISOString(),
+    ready: dbOk,
+    checks: {
+      process: 'ok',
+      app: 'ok',
+      db: dbStatus,
+    },
   });
 
   return c.json(payload, dbOk ? 200 : 503);
