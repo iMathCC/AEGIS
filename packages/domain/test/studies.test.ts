@@ -9,9 +9,13 @@ import {
   buildWeeklySeries,
   canonicalIdempotencyKey,
   dayCount,
+  buildCourseBreakdown,
+  calculateGoalProgress,
+  compareStudyPeriods,
   decodeCursor,
   DomainError,
   encodeKeyPart,
+  GOAL_PROGRESS_ALGORITHM,
   localDateFor,
   makeCursor,
   MAX_SERIES_DAYS,
@@ -19,6 +23,7 @@ import {
   summarizeStudyMinutes,
   weekStartFor,
   RESULT_BODY_MAX_BYTES,
+  shiftLocalDate,
 } from '../src';
 
 const NOW = Date.parse('2026-11-21T02:30:00.000Z');
@@ -142,5 +147,127 @@ describe('limites de resultado e espelho', () => {
     expect(mirrorFor('{"a":1}')).toEqual({ mirror: '{"a":1}', bodyOmitted: false });
     const large = 'x'.repeat(9000);
     expect(mirrorFor(large)).toEqual({ mirror: 'null', bodyOmitted: true });
+  });
+});
+
+describe('indicadores derivados', () => {
+  it('rejeita intervalo com a data inicial posterior à final', () => {
+    expect(() => assertDateRange({ from: '2026-11-30', to: '2026-11-01' })).toThrow(DomainError);
+    expect(assertDateRange({ from: '2026-11-01', to: '2026-11-30' })).toEqual({
+      from: '2026-11-01',
+      to: '2026-11-30',
+    });
+  });
+
+  it('desloca datas locais sem depender do fuso do servidor e rejeita datas impossíveis', () => {
+    expect(shiftLocalDate('2026-02-28', 1)).toBe('2026-03-01');
+    expect(shiftLocalDate('2026-01-01', -1)).toBe('2025-12-31');
+    expect(() => shiftLocalDate('2026-02-30', 1)).toThrow(DomainError);
+  });
+
+  it('agrupa minutos por curso sem criar zero para curso sem registro', () => {
+    expect(
+      buildCourseBreakdown([
+        { courseId: 'a', minutes: 20, sessionCount: 1 },
+        { courseId: 'b', minutes: 50, sessionCount: 2 },
+        { courseId: 'a', minutes: 10, sessionCount: 1 },
+        { courseId: null, minutes: 15, sessionCount: 1 },
+      ]),
+    ).toEqual([
+      { courseId: 'b', minutes: 50, sessionCount: 2 },
+      { courseId: 'a', minutes: 30, sessionCount: 2 },
+      { courseId: null, minutes: 15, sessionCount: 1 },
+    ]);
+    expect(() => buildCourseBreakdown([{ courseId: 'a', minutes: -1, sessionCount: 1 }])).toThrow(
+      /inválidos/,
+    );
+  });
+
+  it('compara períodos sem inventar variação quando a base é zero', () => {
+    const current = { totalMinutes: 120, sessionCount: 3, daysStudied: 3, averageMinutes: 40 };
+    const previous = { totalMinutes: 60, sessionCount: 2, daysStudied: 2, averageMinutes: 30 };
+    const comparison = compareStudyPeriods(current, previous);
+    expect(comparison.totalMinutes).toEqual({
+      current: 120,
+      previous: 60,
+      difference: 60,
+      changePercent: 100,
+    });
+    expect(comparison.sessionCount.changePercent).toBe(50);
+    expect(compareStudyPeriods(current, { ...previous, totalMinutes: 0 }).totalMinutes).toEqual({
+      current: 120,
+      previous: 0,
+      difference: 120,
+      changePercent: null,
+    });
+  });
+});
+
+describe('progresso de metas', () => {
+  const base = {
+    status: 'active' as const,
+    manualProgress: null,
+    progressMode: 'metrics' as const,
+  };
+
+  it('calcula progresso ponderado de minutos acumulados e limita a 100%', () => {
+    const progress = calculateGoalProgress({
+      ...base,
+      metrics: [
+        { baselineValue: 0, targetValue: 100, direction: 'increase', currentValue: 50, weight: 3 },
+        { baselineValue: 0, targetValue: 100, direction: 'increase', currentValue: 100, weight: 1 },
+      ],
+    });
+    expect(progress.percent).toBe(62.5);
+    expect(progress.basis).toBe('metrics');
+    expect(progress.algorithmVersion).toBe(GOAL_PROGRESS_ALGORITHM);
+    expect(progress.achieved).toBe(false);
+
+    expect(
+      calculateGoalProgress({
+        ...base,
+        metrics: [{ baselineValue: 0, targetValue: 100, direction: 'increase', currentValue: 180 }],
+      }),
+    ).toMatchObject({ percent: 100, achieved: true });
+  });
+
+  it('reduz o progresso quando a meta é de diminuir e ignora dados insuficientes', () => {
+    expect(
+      calculateGoalProgress({
+        ...base,
+        metrics: [{ baselineValue: 100, targetValue: 0, direction: 'decrease', currentValue: 75 }],
+      }).percent,
+    ).toBe(25);
+    expect(
+      calculateGoalProgress({
+        ...base,
+        metrics: [
+          { baselineValue: null, targetValue: 100, direction: 'increase', currentValue: 50 },
+          { baselineValue: 0, targetValue: 100, direction: 'maintain', currentValue: 50 },
+        ],
+      }),
+    ).toEqual({
+      percent: null,
+      basis: 'unavailable',
+      algorithmVersion: null,
+      achieved: false,
+    });
+  });
+
+  it('usa progresso manual quando não há métrica calculável e respeita status', () => {
+    expect(
+      calculateGoalProgress({
+        ...base,
+        progressMode: 'hybrid',
+        manualProgress: 40,
+        metrics: [],
+      }),
+    ).toMatchObject({ percent: 40, basis: 'manual' });
+    expect(calculateGoalProgress({ ...base, status: 'achieved', metrics: [] })).toMatchObject({
+      percent: 100,
+      basis: 'status',
+      achieved: true,
+    });
+    expect(calculateGoalProgress({ ...base, status: 'cancelled', metrics: [] }).percent).toBeNull();
   });
 });
