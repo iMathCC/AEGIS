@@ -117,3 +117,11 @@ Comparação com a Fase 2A: shared +1 arquivo/+3 testes, domain +1 arquivo/+21 t
 **Próxima fatia recomendada — Fase 2B.2 (Tasks/Projects/Execution):** nova branch a partir deste checkpoint, portando apenas contratos/domain/repo/API/web/tests ausentes, com o mesmo critério (sem auth/rate-limit antigo, sem migration nova sem necessidade real, `applyCurrentSchema`, sem tocar produção), seguida de Planning/Life e depois Observations/Intelligence/Decision/Adaptation.
 
 Nenhuma ação de produção realizada: sem merge, deploy, migration remota, escrita em D1/R2/Worker, secrets, DNS, domínio, RP_ID ou Origin.
+
+## 9) Fechamento do checkpoint
+
+- **Commit de testes:** `7ded46dee0d922fa44033a3b1a8a1fa4b65cc0bb`
+- **Commit do relatório:** `2adb64d683df53b18e25138a11e984f77f3edd64`
+- **Branch remota verificada:** `origin/reconciliation/d1-phase-2b1-studies-goals` @ `2adb64d683df53b18e25138a11e984f77f3edd64` (SHA local = remoto).
+- **PR:** não aberto automaticamente (CLI `gh` autenticada indisponível). Link de criação manual: https://github.com/iMathCC/Personal-OS/pull/new/reconciliation/d1-phase-2b1-studies-goals
+- **Merge:** não executado.
