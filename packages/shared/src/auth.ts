@@ -53,7 +53,7 @@ export const setupVerifyRequestSchema = z
     challengeId: challengeIdSchema,
     credential: registrationCredentialSchema,
     displayName: z.string().min(1).max(100),
-    timezone: z.string().min(1).max(64),
+    timezone: ianaTimezoneSchema,
     passkeyName: z.string().min(1).max(60).default('Passkey principal'),
   })
   .strict();
