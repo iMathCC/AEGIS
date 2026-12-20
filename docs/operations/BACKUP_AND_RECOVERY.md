@@ -10,7 +10,7 @@ Garantir exportação, verificação e restauração lógica do D1 com integrida
 
 ## Escopo do backup
 - Allowlist de tabelas de domínio/auditoria definida em `scripts/lib/d1-ops.mjs`.
-- Excluídas por política: `auth_challenges`, `idempotency_keys`, `rate_limits`, `recovery_codes`, `recovery_tokens`, `sessions`.
+- Excluídas por política: `auth_challenges`, `idempotency_keys`, `rate_limits`, `recovery_code_rotations`, `recovery_codes`, `recovery_tokens`, `sessions`.
 - Manifest inclui versão, timestamp, migrations, tabelas, contagens, SHA-256.
 
 ## Procedimento de backup
