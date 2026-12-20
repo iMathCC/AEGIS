@@ -166,4 +166,6 @@ No Google Cloud, cadastre o mesmo `GOOGLE_REDIRECT_URI` como redirect URI autori
 
 - Base obrigatória e merge-base: `b3ecaa65175f48194e2359db5251d6ff998e5b28`.
 - Branch isolada: `feat/d2-phase-4-google-mobile-auth`.
-- O SHA do commit de implementação e a verificação do SHA remoto (`git ls-remote`) são registrados após o commit/push na resposta de entrega e no registro documental subsequente desta branch.
+- Commit de implementação e relatório: `3567d72f7e00e6c87ae871b1d844965ccdf4b5b8`.
+- Verificação remota (`git ls-remote origin refs/heads/feat/d2-phase-4-google-mobile-auth`): `3567d72f7e00e6c87ae871b1d844965ccdf4b5b8`.
+- Este registro documental é publicado em commit subsequente na mesma branch, sem force push, merge ou deploy.
