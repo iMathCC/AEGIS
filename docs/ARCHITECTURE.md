@@ -78,7 +78,7 @@ apps/api/src/
   app.ts                   # composição do Hono
   middleware/              # auth, csrf, request-id, error, rate-limit
   modules/
-    auth/                  # passkeys, sessões, recuperação
+    auth/                  # passkeys, sessões, recuperação e identidade/ (Google OIDC, aprovação móvel, e-mail, dispositivos)
     areas/
     goals/
     projects/
@@ -101,7 +101,7 @@ apps/api/src/
   lib/                     # helpers de infraestrutura (crypto, datas)
 ```
 
-Módulos só são criados quando entram na fase correspondente. A Fase 1 contém `auth`, `areas`, `audit`, `export` e `health`. O módulo `auth` está implementado na Entrega 3 (domínio, contratos compartilhados, rotas, middlewares e UI mínima); os demais módulos de negócio entram nas entregas seguintes.
+Módulos só são criados quando entram na fase correspondente. A Fase 1 contém `auth`, `areas`, `audit`, `export` e `health`. O módulo `auth` está implementado na Entrega 3 (domínio, contratos compartilhados, rotas, middlewares e UI mínima). A Fase 4 adiciona o submódulo `auth/identity` (OIDC Google, aprovação móvel em outro dispositivo confiável, código temporário por e-mail, dispositivos confiáveis e revogação de sessões), reutilizando sessões, CSRF, rate limit e auditoria existentes, sem novo serviço ou banco.
 
 ## 4. Topologia de deploy
 
@@ -237,9 +237,9 @@ O plano free permite 5 milhões de leituras/dia, mas cada leitura de linha conta
 
 ### 8.0 Estrutura da SPA (Entrega 4)
 
-- `src/app/`: `App` decide entre boot, erro de inicialização, autenticação e shell; `AuthScreen` contém apenas setup/login/recuperação; `AppShell` é o layout autenticado; `routes.tsx` mapeia as rotas.
+- `src/app/`: `App` decide entre boot, erro de inicialização, autenticação e shell; `AuthScreen` contém login (Google, aprovação móvel, código por e-mail, passkey), setup e recuperação; `MobileApprovalPage` fica em `/approval/:id`; `AppShell` é o layout autenticado; `routes.tsx` mapeia as rotas.
 - `src/features/`: `auth` (bootstrap de sessão e sessões ativas), `dashboard`, `planned` (módulos sem implementação) e `settings`. Regras de negócio continuam em `packages/domain`; a UI apenas consome DTOs e deriva estados de apresentação.
-- `src/lib/api.ts` continua sendo o único cliente HTTP. O dashboard lê somente `GET /auth/me` e `GET /health`; `GET /auth/sessions` alimenta Configurações. Não existe endpoint de áreas/objetivos/atividades/alertas, então a UI exibe estados vazios e status honestos em vez de dados simulados.
+- `src/lib/api.ts` continua sendo o único cliente HTTP. O dashboard lê somente `GET /auth/me` e `GET /health`; Configurações consome sessões, passkeys, recuperação, identidade Google, dispositivos confiáveis, aprovações pendentes e revogação de sessões. O QR Code de aprovação é renderizado localmente com `uqr` (MIT, sem dependências transitivas) e contém apenas a URL curta de aprovação.
 - `src/components/` concentra botão shadcn, ícones SVG próprios e componentes de `loading`/`erro`/`vazio`; `src/lib/navigation.ts` é a fonte única do mapa de dez áreas e de sua disponibilidade.
 - Testes de UI usam Vitest com ambiente Node e `react-dom/server` (sem `jsdom`/testing-library); funções puras cobrem disponibilidade de módulos, status das áreas, formatação no fuso do usuário e estados de interface.
 

@@ -23,6 +23,7 @@ import { authRequired } from '../../middleware/csrf';
 import { jsonOk, parseBody } from './http';
 import { clearSessionCookie, constantTimeEqual, csrfCookie, sessionCookie } from './security';
 import { AuthService, type RequestContext } from './service';
+import { identityRoutes } from './identity/routes';
 
 function serviceContext(c: Parameters<typeof jsonOk>[0]): RequestContext {
   return {
@@ -59,6 +60,8 @@ function applyAuthCookies(
 }
 
 export const authRoutes = new Hono<AppEnv>();
+
+authRoutes.route('/', identityRoutes);
 
 authRoutes.get('/csrf', async (c) => {
   const result = await service(c).csrf();

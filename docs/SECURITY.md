@@ -87,11 +87,24 @@ Justificativa:
 - Sem cadastro público; segundo usuário não pode ser criado.
 - Log de eventos de auth em `audit_log` (sem token/chave).
 
+### 2.2.1 Identidade Google, aprovação móvel e código por e-mail (Fase 4)
+
+- **Sem senha Google:** o Personal OS nunca solicita nem armazena senha do Google. O OIDC Authorization Code usa `state` e `nonce` de 256 bits, PKCE S256 com verifier selado em AES-256-GCM (`CSRF_SECRET`) e validação local do ID token com WebCrypto RS256 contra o JWKS oficial do Google (`iss`, `aud`, `exp`, `iat` com skew de 60 s, `nonce` em tempo constante, `sub` estável 1–255 e `email_verified=true`). Dados do frontend nunca são prova de identidade.
+- **Credenciais configuradas pelo operador:** `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` e `GOOGLE_REDIRECT_URI` são secrets/bindings do Worker, nunca do bundle nem do repositório. Sem elas o fluxo falha fechado (`503`) e passkey/recuperação seguem válidas.
+- **Vínculo (`link`):** exige sessão autenticada com reautenticação recente; o callback exige a mesma sessão e impede vínculo duplicado por `(provider, subject)` ou por usuário. Nenhum segundo usuário é criado.
+- **Computador:** o Google sozinho não cria sessão. É obrigatório aprovar explicitamente em outro dispositivo confiável autenticado, com código de comparação de 6 dígitos exibido nos dois lados. A solicitação expira em 2 min, é de uso único, tem token de polling armazenado só como hash, aprovação limitada por rate limit e polling limitado (60/min por IP). Aprovar/recusar usam guard atômico no mesmo `db.batch()`; o dispositivo solicitante não pode aprovar a si mesmo.
+- **QR Code:** contém apenas a URL da solicitação de curta duração (`/approval/:id`), sem token de sessão, sem credenciais permanentes e sem reutilização; abrir a URL ainda exige sessão e dispositivo confiável.
+- **Celular:** após Google, exige código temporário de 6 dígitos enviado ao e-mail verificado. Código gerado com CSPRNG (`crypto.getRandomValues`, rejeição de valores enviesados), hash com salt por desafio, TTL de 10 min, uso único, máximo de 5 tentativas, rate limits de envio/verificação por IP e rotação a cada reenvio invalidando apenas o código anterior daquele desafio (sem invalidar outros dispositivos). Código nunca aparece em resposta, log, URL ou `audit_log`.
+- **Dispositivos confiáveis:** hash de `pos_vid` + `IP_HASH_SALT` (não é possível reconstruir o cookie a partir do banco). Registro exige sessão + reautenticação recente + `confirm: true` explícito. Revogação é soft (`revoked_at`) e auditada. Recuperação de conta revoga sessões, dispositivos confiáveis, aprovações abertas e códigos de e-mail pendentes.
+- **Entrega de e-mail:** adaptador `disabled` por padrão (falha fechado, sem gerar/persistir/expor código). `brevo` usa chave em secret do Worker, remetente validado e endpoint HTTPS; erro do provedor remove o desafio e retorna `503`, sem fallback simulado. O código é enviado apenas para o e-mail verificado do Google.
+- **Auditoria:** eventos de vínculo, ticket, aprovação/decisão, código enviado/consumido, dispositivo e revogação são registrados sem segredos. A recuperação registra `securityReset: recovery`.
+
 ### 2.3 Sessões
 
 - Token de 256 bits gerado com `crypto.getRandomValues`; armazenado apenas como SHA-256.
 - Cookie `__Host-pos_session`: `HttpOnly; Secure; SameSite=Lax; Path=/` (sem `Domain`), `Max-Age` de 90 dias.
 - Expiração absoluta 90 dias; inatividade 30 dias; nova sessão em login/setup (recuperação não cria sessão).
+- Recuperação existente também revoga todos os dispositivos confiáveis, aprovações móveis abertas e códigos de e-mail pendentes, exigindo nova confirmação para confiar em dispositivo.
 - `last_seen_at` atualizado no máximo 1×/hora para reduzir escritas.
 - Revogação individual e global; botão “sair de todos os dispositivos”.
 - Limite de 10 sessões ativas; excedente revogado por LRU no mesmo `db.batch()` da criação, reforçado por guard SQL condicional.
@@ -118,6 +131,14 @@ Justificativa:
 | `POST /auth/setup/*` | 10 req + 5 falhas | 15 min por IP (hash) |
 | `POST /auth/recovery/verify` | 5 req | 5 min por IP (hash) |
 | `POST /auth/recovery/register/*` | 10 req | 5 min por IP (hash) |
+| `POST /auth/identity/google/start` | 20 req | 15 min por usuário/IP (hash) |
+| `POST /auth/identity/google/complete` e callback | 20 req | 15 min por usuário/IP (hash) |
+| `POST /auth/approvals/poll` | 60 req | 1 min por IP (hash) |
+| `POST /auth/approvals/:id/approve`/`reject` | 10 req + 5 falhas | 15 min por usuário |
+| `GET /auth/approvals` e detalhe | 120 req | 1 min por usuário |
+| `POST /auth/email/resend` | 5 req | 15 min por IP (hash) |
+| `POST /auth/email/verify` | 10 req + 5 falhas | 15 min por IP (hash) |
+| `GET/POST/DELETE /auth/devices` | 20 req | 15 min por usuário |
 | Leituras autenticadas | 600 req | 1 min por usuário |
 | Escritas autenticadas | 300 req | 1 min por usuário |
 
@@ -190,6 +211,7 @@ upgrade-insecure-requests;
 - Mutação de auth e sua linha de `audit_log` são sempre enviadas no mesmo `db.batch()`; nunca há gravação sem auditoria.
 - Uso único de challenge, código de recuperação e `recoveryToken` é garantido por `INSERT` de guard em `idempotency_keys` (chave primária) + `UPDATE ... WHERE consumed_at IS NULL` com verificação de `changes()`. Violação de `UNIQUE` é traduzida para `409 CONFLICT`, nunca 500.
 - O limite de 10 sessões usa guard SQL condicional no mesmo batch da criação; revogações LRU e suas auditorias atômicas acompanham a nova sessão.
+- Fase 4: consumo de transação OIDC, ticket de login, aprovação móvel (aprovar/recusar), consumo do poll e código de e-mail usam guard atômico + `assertRowChangedStatement()` no mesmo `db.batch()`; o código de e-mail consome com `code_hash` atual confirmado, impedindo corrida com reenvio. Recuperação revoga sessões, dispositivos confiáveis, aprovações e códigos no mesmo batch.
 - Testes de concorrência cobrem challenge duplo, código duplo e 14 logins simultâneos, verificando no banco o consumo único, a contagem de sessões e a correspondência um-para-um com a auditoria.
 
 ---
@@ -232,7 +254,7 @@ upgrade-insecure-requests;
 - Estruturados, com request ID, rota, status, duração, contagem de linhas D1.
 - Formato emitido pelo Worker: `api_request` com `requestId`, `method`, `path` (sem query string), `status`, `durationMs` e `code` de erro quando aplicável. Eventos `auth_failure` e `dependency_unavailable` usam os mesmos campos de contexto, sem corpo.
 - Cloudflare: `redact_query_string = true` e `invocation_logs = false`; logs de invocação automática não substituem os logs estruturados da aplicação.
-- **Nunca** logar: cookies, Authorization, corpos de auth, notas, valores de transações, conteúdo de saúde, chaves de IA, IP puro ou User-Agent.
+- **Nunca** logar: cookies, Authorization, corpos de auth, códigos OTP, tokens OIDC/PKCE, notas, valores de transações, conteúdo de saúde, chaves de IA, IP puro ou User-Agent.
 - Erros internos: logar apenas `level`, `message`, `requestId` e `errorName`; **sem stack trace**, SQL ou corpo da requisição. Resposta ao cliente é sempre `{ error: { code: 'INTERNAL_ERROR', message: 'Erro interno.', requestId } }`.
 - Retenção de logs do provedor: 3 dias (free). Não depender deles para auditoria.
 

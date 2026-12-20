@@ -4,7 +4,7 @@ A estratégia geral está em [ADR-0010](../decisions/0010-backup-e-exportacao.md
 
 ## 1. Política de dados
 
-O backup lógico usa uma **allowlist** das tabelas de domínio/auditoria (lista vigente em `scripts/lib/d1-ops.mjs`). Por política, **não** são exportadas: `auth_challenges`, `idempotency_keys`, `rate_limits`, `recovery_code_rotations`, `recovery_codes`, `recovery_tokens` e `sessions`. Restaurar um backup, portanto, não reconstrói sessões, rotações pendentes nem credenciais de recuperação: o acesso é feito depois com passkey/código vigente.
+O backup lógico usa uma **allowlist** das tabelas de domínio/auditoria (lista vigente em `scripts/lib/d1-ops.mjs`, 47 tabelas na Fase 4, incluindo `auth_identities`). Por política, **não** são exportadas (12 tabelas): `auth_challenges`, `email_login_challenges`, `idempotency_keys`, `login_tickets`, `mobile_auth_requests`, `oauth_transactions`, `rate_limits`, `recovery_code_rotations`, `recovery_codes`, `recovery_tokens`, `sessions` e `trusted_devices`. Restaurar um backup, portanto, não reconstrói sessões, dispositivos confiáveis, aprovações móveis, tickets/transações OIDC, códigos de e-mail, rotações pendentes nem credenciais de recuperação: o acesso é feito depois com passkey/código vigente e cada dispositivo confiável precisa ser confirmado novamente.
 
 O diretório de backup contém:
 
@@ -39,8 +39,8 @@ A restauração é considerada válida apenas quando:
 2. a lista de tabelas do manifest confere com a allowlist;
 3. as contagens por tabela conferem com o manifest;
 4. não há violações de foreign key;
-5. os 11 triggers esperados estão presentes;
-6. nenhuma das tabelas sensíveis excluídas foi restaurada;
+5. todos os triggers esperados estão presentes (13 atualmente em `EXPECTED_TRIGGERS`);
+6. nenhuma das 12 tabelas sensíveis excluídas foi restaurada;
 7. seeds reaplicados são idempotentes (sem duplicatas).
 
 O resultado é gravado em `restore-verification.json` dentro do diretório do drill/backup.
@@ -53,4 +53,4 @@ O resultado é gravado em `restore-verification.json` dentro do diretório do dr
 - Resultado: 15 tabelas restauradas, 0 violações de FK, 11/11 triggers, nenhuma tabela sensível restaurada, checksum de ida e volta igual, `audit_log` = 1, `passkeys` = 1.
 - Evidências: `manifest.json`, `restore-verification.json` e `drill-summary.json` no diretório do drill.
 
-O drill usa apenas bancos isolados. Nenhum dado real foi exportado, apagado ou restaurado. Repetir trimestralmente e após qualquer mudança de schema.
+O drill usa apenas bancos isolados. Nenhum dado real foi exportado, apagado ou restaurado. Repetir trimestralmente e após qualquer mudança de schema. Na Fase 4 o drill foi reexecutado com a migração aditiva `0015_tidy_sentry.sql`: 47 tabelas na allowlist, 58 linhas exportadas, 12 tabelas excluídas, 13/13 triggers, 0 violações de FK e checksum de ida e volta igual (`5bebd0e47db5094a262820064b55b5295e66a63a8e0f0abb9915f0f32e00c3ce`), em `/tmp/opencode/personal-os-drill-eJo3IG`.

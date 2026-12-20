@@ -2,6 +2,7 @@ import { Link, Navigate, Route, Routes } from 'react-router';
 import { EmptyState } from '@/components/states';
 import { Icon } from '@/components/icons';
 import type { AccountSummary } from '@/features/auth/use-session';
+import { MobileApprovalPage } from '@/features/auth/MobileApprovalPage';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
 import {
   DecisionAlertsPage,
@@ -114,6 +115,7 @@ export function AppRoutes({ account, onSignOut, onAccountRefresh }: AppRoutesPro
       <Route path="/tempo" element={<TimePage />} />
       <Route path="/importacoes" element={<ImportsPage />} />
       <Route path="/integracao" element={<IntegrationPage />} />
+      <Route path="/approval/:id" element={<MobileApprovalPage />} />
       <Route
         path="/configuracoes"
         element={

@@ -6,6 +6,7 @@ import {
   confirmRecoveryCodeRotationStatement,
   consumeChallengeStatement,
   consumeRecoveryCodeStatement,
+  consumeOpenEmailChallengesStatement,
   consumeRecoveryTokenStatement,
   countPasskeys,
   countUnusedRecoveryCodes,
@@ -28,11 +29,14 @@ import {
   insertUserStatement,
   listActiveSessions,
   listPasskeys,
+  listTrustedDevices,
   markSessionReauthenticatedStatement,
   newId,
   refreshLastSeenStatement,
+  rejectOpenMobileAuthRequestsStatement,
   renamePasskeyStatement,
   revokeAllSessionsStatement,
+  revokeAllTrustedDevicesStatement,
   revokeSessionStatement,
   sessionLimitGuardStatement,
   sessionLimitSentinelStatement,
@@ -646,6 +650,10 @@ export class AuthService {
     crypto.getRandomValues(bytes);
     const recoveryToken = bytesToBase64Url(bytes);
     const expiresAt = toIso(this.now + RECOVERY_TOKEN_TTL_MS);
+    // Recuperação invalida toda confiança prévia: sessões, dispositivos
+    // confiáveis, aprovações abertas e códigos de e-mail pendentes. Sem isso,
+    // um dispositivo antigo poderia aprovar um novo acesso após a recuperação.
+    const trustedDevices = await listTrustedDevices(this.db, code.userId);
 
     await atomicBatch(this.db, [
       this.guard('recovery-code', code.id),
@@ -669,6 +677,30 @@ export class AuthService {
         actorType: 'system',
         actorId: code.userId,
         afterJson: JSON.stringify({ reason: 'recovery' }),
+      }),
+      revokeAllTrustedDevicesStatement(code.userId, nowIso),
+      rejectOpenMobileAuthRequestsStatement(code.userId, nowIso),
+      consumeOpenEmailChallengesStatement(code.userId, nowIso),
+      ...trustedDevices.map((device) =>
+        this.audit({
+          entityType: 'trusted_device',
+          entityId: device.id,
+          action: 'update',
+          actorType: 'system',
+          actorId: code.userId,
+          afterJson: JSON.stringify({ revoked: true, reason: 'recovery' }),
+        }),
+      ),
+      this.audit({
+        entityType: 'user',
+        entityId: code.userId,
+        action: 'update',
+        actorType: 'system',
+        actorId: code.userId,
+        afterJson: JSON.stringify({
+          securityReset: 'recovery',
+          trustedDevicesRevoked: trustedDevices.length,
+        }),
       }),
       insertRecoveryTokenStatement({
         id: newId(),

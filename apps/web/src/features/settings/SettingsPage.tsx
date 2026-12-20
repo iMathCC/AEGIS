@@ -1,13 +1,19 @@
 import { startAuthentication, startRegistration } from '@simplewebauthn/browser';
 import { isValidIanaTimezone } from '@personal-os/shared';
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { ApiError, authApi } from '@/lib/api';
 import { ErrorPanel, LoadingPanel } from '@/components/states';
 import type { AccountSummary } from '@/features/auth/use-session';
 import { useSessions } from '@/features/auth/use-sessions';
 import { formatClock } from '@/features/dashboard/format';
 import { Button } from '@/components/ui/button';
-import type { PasskeyDto, RecoveryStatusDto } from '@personal-os/shared';
+import type {
+  MobileApprovalDto,
+  PasskeyDto,
+  RecoveryStatusDto,
+  TrustedDeviceDto,
+} from '@personal-os/shared';
 
 interface SettingsPageProps {
   account: AccountSummary;
@@ -68,25 +74,71 @@ export function SettingsPage({ account, onSignOut, onAccountRefresh }: SettingsP
     recoveryCodes: string[];
   } | null>(null);
   const [savedAck, setSavedAck] = useState(false);
+  const [google, setGoogle] = useState<
+    { email: string; linkedAt: string; lastLoginAt: string | null } | null | undefined
+  >(undefined);
+  const [devices, setDevices] = useState<TrustedDeviceDto[] | null>(null);
+  const [devicesError, setDevicesError] = useState<string | null>(null);
+  const [deviceName, setDeviceName] = useState('Meu dispositivo');
+  const [deviceConfirm, setDeviceConfirm] = useState(false);
+  const [securityNotice, setSecurityNotice] = useState<string | null>(null);
+  const [pendingApprovals, setPendingApprovals] = useState<MobileApprovalDto[] | null>(null);
+  const [approvalsError, setApprovalsError] = useState<string | null>(null);
 
   const loadSensitive = useCallback(async () => {
     setPasskeysError(null);
     setRecoveryError(null);
+    setDevicesError(null);
     try {
-      const [p, r] = await Promise.all([authApi.passkeys(), authApi.recoveryStatus()]);
+      const [p, r, identity, trusted] = await Promise.all([
+        authApi.passkeys(),
+        authApi.recoveryStatus(),
+        authApi.googleIdentity(),
+        authApi.devices(),
+      ]);
       setPasskeys(p);
       setRecovery(r);
+      setGoogle(identity.google);
+      setDevices(trusted);
     } catch (e) {
       const msg = errorMessage(e, 'Não foi possível carregar dados de segurança.');
       setPasskeysError(msg);
       setRecoveryError(msg);
+      setDevicesError(msg);
+    }
+  }, []);
+
+  const loadApprovals = useCallback(async () => {
+    setApprovalsError(null);
+    try {
+      setPendingApprovals(await authApi.approvals());
+    } catch (e) {
+      setApprovalsError(
+        errorMessage(
+          e,
+          'Não foi possível carregar aprovações pendentes. Este dispositivo pode não ser confiável.',
+        ),
+      );
     }
   }, []);
 
   /* eslint-disable react-hooks/set-state-in-effect -- carregamento inicial de dados de segurança */
   useEffect(() => {
     void loadSensitive();
-  }, [loadSensitive]);
+    void loadApprovals();
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('google') === 'linked') {
+      setSecurityNotice(
+        'Conta Google vinculada. O próximo login poderá usar Google + aprovação móvel.',
+      );
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+    const authError = params.get('auth_error');
+    if (authError !== null) {
+      setError('Não foi possível vincular a conta Google. Tente novamente.');
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, [loadSensitive, loadApprovals]);
 
   async function handleReauth(): Promise<void> {
     setSensitiveBusy(true);
@@ -203,6 +255,84 @@ export function SettingsPage({ account, onSignOut, onAccountRefresh }: SettingsP
       await loadSensitive();
     } catch (e) {
       setError(errorMessage(e, 'Não foi possível cancelar a regeneração.'));
+    } finally {
+      setSensitiveBusy(false);
+    }
+  }
+
+  async function handleLinkGoogle(): Promise<void> {
+    setSensitiveBusy(true);
+    setError(null);
+    try {
+      const result = await authApi.googleStart('link', 'desktop');
+      window.location.assign(result.authorizationUrl);
+    } catch (e) {
+      setError(errorMessage(e, 'Não foi possível iniciar o vínculo com Google.'));
+      setSensitiveBusy(false);
+    }
+  }
+
+  async function handleRegisterDevice(): Promise<void> {
+    const name = deviceName.trim();
+    if (name.length === 0) {
+      setError('Informe um nome para o dispositivo.');
+      return;
+    }
+    if (!deviceConfirm) {
+      setError('Confirme explicitamente que este dispositivo é confiável.');
+      return;
+    }
+    setSensitiveBusy(true);
+    setError(null);
+    setSecurityNotice(null);
+    try {
+      setDevices(await authApi.registerDevice(name));
+      setDeviceConfirm(false);
+      setSecurityNotice('Dispositivo confiável registrado.');
+      void loadApprovals();
+    } catch (e) {
+      setError(errorMessage(e, 'Não foi possível registrar o dispositivo.'));
+    } finally {
+      setSensitiveBusy(false);
+    }
+  }
+
+  async function handleRevokeDevice(id: string, current: boolean): Promise<void> {
+    const warning = current
+      ? 'Revogar este dispositivo confiável? Ele deixará de aprovar acessos em computadores.'
+      : 'Revogar este dispositivo confiável?';
+    if (!window.confirm(warning)) return;
+    setSensitiveBusy(true);
+    setError(null);
+    setSecurityNotice(null);
+    try {
+      await authApi.revokeDevice(id);
+      setDevices(await authApi.devices());
+      setSecurityNotice('Dispositivo confiável revogado.');
+      void loadApprovals();
+    } catch (e) {
+      setError(errorMessage(e, 'Não foi possível revogar o dispositivo.'));
+    } finally {
+      setSensitiveBusy(false);
+    }
+  }
+
+  async function handleRevokeOtherSessions(): Promise<void> {
+    if (!window.confirm('Encerrar todas as outras sessões ativas?')) return;
+    setSensitiveBusy(true);
+    setError(null);
+    setSecurityNotice(null);
+    try {
+      const result = await authApi.revokeOtherSessions();
+      setSecurityNotice(
+        result.revokedCount === 0
+          ? 'Nenhuma outra sessão ativa.'
+          : `${result.revokedCount} outra(s) sessão(ões) encerrada(s).`,
+      );
+      reload();
+      onAccountRefresh();
+    } catch (e) {
+      setError(errorMessage(e, 'Não foi possível encerrar as outras sessões.'));
     } finally {
       setSensitiveBusy(false);
     }
@@ -348,6 +478,53 @@ export function SettingsPage({ account, onSignOut, onAccountRefresh }: SettingsP
             Sair de todas
           </Button>
         </div>
+      </section>
+
+      {securityNotice ? (
+        <p role="status" className="text-sm text-primary">
+          {securityNotice}
+        </p>
+      ) : null}
+
+      <section className="rounded-xl border bg-card p-5 shadow-sm">
+        <h2 className="font-display text-xl font-semibold">Conta Google</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          A identidade Google é vinculada à conta atual por ação autenticada e reautenticação
+          recente. O Personal OS não armazena sua senha Google.
+        </p>
+        {google === undefined ? (
+          <p className="mt-4 text-sm text-muted-foreground">Carregando identidade Google…</p>
+        ) : google === null ? (
+          <div className="mt-4 space-y-3">
+            <p className="text-sm text-muted-foreground">Nenhuma conta Google vinculada.</p>
+            <Button
+              variant="outline"
+              disabled={sensitiveBusy}
+              onClick={() => void handleLinkGoogle()}
+            >
+              Vincular conta Google
+            </Button>
+          </div>
+        ) : (
+          <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
+            <div>
+              <dt className="text-muted-foreground">E-mail verificado</dt>
+              <dd className="font-medium text-foreground">{google.email}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Vinculada em</dt>
+              <dd className="font-medium text-foreground">
+                {detailLabel(google.linkedAt, account.user.timezone)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Último login Google</dt>
+              <dd className="font-medium text-foreground">
+                {detailLabel(google.lastLoginAt, account.user.timezone)}
+              </dd>
+            </div>
+          </dl>
+        )}
       </section>
 
       <section className="rounded-xl border bg-card p-5 shadow-sm">
@@ -562,6 +739,132 @@ export function SettingsPage({ account, onSignOut, onAccountRefresh }: SettingsP
       </section>
 
       <section className="rounded-xl border bg-card p-5 shadow-sm">
+        <h2 className="font-display text-xl font-semibold">Dispositivos confiáveis</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Um dispositivo confiável pode aprovar logins em computadores. Revogue dispositivos
+          perdidos ou desconhecidos.
+        </p>
+        {devicesError ? <p className="mt-3 text-sm text-destructive">{devicesError}</p> : null}
+        {devices === null ? (
+          <p className="mt-4 text-sm text-muted-foreground">Carregando dispositivos…</p>
+        ) : devices.length === 0 ? (
+          <p className="mt-4 text-sm text-muted-foreground">
+            Nenhum dispositivo confiável registrado.
+          </p>
+        ) : (
+          <ul className="mt-4 space-y-3">
+            {devices.map((device) => (
+              <li
+                key={device.id}
+                className="flex flex-col gap-3 rounded-lg border px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="min-w-0">
+                  <p className="font-medium text-foreground">
+                    {device.name}
+                    {device.current ? (
+                      <span className="ml-2 rounded-full bg-accent/15 px-2 py-0.5 text-xs text-accent">
+                        atual
+                      </span>
+                    ) : null}
+                  </p>
+                  <p className="text-muted-foreground">{device.userAgent}</p>
+                  <p className="text-muted-foreground">
+                    Confiável desde {detailLabel(device.trustedAt, account.user.timezone)} · visto{' '}
+                    {detailLabel(device.lastSeenAt, account.user.timezone)}
+                  </p>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={sensitiveBusy}
+                  onClick={() => void handleRevokeDevice(device.id, device.current)}
+                >
+                  Revogar
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="mt-5 space-y-3 rounded-lg border border-dashed p-4">
+          <label className="block text-sm">
+            <span className="text-muted-foreground">Nome deste dispositivo</span>
+            <input
+              className="mt-1 min-h-11 w-full rounded-lg border border-input bg-background px-3 text-sm"
+              value={deviceName}
+              onChange={(e) => setDeviceName(e.target.value)}
+              maxLength={80}
+            />
+          </label>
+          <label className="flex items-start gap-2 text-sm text-foreground">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={deviceConfirm}
+              onChange={(e) => setDeviceConfirm(e.target.checked)}
+            />
+            <span>Confirmo que este é um dispositivo pessoal e confiável.</span>
+          </label>
+          <Button
+            variant="outline"
+            disabled={sensitiveBusy || !deviceConfirm}
+            onClick={() => void handleRegisterDevice()}
+          >
+            Registrar este dispositivo como confiável
+          </Button>
+        </div>
+      </section>
+
+      <section className="rounded-xl border bg-card p-5 shadow-sm">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h2 className="font-display text-xl font-semibold">Aprovações pendentes</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Tentativas de login em computadores aguardando sua decisão neste dispositivo
+              confiável.
+            </p>
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              void loadApprovals();
+            }}
+          >
+            Atualizar
+          </Button>
+        </div>
+        {approvalsError ? (
+          <p className="mt-3 text-sm text-muted-foreground">{approvalsError}</p>
+        ) : pendingApprovals === null ? (
+          <p className="mt-4 text-sm text-muted-foreground">Carregando aprovações…</p>
+        ) : pendingApprovals.length === 0 ? (
+          <p className="mt-4 text-sm text-muted-foreground">Nenhuma aprovação pendente.</p>
+        ) : (
+          <ul className="mt-4 space-y-3">
+            {pendingApprovals.map((item) => (
+              <li
+                key={item.id}
+                className="flex flex-col gap-3 rounded-lg border px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="min-w-0">
+                  <p className="font-medium text-foreground">{item.requestingDevice}</p>
+                  <p className="text-muted-foreground">
+                    Expira em {detailLabel(item.expiresAt, account.user.timezone)}
+                  </p>
+                </div>
+                <Link
+                  to={`/approval/${encodeURIComponent(item.id)}`}
+                  className="inline-flex min-h-11 items-center justify-center rounded-lg border border-border px-4 text-sm text-foreground hover:border-primary/40 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  Revisar
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="rounded-xl border bg-card p-5 shadow-sm">
         <div className="flex items-center justify-between gap-3">
           <div>
             <h2 className="font-display text-xl font-semibold">Sessões</h2>
@@ -569,9 +872,19 @@ export function SettingsPage({ account, onSignOut, onAccountRefresh }: SettingsP
               Dispositivos e navegadores com sessão ativa.
             </p>
           </div>
-          <Button variant="ghost" size="sm" onClick={reload}>
-            Atualizar
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="ghost" size="sm" onClick={reload}>
+              Atualizar
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={sensitiveBusy}
+              onClick={() => void handleRevokeOtherSessions()}
+            >
+              Encerrar outras sessões
+            </Button>
+          </div>
         </div>
 
         {state.status === 'loading' ? (

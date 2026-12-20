@@ -14,6 +14,7 @@ import idempotencyGuardMigration from '../../migrations/0011_idempotency_no_repl
 import adaptationMigration from '../../migrations/0012_chilly_praxagora.sql?raw';
 import observationsMigration from '../../migrations/0013_overrated_nebula.sql?raw';
 import d55AuthRecoveryMigration from '../../migrations/0014_black_thunderbolts.sql?raw';
+import identityMigration from '../../migrations/0015_tidy_sentry.sql?raw';
 
 export type Binding = string | number | null | Uint8Array | ArrayBuffer;
 
@@ -31,6 +32,12 @@ export function testDb(): D1Database {
 // Ordem inversa das dependências: filhos antes dos pais, para que o DROP não
 // viole FKs remanescentes. Inclui as tabelas da migração 0003.
 const DROP_ORDER = [
+  'email_login_challenges',
+  'mobile_auth_requests',
+  'login_tickets',
+  'oauth_transactions',
+  'trusted_devices',
+  'auth_identities',
   'personal_observations',
   'adaptation_decisions',
   'intelligence_alert_states',
@@ -315,9 +322,15 @@ export async function applyD55AuthRecoverySchema(): Promise<void> {
   await applyD55AuthRecoveryMigration();
 }
 
-/** Schema completo até a entrega atual, incluindo recuperação resiliente de auth. */
+/** Apenas a migração 0015 (identidade Google, aprovação móvel, dispositivos). */
+export async function applyIdentityMigration(): Promise<void> {
+  await applyMigration(identityMigration);
+}
+
+/** Schema completo até a entrega atual (Fase 4: identidade Google). */
 export async function applyCurrentSchema(): Promise<void> {
   await applyD55AuthRecoverySchema();
+  await applyIdentityMigration();
 }
 
 export async function all<T>(sql: string, ...values: Binding[]): Promise<T[]> {

@@ -106,6 +106,13 @@
       "when": 1795955738708,
       "tag": "0014_black_thunderbolts",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1797794339561,
+      "tag": "0015_tidy_sentry",
+      "breakpoints": true
     }
   ]
 }

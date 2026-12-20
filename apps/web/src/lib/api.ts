@@ -158,6 +158,11 @@ import {
   type UserDto,
   healthResponseSchema,
   type HealthResponse,
+  type ApprovalPollResponse,
+  type DeviceType,
+  type GoogleCompleteResponse,
+  type MobileApprovalDto,
+  type TrustedDeviceDto,
 } from '@personal-os/shared';
 
 export class ApiError extends Error {
@@ -220,6 +225,13 @@ function isProtectedPath(path: string): boolean {
   if (path === '/auth/logout' || path === '/auth/logout-all') return true;
   if (path.startsWith('/auth/sessions/')) return true;
   if (path.startsWith('/auth/passkeys')) return true;
+  if (path === '/auth/identity/google') return true;
+  if (path === '/auth/devices' || path.startsWith('/auth/devices/')) return true;
+  if (
+    path === '/auth/approvals' ||
+    (path.startsWith('/auth/approvals/') && path !== '/auth/approvals/poll')
+  )
+    return true;
   if (path.startsWith('/auth/reauth')) return true;
   if (path === '/auth/recovery/status' || path.startsWith('/auth/recovery/regenerate')) return true;
   // Módulos com dados privados: um 401 aqui encerra a sessão local.
@@ -468,6 +480,65 @@ export const authApi = {
     mutate<{ confirmed: boolean }>('/auth/recovery/regenerate/confirm', input),
   recoveryRegenerateCancel: (rotationId: string) =>
     mutate<{ cancelled: boolean }>('/auth/recovery/regenerate/cancel', { rotationId }),
+
+  googleStart: (mode: 'login' | 'link', deviceType: DeviceType) =>
+    mutate<{ authorizationUrl: string; expiresAt: string }>('/auth/identity/google/start', {
+      mode,
+      deviceType,
+    }),
+  googleComplete: async () => {
+    const result = await mutate<GoogleCompleteResponse>('/auth/identity/google/complete', {});
+    if (result.status === 'authenticated') {
+      await refreshCsrfAfterAuth();
+    }
+    return result;
+  },
+  approvalPoll: async (requestId: string, pollToken: string) => {
+    const result = await mutate<ApprovalPollResponse>('/auth/approvals/poll', {
+      requestId,
+      pollToken,
+    });
+    if (result.status === 'approved') {
+      await refreshCsrfAfterAuth();
+    }
+    return result;
+  },
+  approvals: () => read<MobileApprovalDto[]>('/auth/approvals'),
+  approvalDetail: (id: string) =>
+    read<MobileApprovalDto>(`/auth/approvals/${encodeURIComponent(id)}`),
+  approveMobile: (id: string, userCode: string) =>
+    mutate<{ approved: boolean }>(`/auth/approvals/${encodeURIComponent(id)}/approve`, {
+      userCode,
+    }),
+  rejectMobile: (id: string) =>
+    mutate<{ rejected: boolean }>(`/auth/approvals/${encodeURIComponent(id)}/reject`, {}),
+  emailResend: (challengeId: string) =>
+    mutate<{ challengeId: string; expiresAt: string; delivery: 'sent' }>('/auth/email/resend', {
+      challengeId,
+    }),
+  emailVerify: async (input: { challengeId: string; code: string; trustDevice: boolean }) => {
+    const result = await mutate<{ user: UserDto; session: SessionDto }>(
+      '/auth/email/verify',
+      input,
+    );
+    await refreshCsrfAfterAuth();
+    return result;
+  },
+  googleIdentity: () =>
+    read<{
+      google: {
+        provider: 'google';
+        email: string;
+        linkedAt: string;
+        lastLoginAt: string | null;
+      } | null;
+    }>('/auth/identity/google'),
+  devices: () => read<TrustedDeviceDto[]>('/auth/devices'),
+  registerDevice: (name: string) =>
+    mutate<TrustedDeviceDto[]>('/auth/devices', { name, confirm: true }),
+  revokeDevice: (id: string) =>
+    remove<{ revoked: boolean }>(`/auth/devices/${encodeURIComponent(id)}`),
+  revokeOtherSessions: () => mutate<{ revokedCount: number }>('/auth/sessions/revoke-others', {}),
 };
 
 export interface StudySessionsQuery {

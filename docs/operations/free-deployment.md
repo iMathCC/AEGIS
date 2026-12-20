@@ -126,6 +126,15 @@ npx wrangler secret put IP_HASH_SALT --config apps/api/wrangler.production.toml
 - `SETUP_TOKEN` é de bootstrap: após criar o usuário, rotacione-o e registre a data em local seguro.
 - Criar ou modificar secrets na Cloudflare exige autorização explícita; esta tarefa não executou nenhum desses
   comandos contra a conta remota.
+- **Fase 4 (opcional, falha fechada):** para habilitar identidade Google e código por e-mail, configure no Worker
+  (via secret/variável, nunca no Git) `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`
+  (`https://<hostname-publicado>/api/v1/auth/identity/google/callback`), `EMAIL_PROVIDER=brevo`, `BREVO_API_KEY`,
+  `EMAIL_FROM` e `EMAIL_FROM_NAME`. Sem Google, o login Google retorna `503`; sem e-mail, o login móvel e o fallback
+  de computador sem dispositivo confiável retornam `503`. Passkey, recuperação e login existente continuam
+  funcionando. O Brevo Free (300 e-mails/dia, sem cartão) está sujeito a aprovação da conta e a mudanças de política
+  do provedor; não há fallback pago, envio simulado nem código em log/resposta.
+- O redirect URI precisa ser cadastrado no Google Cloud e corresponder exatamente ao hostname publicado; não altere
+  `RP_ID`/`ORIGIN` de produção para habilitar o fluxo. Toda configuração remota exige autorização explícita.
 
 ## 7. Como criar D1 somente após autorização
 
@@ -141,8 +150,10 @@ relatórios. Nesta preparação nenhum banco remoto foi criado.
 
 ## 8. Como executar migrations
 
-Localmente, as migrations `0000`–`0003` já foram validadas do zero e em upgrade (drill da Entrega 6). A aplicação em
-banco vazio usa esta ordem: `0000` → `0001` → `0002` → `0003`.
+Localmente, as migrations foram validadas do zero e em upgrade (drill da Entrega 6 e testes de schema); a Fase 4
+adiciona a migração aditiva `0015_tidy_sentry.sql` (seis tabelas de identidade/dispositivos/transações efêmeras),
+testada do zero e em upgrade de `0014` preservando usuário, passkeys, códigos de recuperação, sessões, timezone,
+configurações e auditoria. A aplicação em banco vazio usa a sequência completa `0000` → … → `0015`.
 
 Somente com autorização e após a criação do D1 remoto, em workflow separado e aprovado:
 
@@ -200,7 +211,16 @@ Validação em produção (somente após o deploy autorizado):
    no backup lógico (§13).
 6. **PWA:** instale o app, abra deep links, ative offline e recarregue — o shell abre, mas nenhuma resposta de API
    é servida do cache; não há escrita offline. Confira foco/teclado e 360–1920 px.
-7. **Auditoria:** mutações devem aparecer no `audit_log` com proveniência (`source_id`, `confidence` quando aplicável,
+7. **Google + aprovação móvel:** com Google configurado, abra o login no computador, autentique no Google e confirme
+   que nenhuma sessão é criada antes da aprovação em celular confiável; escaneie o QR (contém apenas `/approval/:id`),
+   confira o código de 6 dígitos nos dois lados e aprove. Teste recusa, expiração e replay (não deve emitir segunda
+   sessão). No celular, o login com Google deve exigir o código temporário enviado ao e-mail verificado; o código
+   nunca deve aparecer em URL, resposta, log ou auditoria.
+8. **Dispositivos confiáveis e recuperação:** registre um dispositivo com reautenticação recente e confirmação
+   explícita; revogue-o e confirme que deixa de aprovar. Use um código de recuperação e confirme que sessões,
+   dispositivos confiáveis, aprovações abertas e códigos de e-mail pendentes foram invalidados, sem remover as
+   passkeys existentes.
+9. **Auditoria:** mutações devem aparecer no `audit_log` com proveniência (`source_id`, `confidence` quando aplicável,
    `algorithm_version` em cálculos).
 
 ## 11. Como monitorar limites gratuitos
@@ -233,7 +253,8 @@ Classificação de todos os serviços e recursos auditados:
 | Durable Objects, Queues, Vectorize, Containers, Logpush, Hyperdrive, Pages Functions | **Não usados** | Pago ou potencialmente cobrável | Nunca habilitar; nenhum binding no config |
 | Domínio, DNS, certificado próprio, Custom Domain | **Não usados** | Pago (domínio) / potencialmente cobrável | `workers_dev = true`; não comprar domínio nem configurar DNS |
 | Workers Paid / Billing | **Não contratado** | Pago | Não habilitar Billing, cartão, upgrade ou spending automático |
-| IA externa / APIs de terceiros | **Não usadas** | Potencialmente cobrável | Nenhuma chave, nenhum provedor; app funciona sem IA |
+| IA externa | **Não usada** | Potencialmente cobrável | Nenhuma chave, nenhum provedor; app funciona sem IA |
+| Google OIDC / Brevo Free (Fase 4, opcionais) | Identidade Google e entrega de código por e-mail | Gratuito dentro das cotas; sem cartão | Desabilitados por padrão (falha fechada); exigem credenciais do usuário e autorização; Google OAuth sem custo, Brevo Free 300 e-mails/dia sujeito a aprovação; sem upgrade automático |
 | Build e deploy local (`npm`, `wrangler`) | Usado | Gratuito | Nenhum CI pago contratado; `deploy` usa apenas Wrangler gratuito |
 
 Regras operacionais:
@@ -257,11 +278,15 @@ npm run backup:d1 -- --mode remote --allow-remote \
 npm run restore:d1 -- --from backups/meu-backup       # somente em banco vazio
 ```
 
-- Allowlist de 15 tabelas de domínio/auditoria; `schema.sql` + `manifest.json` com SHA-256 e contagens.
-- **Não** entram no backup: `sessions`, `recovery_codes`, `recovery_tokens`, `auth_challenges`, `idempotency_keys`
-  e `rate_limits`. O usuário guarda os códigos de recuperação separadamente.
+- Allowlist de 47 tabelas de domínio/auditoria na Fase 4 (inclui `auth_identities`); `schema.sql` + `manifest.json`
+  com SHA-256 e contagens.
+- **Não** entram no backup (12 tabelas): `sessions`, `trusted_devices`, `recovery_codes`, `recovery_tokens`,
+  `auth_challenges`, `idempotency_keys`, `rate_limits`, `recovery_code_rotations`, `oauth_transactions`,
+  `login_tickets`, `mobile_auth_requests` e `email_login_challenges`. O usuário guarda os códigos de recuperação
+  separadamente; após restauração, dispositivos confiáveis precisam ser confirmados novamente.
 - D1 Free oferece Time Travel de 7 dias como complemento; usar restore remoto é operação potencialmente destrutiva e
   exige autorização, exportação prévia e confirmação.
+- Drill da Fase 4 (migração `0015_tidy_sentry.sql`): 47 tabelas, 58 linhas, 12 tabelas excluídas, 13/13 triggers, 0 violações de FK e checksum igual; executado apenas em ambiente isolado.
 - Repetir o drill trimestralmente e após qualquer mudança de schema. Nenhum backup remoto foi criado nesta tarefa.
 
 ## 14. Como desativar a publicação

@@ -26,6 +26,8 @@ export async function resetAuthDatabase(): Promise<void> {
 
 export interface Client {
   cookies: Record<string, string>;
+  /** Overrides de bindings para este cliente (ex.: credenciais Google/e-mail de teste). */
+  env: Record<string, string | undefined>;
   csrf: string;
   request(
     path: string,
@@ -67,11 +69,13 @@ function cookieHeader(cookies: Record<string, string>): string {
 export async function newClient(
   ip = '203.0.113.10',
   userAgent = 'Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0',
+  envOverrides: Record<string, string | undefined> = {},
 ): Promise<Client> {
   const cookies: Record<string, string> = {};
 
   const client: Client = {
     cookies,
+    env: { ...envOverrides },
     csrf: '',
     async request(path, init = {}) {
       const { json, headers: customHeaders, skipCsrf, skipOrigin, ...rest } = init;
@@ -102,7 +106,7 @@ export async function newClient(
           headers,
           body: json === undefined ? rest.body : JSON.stringify(json),
         },
-        testEnv(),
+        { ...testEnv(), ...client.env },
       );
       const sessionCleared = mergeCookies(cookies, response);
       if (sessionCleared) {

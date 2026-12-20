@@ -2,6 +2,7 @@ export { assertRowChangedStatement, batchSql, createDb, type Database } from './
 export { newId } from './ids';
 export * from './repositories/audit';
 export * from './repositories/auth';
+export * from './repositories/identity';
 export * from './repositories/studies';
 export * from './repositories/goals';
 export * from './repositories/projects';

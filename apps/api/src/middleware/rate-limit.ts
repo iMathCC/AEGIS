@@ -71,11 +71,48 @@ function authPlan(path: string, method: string): MiddlewarePlan | null {
   ) {
     return { operation: 'passkeyManage', scope: 'user' };
   }
-  if (
-    path === '/api/v1/auth/logout-all' ||
-    (path.startsWith('/api/v1/auth/sessions/') && method === 'DELETE')
-  ) {
+  if (path === '/api/v1/auth/logout-all' || path === '/api/v1/auth/sessions/revoke-others') {
     return { operation: 'sessionManage', scope: 'user' };
+  }
+  if (path.startsWith('/api/v1/auth/sessions/') && method === 'DELETE') {
+    return { operation: 'sessionManage', scope: 'user' };
+  }
+  if (path === '/api/v1/auth/identity/google/start') {
+    return { operation: 'identityStart', scope: 'user' };
+  }
+  if (
+    path === '/api/v1/auth/identity/google/complete' ||
+    path === '/api/v1/auth/identity/google/callback'
+  ) {
+    return { operation: 'identityComplete', scope: 'user' };
+  }
+  if (path === '/api/v1/auth/approvals/poll') {
+    return { operation: 'approvalPoll', scope: 'ip' };
+  }
+  if (
+    path.startsWith('/api/v1/auth/approvals/') &&
+    (path.endsWith('/approve') || path.endsWith('/reject')) &&
+    method === 'POST'
+  ) {
+    return { operation: 'approvalDecision', scope: 'user' };
+  }
+  if (
+    (path === '/api/v1/auth/approvals' || path.startsWith('/api/v1/auth/approvals/')) &&
+    method === 'GET'
+  ) {
+    return { operation: 'approvalRead', scope: 'user' };
+  }
+  if (path === '/api/v1/auth/email/resend') {
+    return { operation: 'emailCodeSend', scope: 'ip' };
+  }
+  if (path === '/api/v1/auth/email/verify') {
+    return { operation: 'emailCodeVerify', scope: 'ip' };
+  }
+  if (
+    path === '/api/v1/auth/devices' ||
+    (path.startsWith('/api/v1/auth/devices/') && method === 'DELETE')
+  ) {
+    return { operation: 'deviceManage', scope: 'user' };
   }
   return null;
 }

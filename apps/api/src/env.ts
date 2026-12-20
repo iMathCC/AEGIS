@@ -16,6 +16,15 @@ export interface Env {
   CSRF_SECRET: string;
   /** Salt por instalação para hashes de IP e user agent. */
   IP_HASH_SALT: string;
+  /** OIDC Google. Ausente => fluxo Google desabilitado, autenticação atual continua. */
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
+  GOOGLE_REDIRECT_URI?: string;
+  /** `disabled` (padrão) ou `brevo`. Sem provedor configurado, códigos não são emitidos. */
+  EMAIL_PROVIDER?: string;
+  BREVO_API_KEY?: string;
+  EMAIL_FROM?: string;
+  EMAIL_FROM_NAME?: string;
 }
 
 export type AppEnv = {

@@ -4,7 +4,7 @@
 - **Base:** `/api/v1`
 - **Formato:** JSON UTF-8
 - **Autenticação:** cookie de sessão `__Host-pos_session`
-- **Status:** Proposta para aprovação; seção de autenticação (§2) implementada na Entrega 3, Estudos (§4.2) e idempotência recuperável (§1.5) implementadas na Entrega 5 da Tarefa 1.2, aguardando revisão
+- **Status:** Proposta para aprovação; seção de autenticação (§2) implementada na Entrega 3, identidade Google e aprovação móvel (§2.8) na Fase 4 da Entrega 2, Estudos (§4.2) e idempotência recuperável (§1.5) implementadas na Entrega 5 da Tarefa 1.2, aguardando revisão
 
 A API é a **única porta de acesso aos dados**. O frontend não acessa D1, R2 ou serviços externos diretamente. Contratos são definidos com Zod em `packages/shared` e reutilizados no cliente e no servidor.
 
@@ -154,6 +154,21 @@ Fluxo com passkeys (WebAuthn). Desafios têm ≥ 16 bytes, TTL de 10 minutos e u
 | GET | `/auth/me` | sessão | Usuário e contagens |
 | GET | `/auth/sessions` | sessão | Lista de sessões |
 | DELETE | `/auth/sessions/:id` | sessão | Revoga sessão específica |
+| POST | `/auth/sessions/revoke-others` | sessão | Revoga todas as outras sessões |
+| POST | `/auth/identity/google/start` | não (login) / sessão + reauth (vínculo) | Inicia OIDC Google e devolve URL de autorização |
+| GET | `/auth/identity/google/callback` | cookie de transação | Callback OIDC; redireciona e emite ticket de curta duração |
+| POST | `/auth/identity/google/complete` | cookie de ticket | Conclui login: sessão, aprovação pendente ou código por e-mail |
+| GET | `/auth/identity/google` | sessão | Identidade Google vinculada |
+| GET | `/auth/approvals` | sessão + dispositivo confiável | Aprovações pendentes |
+| GET | `/auth/approvals/:id` | sessão + dispositivo confiável | Detalhe de uma aprovação |
+| POST | `/auth/approvals/:id/approve` | sessão + dispositivo confiável | Aprova login com código de comparação |
+| POST | `/auth/approvals/:id/reject` | sessão + dispositivo confiável | Recusa login |
+| POST | `/auth/approvals/poll` | token de polling | Consulta e consome aprovação; cria sessão no computador |
+| POST | `/auth/email/resend` | token do desafio | Reenvia código por e-mail (invalida o anterior) |
+| POST | `/auth/email/verify` | token do desafio | Valida código, cria sessão e opcionalmente confia no dispositivo |
+| GET | `/auth/devices` | sessão | Lista dispositivos confiáveis |
+| POST | `/auth/devices` | sessão + reauth recente | Registra dispositivo confiável com confirmação explícita |
+| DELETE | `/auth/devices/:id` | sessão | Revoga dispositivo confiável |
 
 `GET /auth/csrf` responde `{ csrfToken, posVid }` e atualiza o cookie `pos_csrf`. Após setup/login/logout o subject do token muda (`session:<hash>` ↔ `anon:<vid>`); o cliente deve chamar `GET /auth/csrf` novamente antes da próxima mutação. O token fica apenas em memória no frontend — nunca em `localStorage`/`sessionStorage`.
 
@@ -213,7 +228,7 @@ Todas as operações abaixo exigem sessão autenticada. Mutações sensíveis ex
 
 `POST /auth/recovery/verify` com `{ code }`:
 
-- Normaliza o código (trim/minúsculas, remove espaços e hífens), consome o hash, revoga todas as sessões e retorna `{ recoveryToken, expiresAt }` (10 min).
+- Normaliza o código (trim/minúsculas, remove espaços e hífens), consome o hash, revoga todas as sessões e todos os dispositivos confiáveis, invalida aprovações móveis abertas e códigos de e-mail pendentes, e retorna `{ recoveryToken, expiresAt }` (10 min). A UI informa a limpeza e o `audit_log` registra `securityReset: recovery`.
 - **Não cria sessão**: a resposta não estabelece cookie de sessão.
 
 `POST /auth/recovery/register/options` com `{ recoveryToken }` → `{ challengeId, options }`; `POST /auth/recovery/register/verify` com `{ recoveryToken, challengeId, credential, passkeyName? }` → `{ registered: true }`.
@@ -262,10 +277,36 @@ Códigos antigos permanecem válidos até confirmação bem-sucedida. Confirmaç
 | `POST /auth/setup/*` | 10 req + 5 falhas | 15 min por IP |
 | `POST /auth/recovery/verify` | 5 req | 5 min por IP |
 | `POST /auth/recovery/register/*` | 10 req | 5 min por IP |
+| `POST /auth/identity/google/start` | 20 req | 15 min por IP/usuário |
+| `POST /auth/identity/google/complete` e callback | 20 req | 15 min por IP/usuário |
+| `POST /auth/approvals/poll` | 60 req | 1 min por IP |
+| `POST /auth/approvals/:id/approve`/`reject` | 10 req + 5 falhas | 15 min por usuário |
+| `GET /auth/approvals` e detalhe | 120 req | 1 min por usuário |
+| `POST /auth/email/resend` | 5 req | 15 min por IP |
+| `POST /auth/email/verify` | 10 req + 5 falhas | 15 min por IP |
+| `GET/POST/DELETE /auth/devices` | 20 req | 15 min por usuário |
 | Leituras autenticadas | 600 req | 1 min por usuário |
 | Escritas autenticadas | 300 req | 1 min por usuário |
 
 Excedeu → `429 RATE_LIMITED` com `Retry-After`. IP/UA são armazenados como hash com salt; `pos_vid` complementa o subject do CSRF no pré-login. Reauth/passkey/recovery rotation usam limites autenticados genéricos; avaliar limites específicos se abuso for observado.
+
+### 2.8 Identidade Google, aprovação móvel e código por e-mail
+
+O Google é um **fator de identidade**, não uma senha do Personal OS. O fluxo usa OIDC Authorization Code com `state`, `nonce`, PKCE S256 e validação local do ID token (assinatura RS256 via JWKS oficial, `iss`, `aud`, `exp`, `iat`, `nonce`, `sub` estável e `email_verified=true`). Nenhum dado enviado pelo frontend é aceito como prova de identidade. Sem `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` e `GOOGLE_REDIRECT_URI`, o fluxo falha fechado com `503 DEPENDENCY_UNAVAILABLE`; passkey e recuperação continuam funcionando.
+
+- `POST /auth/identity/google/start` com `{ mode: "login" | "link", deviceType: "desktop" | "mobile" }` → `{ authorizationUrl, expiresAt }`. Transação OIDC válida por 10 min, uso único; `state` e `nonce` têm 256 bits e o verifier PKCE é selado com AES-GCM.
+- `GET /auth/identity/google/callback` consome a transação, valida o token e redireciona para `/?auth=google_ready` com cookie `__Host-pos_google_ticket` (5 min, uso único) ou para `/?auth_error=<code>` sem ticket. O vínculo (`link`) exige sessão autenticada recente e a mesma sessão no callback.
+- `POST /auth/identity/google/complete` consome o ticket e responde um dos estados:
+  - `authenticated`: sessão criada;
+  - `approval_required`: computador aguardando aprovação, com `{ requestId, pollToken, userCode, approvalUrl, expiresAt }` (2 min);
+  - `email_required`: código temporário enviado ao e-mail verificado do Google;
+  - `link_required`/`activation_required`: falha fechada quando a conta ainda não existe ou não tem Google vinculado.
+- O login no **computador** só cria sessão após um dispositivo confiável diferente aprovar. `POST /auth/approvals/:id/approve` exige o `userCode` de 6 dígitos exibido no computador; aprovar e recusar compartilham o mesmo guard atômico de uso único. O polling é limitado, expira em 2 min e só emite uma sessão.
+- O login no **celular** envia um código de 6 dígitos por e-mail (CSPRNG, hash com salt, TTL de 10 min, uso único, máximo de 5 tentativas). Reenviar gera um novo código e invalida apenas o anterior; outros dispositivos não são afetados. O código nunca aparece na resposta da API, em logs ou em `audit_log`.
+- Sem outro dispositivo confiável no computador, o fluxo usa código por e-mail quando configurado (`via=desktop_no_trusted_device`); caso contrário retorna `503`. Não há fallback inseguro.
+- Dispositivos confiáveis são vinculados ao cookie opaco `pos_vid` + salt do servidor; registrar um dispositivo exige sessão com reautenticação recente e confirmação explícita (`confirm: true`). Revogar não encerra a sessão automaticamente; `POST /auth/sessions/revoke-others` encerra as demais sessões.
+
+**Entrega de e-mail:** o adaptador padrão é `disabled` e falha fechado. Com `EMAIL_PROVIDER=brevo`, `BREVO_API_KEY`, `EMAIL_FROM` e `EMAIL_FROM_NAME`, usa o plano gratuito do Brevo (300 e-mails/dia, sem cartão, sujeito à aprovação do provedor). Nenhum envio é simulado: falha do provedor retorna `503` e remove o desafio criado.
 
 ---
 

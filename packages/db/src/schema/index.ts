@@ -1,6 +1,7 @@
 export * from './common';
 export * from './core';
 export * from './auth';
+export * from './identity';
 export * from './operations';
 export * from './domain';
 export * from './goal-milestones';

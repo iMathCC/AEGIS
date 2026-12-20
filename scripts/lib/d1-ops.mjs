@@ -34,6 +34,7 @@ export const BACKUP_TABLES = Object.freeze([
   'operation_results',
   'idempotency_key_reservations',
   'passkeys',
+  'auth_identities',
   'weekly_reviews',
   'life_vision_versions',
   'strategic_area_profiles',
@@ -64,11 +65,16 @@ export const BACKUP_TABLES = Object.freeze([
 export const EXCLUDED_TABLES = Object.freeze([
   'auth_challenges',
   'idempotency_keys',
+  'login_tickets',
+  'mobile_auth_requests',
+  'oauth_transactions',
+  'email_login_challenges',
   'rate_limits',
   'recovery_code_rotations',
   'recovery_codes',
   'recovery_tokens',
   'sessions',
+  'trusted_devices',
 ]);
 
 /** Tabela de controle criada pelo Wrangler; não é dado de domínio nem segredo. */

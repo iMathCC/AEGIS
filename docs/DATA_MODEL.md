@@ -80,7 +80,7 @@ Campos complementares:
 - `audit_log` é append-only e registra mutações de entidades.
 - Soft delete é o padrão para entidades visíveis. Purge físico só após 30 dias e com exportação/confirmação.
 - Dados de fatos nunca são sobrescritos silenciosamente: correção cria novo registro e marca o anterior com `superseded_by`.
-- Tabelas de infraestrutura (`sessions`, `auth_challenges`, `rate_limits`, `idempotency_keys`) podem ser apagadas fisicamente por rotina de manutenção.
+- Tabelas de infraestrutura (`sessions`, `auth_challenges`, `rate_limits`, `idempotency_keys`, `oauth_transactions`, `login_tickets`, `mobile_auth_requests`, `email_login_challenges`) podem ser apagadas fisicamente por rotina de manutenção após expiração. `auth_identities` e `trusted_devices` são credenciais/confiança da conta: não entram na limpeza comum; dispositivos são revogados (soft) e a identidade só é removida com exclusão explícita da conta.
 
 ### 1.8 Integridade referencial
 
@@ -844,6 +844,51 @@ Token temporário para registro de nova passkey durante recuperação.
 
 **Limite de sessões:** `idx_sessions_lru(user_id, last_seen_at) WHERE revoked_at IS NULL` suporta a revogação da sessão menos recentemente usada. O trigger `sessions_active_limit` aborta uma 11ª sessão ativa como rede de segurança; a revogação auditada é feita pelo serviço no mesmo `db.batch()`.
 
+**`auth_identities` (Fase 4)**
+
+| Coluna | Tipo | Restrições |
+| --- | --- | --- |
+| `id` | TEXT | PK, UUIDv7 |
+| `user_id` | TEXT | NOT NULL, FK users (`ON DELETE CASCADE`) |
+| `provider` | TEXT | NOT NULL, CHECK `google` |
+| `subject` | TEXT | NOT NULL, 1–255 caracteres (`sub` estável do Google) |
+| `email` | TEXT | NOT NULL, 3–320 caracteres (verificado no OIDC) |
+| `email_verified` | INTEGER | NOT NULL DEFAULT 0, CHECK (0,1) |
+| `created_at` | TEXT | NOT NULL |
+| `last_login_at` | TEXT | NULL |
+
+Índices: `idx_auth_identities_provider_subject(provider, subject)` UNIQUE, `idx_auth_identities_user_provider(user_id, provider)` UNIQUE e `idx_auth_identities_user(user_id)`. Uma conta por instalação vincula no máximo um Google.
+
+**`trusted_devices` (Fase 4)**
+
+| Coluna | Tipo | Restrições |
+| --- | --- | --- |
+| `id` | TEXT | PK, UUIDv7 |
+| `user_id` | TEXT | NOT NULL, FK users (`ON DELETE CASCADE`) |
+| `device_hash` | TEXT | NOT NULL, 64 caracteres (SHA-256 de `pos_vid` + salt) |
+| `name` | TEXT | NOT NULL, 1–80 caracteres |
+| `user_agent` | TEXT | NULL (apenas para exibição resumida; hash separado nas sessões) |
+| `created_at` / `trusted_at` / `last_seen_at` | TEXT | NOT NULL |
+| `revoked_at` | TEXT | NULL (revogação soft) |
+
+Índices: `idx_trusted_devices_user_hash(user_id, device_hash)` UNIQUE, `idx_trusted_devices_user(user_id)` e `idx_trusted_devices_hash(device_hash)`. Recuperação de conta revoga todos os dispositivos confiáveis no mesmo batch.
+
+**`oauth_transactions` (Fase 4, efêmera)**
+
+`id` PK, `provider` CHECK `google`, `state_hash` (SHA-256, UNIQUE), `nonce`, `verifier_sealed` (PKCE verifier selado com AES-GCM), `mode` CHECK(`login`,`link`), `device_type` CHECK(`desktop`,`mobile`), `link_user_id` NULL FK users, `redirect_uri`, `created_at`, `expires_at`, `consumed_at`. TTL 10 min e uso único. Índices: `idx_oauth_transactions_state` UNIQUE, `idx_oauth_transactions_expiry`, `idx_oauth_transactions_link_user`.
+
+**`login_tickets` (Fase 4, efêmera)**
+
+`id` PK, `user_id` FK users, `token_hash` SHA-256 UNIQUE, `purpose` CHECK `google_login`, `device_type` CHECK(`desktop`,`mobile`), `created_at`, `expires_at`, `consumed_at`. TTL 5 min e uso único. Índices: `idx_login_tickets_hash` UNIQUE, `idx_login_tickets_user`, `idx_login_tickets_expiry`.
+
+**`mobile_auth_requests` (Fase 4, efêmera)**
+
+`id` PK, `user_id` FK users, `secret_hash` SHA-256 do token de polling, `user_code` de 6 dígitos, `status` CHECK(`pending`,`approved`,`rejected`,`consumed`,`expired`), `requesting_user_agent`, `requesting_ip_hash`, `requesting_device_hash`, `created_at`, `expires_at`, `approved_at`, `approved_by_session_id`, `approved_by_device_id`, `rejected_at`, `consumed_at`. TTL 2 min; uso único; aprovar/recusar compartilham guard atômico. Índices: `idx_mobile_auth_requests_user_status(user_id, status)` e `idx_mobile_auth_requests_expiry`.
+
+**`email_login_challenges` (Fase 4, efêmera)**
+
+`id` PK, `user_id` FK users, `email`, `code_hash` (hash com salt por desafio), `attempts` DEFAULT 0, `max_attempts` DEFAULT 5 (CHECK 1–10 e `attempts <= max_attempts`), `created_at`, `expires_at`, `last_sent_at`, `consumed_at`. TTL 10 min; uso único; reenvio rotaciona `code_hash` e zera tentativas sem afetar outros dispositivos. Índices: `idx_email_login_challenges_user`, `idx_email_login_challenges_expiry`.
+
 ### 5.2 Operação
 
 **`idempotency_keys`**
@@ -895,6 +940,11 @@ Token temporário para registro de nova passkey durante recuperação.
 | Sets por exercício | `workout_sets(exercise_id)` (PK cobre workout) |
 | Histórico de entidade | `audit_log(entity_type, entity_id, created_at)` |
 | Sessão por token | `sessions(token_hash)` UNIQUE |
+| Identidade Google por subject | `auth_identities(provider, subject)` UNIQUE |
+| Google por usuário | `auth_identities(user_id, provider)` UNIQUE |
+| Dispositivo confiável por hash | `trusted_devices(user_id, device_hash)` UNIQUE |
+| Ticket de login / estado OIDC | `login_tickets(token_hash)`, `oauth_transactions(state_hash)` UNIQUE |
+| Aprovações e códigos por usuário | `mobile_auth_requests(user_id, status)`, `email_login_challenges(user_id)` |
 
 **Princípios:**
 
@@ -920,6 +970,7 @@ Token temporário para registro de nova passkey durante recuperação.
 6. Migrações: `0000_init.sql` (12 tabelas), `0001_audit_append_only.sql` (triggers de auditoria e limite de sessões), `0002_audit_no_replace.sql` (bloqueio de `INSERT OR REPLACE`) e `0003_core_studies.sql` (Entrega 5: modelo central, Estudos, relações tipadas, reserva/resultado idempotente e guardas de transição). `0003` é aditiva e foi testada do zero e como upgrade; as anteriores não foram alteradas.
 7. D1 local: `npm run db:migrate:local` e `npm run db:seed:local` (binding `DB` de `apps/api/wrangler.local.toml`). Testes usam o binding descartável `DB_TEST`, sem `migrations_dir`.
 8. Produção: workflow separado com aprovação, backup/export antes de migrações destrutivas.
+9. `0015_tidy_sentry.sql` (Fase 4): adiciona `auth_identities`, `trusted_devices`, `oauth_transactions`, `login_tickets`, `mobile_auth_requests` e `email_login_challenges`; testada do zero e como upgrade de `0014` preservando usuário, passkeys, códigos, sessões, timezone e auditoria.
 
 ---
 
@@ -943,6 +994,12 @@ Todos opcionais exceto `local_date`, para permitir registro rápido. A UI móvel
 | `audit_log` | 12 meses (configurável) | Purge mensal; nunca contém tokens |
 | `sessions` | Expiração + 30 dias | Revogação imediata |
 | `auth_challenges` | 10 minutos | Purge no job de manutenção |
+| `oauth_transactions` | 10 minutos | Expira e pode ser purgada; nunca reutilizada |
+| `login_tickets` | 5 minutos | Expira e pode ser purgada |
+| `mobile_auth_requests` | 2 minutos | Expira; histórico recente útil para auditoria |
+| `email_login_challenges` | 10 minutos | Expira; código nunca é armazenado em claro |
+| `auth_identities` | Indefinida | Vínculo Google da conta; preservada no backup |
+| `trusted_devices` | Indefinida (soft revoke) | Revogado em recuperação; excluído do backup |
 | `idempotency_keys` | 24 horas | Espelho operacional; limpeza comum permitida |
 | `idempotency_key_reservations` | Indefinida na Entrega 5 | Append-only; política de retenção própria a decidir |
 | `operation_results` | Indefinida na Entrega 5 | Append-only; necessária para replay exato |

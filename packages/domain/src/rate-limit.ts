@@ -10,6 +10,14 @@ export type RateLimitOperation =
   | 'passkeyManage'
   | 'recoveryRegenerate'
   | 'sessionManage'
+  | 'identityStart'
+  | 'identityComplete'
+  | 'approvalPoll'
+  | 'approvalDecision'
+  | 'approvalRead'
+  | 'deviceManage'
+  | 'emailCodeSend'
+  | 'emailCodeVerify'
   | 'authenticatedRead'
   | 'authenticatedWrite';
 
@@ -58,6 +66,25 @@ export const RATE_LIMIT_RULES: Record<RateLimitOperation, RateLimitRule> = {
     prefix: 'recovery:regenerate',
   },
   sessionManage: { windowMs: FIFTEEN_MINUTES, limit: 20, prefix: 'session:manage' },
+  // Fase 4: identidade federada, aprovação móvel e código por e-mail.
+  identityStart: { windowMs: FIFTEEN_MINUTES, limit: 20, prefix: 'identity:start' },
+  identityComplete: { windowMs: FIFTEEN_MINUTES, limit: 20, prefix: 'identity:complete' },
+  approvalPoll: { windowMs: ONE_MINUTE, limit: 60, prefix: 'approval:poll' },
+  approvalDecision: {
+    windowMs: FIFTEEN_MINUTES,
+    limit: 10,
+    failureLimit: 5,
+    prefix: 'approval:decision',
+  },
+  approvalRead: { windowMs: ONE_MINUTE, limit: 120, prefix: 'approval:read' },
+  deviceManage: { windowMs: FIFTEEN_MINUTES, limit: 20, prefix: 'device:manage' },
+  emailCodeSend: { windowMs: FIFTEEN_MINUTES, limit: 5, prefix: 'email:send' },
+  emailCodeVerify: {
+    windowMs: FIFTEEN_MINUTES,
+    limit: 10,
+    failureLimit: 5,
+    prefix: 'email:verify',
+  },
   authenticatedRead: { windowMs: ONE_MINUTE, limit: 600, prefix: 'auth:read' },
   authenticatedWrite: { windowMs: ONE_MINUTE, limit: 300, prefix: 'auth:write' },
 };

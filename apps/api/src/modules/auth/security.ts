@@ -44,6 +44,60 @@ export function randomToken(byteLength: number): string {
   return bytesToBase64Url(bytes);
 }
 
+/** Código numérico com rejeição de amostra para eliminar viés de módulo. */
+export function randomDigits(length: number): string {
+  const limit = 10 ** length;
+  const maxUnbiased = Math.floor(0x1_0000_0000 / limit) * limit;
+  const buffer = new Uint32Array(1);
+  let output = '';
+  while (output.length < length) {
+    crypto.getRandomValues(buffer);
+    const value = buffer[0] ?? 0;
+    if (value < maxUnbiased) {
+      output += String(value % limit).padStart(length, '0');
+    }
+  }
+  return output;
+}
+
+export async function pkceS256(verifier: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+  return bytesToBase64Url(new Uint8Array(digest));
+}
+
+async function sealKey(secret: string): Promise<CryptoKey> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret));
+  return crypto.subtle.importKey('raw', digest, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+}
+
+/**
+ * Sela um segredo curto (ex.: verifier PKCE) em repouso com AES-256-GCM.
+ * A chave deriva do segredo do servidor; o formato é `iv.ciphertext` em base64url.
+ */
+export async function sealSecret(plaintext: string, secret: string): Promise<string> {
+  const iv = new Uint8Array(12);
+  crypto.getRandomValues(iv);
+  const ciphertext = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv },
+    await sealKey(secret),
+    new TextEncoder().encode(plaintext),
+  );
+  return `${bytesToBase64Url(iv)}.${bytesToBase64Url(new Uint8Array(ciphertext))}`;
+}
+
+export async function openSecret(sealed: string, secret: string): Promise<string> {
+  const separator = sealed.indexOf('.');
+  if (separator <= 0) throw new Error('Segredo selado inválido.');
+  const iv = base64UrlToBytes(sealed.slice(0, separator));
+  const ciphertext = base64UrlToBytes(sealed.slice(separator + 1));
+  const plaintext = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv },
+    await sealKey(secret),
+    ciphertext,
+  );
+  return new TextDecoder().decode(plaintext);
+}
+
 export async function hashWithSalt(value: string | null, salt: string): Promise<string | null> {
   return value === null || value.length === 0 ? null : sha256Hex(`${salt}:${value}`);
 }
