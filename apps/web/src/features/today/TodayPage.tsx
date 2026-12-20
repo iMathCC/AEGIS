@@ -958,7 +958,7 @@ export function TodayPage({ timezone }: TodayPageProps) {
               <ObservationQuickCapture
                 today={today.today}
                 timezone={timezone}
-                tasks={buckets.active}
+                tasks={taskItems}
                 onCreated={today.reload}
               />
             </div>
