@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import {
   cpSync,
   existsSync,
@@ -13,6 +12,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { trustLocalCa } from './trust-local-ca.mjs';
 
 /**
  * Prepara o ambiente físico isolado da Fase 2.3:
@@ -42,12 +42,6 @@ function capture(command, args) {
   const result = spawnSync(command, args, { encoding: 'utf8' });
   if (result.status !== 0) return '';
   return result.stdout.trim();
-}
-
-function captureBuffer(command, args) {
-  const result = spawnSync(command, args);
-  if (result.status !== 0) throw new Error(`${command} ${args.join(' ')} falhou.`);
-  return result.stdout;
 }
 
 function detectLanIp() {
@@ -298,22 +292,6 @@ run(
 const caCertPem = readFileSync(certs.caCert, 'utf8');
 writeMobileConfig(caCertPem, join(ENV_DIR, 'personal-os-local-ca.mobileconfig'), hostname);
 
-// Chromium/Edge no Linux aceitam pinning do SPKI do certificado do servidor
-// via --ignore-certificate-errors-spki-list, sem alterar o armazenamento de
-// confiança do navegador pessoal. O perfil dedicado fica dentro do ambiente.
-const publicKeyPem = captureBuffer('openssl', [
-  'x509',
-  '-in',
-  certs.serverCert,
-  '-pubkey',
-  '-noout',
-]);
-const spkiDer = spawnSync('openssl', ['pkey', '-pubin', '-outform', 'der'], {
-  input: publicKeyPem,
-});
-if (spkiDer.status !== 0) throw new Error('Não foi possível calcular o SPKI do certificado.');
-const spkiHash = createHash('sha256').update(spkiDer.stdout).digest('base64');
-
 const metadata = {
   phase: 'delivery-2-phase-3',
   createdAt: new Date().toISOString(),
@@ -333,11 +311,22 @@ const metadata = {
   serverCertPath: certs.serverCert,
   serverKeyPath: certs.serverKey,
   mobileConfigPath: join(ENV_DIR, 'personal-os-local-ca.mobileconfig'),
-  spkiHash,
   browserProfileDir: join(ENV_DIR, 'edge-profile'),
   dataDir: join(ENV_DIR, '.wrangler/state'),
   version: '0.1.0',
 };
+writeFileSync(join(ENV_DIR, 'environment.json'), `${JSON.stringify(metadata, null, 2)}\n`);
+
+let caTrust;
+try {
+  caTrust = { trusted: trustLocalCa().changed ? 'added' : 'already-trusted' };
+} catch (error) {
+  caTrust = {
+    trusted: 'not-configured',
+    detail: error instanceof Error ? error.message : String(error),
+  };
+}
+metadata.caTrust = caTrust;
 writeFileSync(join(ENV_DIR, 'environment.json'), `${JSON.stringify(metadata, null, 2)}\n`);
 
 console.log(`\nAmbiente físico isolado preparado em ${ENV_DIR}`);
@@ -346,5 +335,9 @@ console.log(`Portal do certificado local: ${metadata.portalUrl}`);
 console.log(`RP_ID: ${metadata.rpId}`);
 console.log(`Origin: ${metadata.origin}`);
 console.log(`Token de setup local: ${SETUP_TOKEN}`);
-console.log(`SPKI pin para navegador dedicado: ${spkiHash}`);
+console.log(`Confiança do CA local no NSS do usuário: ${caTrust.trusted}`);
+if (caTrust.trusted === 'not-configured') {
+  console.log(`Aviso: ${caTrust.detail}`);
+  console.log('Execute: node scripts/trust-local-ca.mjs');
+}
 console.log('Inicie com: node scripts/start-physical-env.mjs');

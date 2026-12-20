@@ -4,9 +4,9 @@ import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
- * Abre a URL local da validação física num perfil dedicado do Edge/Chromium,
- * com pinning apenas do SPKI do certificado do servidor local. Não usa o
- * perfil pessoal nem altera o armazenamento de confiança do navegador.
+ * Abre a URL local da validação física num perfil dedicado do Edge/Chromium.
+ * O certificado é confiável pelo NSS do usuário (ver trust-local-ca.mjs), sem
+ * flags que desabilitem validação TLS e sem usar o perfil pessoal do navegador.
  */
 const ENV_DIR = '/tmp/opencode/d2p3-physical-env';
 
@@ -47,7 +47,6 @@ const child = spawn(
   browser,
   [
     `--user-data-dir=${env.browserProfileDir}`,
-    `--ignore-certificate-errors-spki-list=${env.spkiHash}`,
     '--no-first-run',
     '--no-default-browser-check',
     env.appUrl,

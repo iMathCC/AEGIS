@@ -2,7 +2,7 @@
 
 - **Data da preparação:** 2026-12-20
 - **Executor da preparação:** agente (OpenCode)
-- **Status:** preparação técnica concluída; **validação física pendente** (nenhuma etapa física foi executada ainda).
+- **Status:** preparação técnica concluída; **Etapa A (física) concluída** no computador (passkey real criada e Cockpit autenticado); confiança TLS local corrigida e validada; **Etapas B–I pendentes**.
 - **Escopo:** preparar ambiente isolado acessível por computador e celular na rede local, com HTTPS/WebAuthn/PWA, persistência, exportação/restauração e estratégia de atualização local da PWA; conduzir o usuário em etapas físicas graduais.
 - **Fora de escopo:** novas funcionalidades, deploy, merge de PR, migrations remotas, escrita em produção, alteração de secrets/DNS/domínio/RP_ID/Origin de produção, validação física simulada.
 
@@ -46,7 +46,7 @@ O ambiente físico é exclusivamente local e isolado:
 | Assets servidos | `/tmp/opencode/d2p3-physical-env/assets` (cópia local do build; permite trocar versões no teste de atualização) |
 | D1 local | `/tmp/opencode/d2p3-physical-env/.wrangler/state` |
 
-O hostname é derivado do IPv4 atual da LAN (`<ip-com-hifens>.nip.io`). Se o IP mudar, basta reexecutar `node scripts/prepare-physical-env.mjs --skip-build`: o **mesmo CA** é preservado (o celular continua confiando nele), enquanto certificado do servidor, config, `RP_ID`/`ORIGIN`, SPKI e URL são atualizados. Passkeys já criadas ficam vinculadas ao hostname anterior e deixam de ser válidas no novo hostname; para a validação física, manter o mesmo IP durante toda a sequência.
+O hostname é derivado do IPv4 atual da LAN (`<ip-com-hifens>.nip.io`). Se o IP mudar, basta reexecutar `node scripts/prepare-physical-env.mjs --skip-build`: o **mesmo CA** é preservado (o celular continua confiando nele), enquanto certificado do servidor, config, `RP_ID`/`ORIGIN` e URL são atualizados. Passkeys já criadas ficam vinculadas ao hostname anterior e deixam de ser válidas no novo hostname; para a validação física, manter o mesmo IP durante toda a sequência.
 
 O HTTPS é feito por certificado local gratuito, sem domínio ou certificado de produção e sem expor o Worker à internet. O celular precisa confiar no CA local (ver limitações e roteiro). Nenhum serviço de túnel, Tailscale Funnel, Cloudflare Tunnel ou recurso pago foi utilizado.
 
@@ -61,26 +61,27 @@ O HTTPS é feito por certificado local gratuito, sem domínio ou certificado de 
 
 | Script / comando npm | Função |
 |---|---|
-| `scripts/prepare-physical-env.mjs` / `npm run physical:env` | Detecta o IP da LAN, gera CA/servidor, grava config local, copia o build, aplica migrations/seed, gera `.mobileconfig`, calcula SPKI pin e grava `environment.json` em `/tmp/opencode/d2p3-physical-env` |
+| `scripts/prepare-physical-env.mjs` / `npm run physical:env` | Detecta o IP da LAN, gera CA/servidor, grava config local, copia o build, aplica migrations/seed, gera `.mobileconfig`, tenta confiar no CA local no NSS do usuário e grava `environment.json` em `/tmp/opencode/d2p3-physical-env` |
+| `scripts/trust-local-ca.mjs` / `npm run physical:trust` | Confia no CA local no armazenamento NSS do usuário (`~/.pki/nssdb`) usado por Edge/Chromium no Linux; não altera o armazenamento do sistema nem desabilita TLS |
 | `scripts/start-physical-env.mjs` / `npm run physical:start` | Inicia (ou reinicia com `--restart`) Worker + D1 em `0.0.0.0:8790` e o portal de certificado em `0.0.0.0:8791`; `--stop` encerra sem apagar dados |
-| `scripts/open-physical-browser.mjs` / `npm run physical:open` | Abre a URL local em perfil dedicado do Edge/Chromium com pinning apenas do SPKI do certificado local, sem tocar no perfil pessoal nem no armazenamento de confiança do navegador |
+| `scripts/open-physical-browser.mjs` / `npm run physical:open` | Abre a URL local em perfil dedicado do Edge/Chromium **sem flags de bypass TLS**, contando apenas com a confiança do CA local no NSS; não toca no perfil pessoal |
 | `scripts/pwa-update-drill.mjs` / `npm run physical:update:prepare` | Gera duas versões locais (`v1` e `v2`) em `/tmp/opencode/d2p3-physical-env/versions`; `activate <v1\|v2>` troca os assets locais |
 | `apps/api` / scripts de backup existentes | `scripts/backup-d1.mjs` e `scripts/restore-d1.mjs` operando no config local isolado |
 
-`open-physical-browser.mjs` usa `--ignore-certificate-errors-spki-list=<hash>` num perfil dedicado (`/tmp/opencode/d2p3-physical-env/edge-profile`); o certificado é tratado como confiável apenas para o SPKI gerado localmente, sem desabilitar validação TLS globalmente. No celular, a confiança é feita instalando o CA local entregue pelo portal.
+`open-physical-browser.mjs` abre o navegador num perfil dedicado (`/tmp/opencode/d2p3-physical-env/edge-profile`) **sem nenhuma flag de bypass ou pinning TLS**. O certificado local é validado normalmente contra o CA local confiado no NSS do usuário (ver seção 4.2). No celular, a confiança é feita instalando o CA local entregue pelo portal.
 
 ## 3) Dispositivos e navegadores efetivamente utilizados
 
 | Dispositivo / navegador | Uso nesta preparação | Status |
 |---|---|---|
-| Host Linux (computador de desenvolvimento) | Verificações técnicas automatizadas de HTTPS, headers, manifest, service worker, D1 local, backup/restauracao e atualização PWA | Executado (técnico) |
-| Chromium 159.0.8154.6 (Playwright, headless) | Navegação técnica com SPKI pin: contexto seguro, `PublicKeyCredential`, manifest, SW, cache, prompt de atualização v1→v2 | Executado (técnico automatizado; **não é teste físico**) |
-| Microsoft Edge 159.0.4402.70 (instalado no host) | Preparado para o perfil dedicado; **ainda não utilizado pelo usuário** | Pendente (físico/manual) |
+| Host Linux (computador de desenvolvimento) | Verificações técnicas automatizadas de HTTPS, headers, manifest, service worker, D1 local, backup/restauracao e atualização PWA; **Etapa A física** executada pelo usuário | Executado (técnico + físico) |
+| Chromium 159.0.8154.6 (Playwright, headless) | Navegação técnica com CA local confiado (`--use-system-ca`/NSS), contexto seguro, `PublicKeyCredential`, manifest, SW, cache, prompt de atualização v1→v2 | Executado (técnico automatizado; **não é teste físico**) |
+| Microsoft Edge 159.0.4402.70 (instalado no host) | **Usado pelo usuário**: perfil dedicado, passkey real criada, Cockpit autenticado; reaberto sem flag de bypass TLS | Executado (físico/manual — Etapa A concluída) |
 | Mozilla Firefox 159 (instalado no host) | Disponível; não utilizado nesta fase | Pendente/não utilizado |
 | Celular físico do usuário | Modelo/navegador ainda não informado; acesso e confiança no CA local ainda não executados | Pendente (físico) |
 | Produção | Nenhum acesso, deploy ou alteração | Fora de escopo; não alterada |
 
-**Não houve execução de etapa física.** A validação em dispositivos reais só será registrada neste relatório após o usuário executar cada etapa e relatar o resultado.
+**Etapa A física executada com sucesso pelo usuário:** passkey real criada no Microsoft Edge (perfil dedicado) e Cockpit aberto autenticado. As demais etapas físicas continuam não executadas.
 
 ## 4) Verificações técnicas executadas (automatizadas, não físicas)
 
@@ -90,7 +91,7 @@ O HTTPS é feito por certificado local gratuito, sem domínio ou certificado de 
 | HTTPS pelo hostname | `curl --cacert ca.crt https://192-168-1-72.nip.io:8790/api/v1/health` | PASSOU — HTTP 200 |
 | HTTPS pelo IP da LAN | `curl --cacert ca.crt https://192.168.1.72:8790/api/v1/health` | PASSOU — HTTP 200 (SAN do IP válido) |
 | Portal de certificado | `curl` em `/`, `/ca.crt`, `/personal-os-local-ca.mobileconfig`, `/health` | PASSOU — HTTP 200; tipos de conteúdo corretos; `.mobileconfig` validado com `plistlib` (`Configuration` + 1 payload `com.apple.security.root`) |
-| Contexto seguro + WebAuthn no navegador | Chromium headless com SPKI pin, sem `ignoreHTTPSErrors` | PASSOU — `isSecureContext=true`, `PublicKeyCredential` disponível, página carregou HTTP 200 com certificado confiado pelo pin |
+| Contexto seguro + WebAuthn no navegador | Chromium headless usando o CA local confiado no NSS do usuário, sem `ignoreHTTPSErrors` e sem pinning SPKI | PASSOU — `isSecureContext=true`, `PublicKeyCredential` disponível, página carregou HTTP 200 com certificado validado normalmente |
 | RP_ID/Origin do WebAuthn | `POST /api/v1/auth/login/options` no ambiente físico | PASSOU — resposta `options.rpId = 192-168-1-72.nip.io`; Origin exigida `https://192-168-1-72.nip.io:8790` |
 | Persistência após reinício | Criado challenge via login/options; Worker parado e reiniciado; consulta ao D1 local | PASSOU — challenge permaneceu no D1 (`auth_challenges=1`) e health respondeu 200 após reinício |
 | Manifest PWA | `fetch('/manifest.webmanifest')` no navegador | PASSOU — HTTP 200, `name=Personal OS`, `display=standalone`, 3 ícones |
@@ -110,16 +111,28 @@ Observação: durante a navegação técnica houve erro 401 esperado no console 
 - **Documentação:** listas de exclusão atualizadas em `docs/operations/BACKUP_AND_RECOVERY.md` e `docs/operations/restore-drill.md`.
 - **Regressão:** backup + restauração completos executados novamente no ambiente isolado após a correção, com verificação de checksum, contagens, triggers e FKs aprovada.
 
-## 5) Roteiro físico preparado (pendente de execução)
+### 4.2 Incidente e correção — aviso de flag TLS não suportada no Edge
 
-Nenhuma etapa abaixo foi executada em dispositivo físico. Cada etapa será apresentada **uma por vez** ao usuário, com resultado esperado e aguardo do relato antes de avançar. Em caso de falha, a sequência para, o comportamento é registrado, investiga-se a causa e repete-se apenas a etapa afetada, preservando dados e credenciais.
+- **Sintoma:** após a Etapa A, o Edge exibia “You're using an unsupported command-line flag: `--ignore-certificate-errors-spki-list=…`”.
+- **Causa raiz:** `scripts/open-physical-browser.mjs` iniciava o perfil dedicado com `--ignore-certificate-errors-spki-list=<SPKI do certificado local>`; a flag existe para pinning e não substitui confiança de CA. A versão atual do Edge a sinaliza como não suportada e o aviso aparecia em toda sessão.
+- **Diagnóstico do certificado:** `openssl x509` confirmou CN/SAN `192-168-1-72.nip.io`, SAN adicional `IP:192.168.1.72`, emissor igual ao CA local, validade até **2027-01-19**; `openssl verify -CAfile ca.crt` retornou `OK`. O aviso **não** era erro de certificado, e sim da flag.
+- **Correção adotada (gratuita e sem bypass global de TLS):** instalar a CA local no armazenamento NSS do usuário (`~/.pki/nssdb`), que é a fonte de confiança usada por Edge/Chromium no Linux. Feito via `certutil -A -d sql:$HOME/.pki/nssdb -t "C,,"`, sem `sudo`, sem alterar a confiança do sistema e sem tocar no certificado ou no servidor. `trust anchor --store` não foi usado porque falhou com “no configured writable location”.
+- **Preservação da passkey:** CA e certificado do servidor **não foram substituídos**; `RP_ID=192-168-1-72.nip.io` e `Origin=https://192-168-1-72.nip.io:8790` permanecem idênticos, então a credencial WebAuthn existente continua válida.
+- **Mudanças de código:** criado `scripts/trust-local-ca.mjs` (idempotente, com detecção de `certutil`); `prepare-physical-env.mjs` passou a tentar confiar no CA e a não calcular mais SPKI; `open-physical-browser.mjs` deixou de passar a flag; adicionado script npm `physical:trust`.
+- **Verificação sem bypass:** Edge e Chromium headless abriram `https://192-168-1-72.nip.io:8790` sem flags de TLS, com `isSecureContext=true`, `PublicKeyCredential` disponível e `/api/v1/health` 200. O Edge real foi fechado e reaberto no mesmo perfil sem a flag; o Worker registrou `GET /api/v1/auth/me` 200, confirmando que a **sessão foi preservada**.
+- **Pendente de confirmação física:** o usuário ainda precisa confirmar visualmente que o aviso desapareceu e executar o ciclo logout/login com a passkey existente (Etapa B).
+
+## 5) Roteiro físico (Etapa A concluída; B–I pendentes)
+
+A **Etapa A foi executada fisicamente pelo usuário e concluída**; as etapas B–I seguem pendentes. Cada etapa é apresentada **uma por vez**, com resultado esperado e aguardo do relato antes de avançar. Em caso de falha, a sequência para, o comportamento é registrado, investiga-se a causa e repete-se apenas a etapa afetada, preservando dados e credenciais.
 
 ### Etapa A — Computador: abrir ambiente e criar passkey real
 
 - **Preparado:** ambiente ativo, navegador dedicado disponível, URL `https://192-168-1-72.nip.io:8790`, token local `physical-local-setup-token`.
 - **Ações previstas:** abrir a URL no perfil dedicado; clicar em **Primeiro acesso**; informar token, nome de exibição de teste identificável (ex.: `Teste Físico`), fuso e nome da passkey; criar passkey real usando o autenticador físico disponível no computador (biometria/segurança do dispositivo, chave de segurança ou fluxo híbrido oferecido pelo navegador); guardar os 10 códigos de recuperação exibidos uma única vez e confirmar; entrar no Cockpit.
-- **Resultado esperado:** passkey real criada, códigos exibidos, sessão autenticada no Cockpit com dados vazios (sem dados fictícios).
-- **Status:** **PENDENTE — aguardando execução do usuário.**
+- **Resultado obtido:** passkey real criada no Microsoft Edge (perfil dedicado); 10 códigos de recuperação exibidos; Cockpit aberto autenticado, sem dados fictícios. D1 local confirmou `users=1`, `passkeys=1`, `sessions=1`.
+- **Incidente:** aviso do Edge sobre `--ignore-certificate-errors-spki-list`; causa, correção e evidências na seção 4.2. RP_ID/Origin e passkey preservados.
+- **Status:** **CONCLUÍDA (físico)** — aguardando apenas a confirmação visual do aviso removido e o ciclo logout/login da Etapa B.
 
 ### Etapa B — Computador: sair, entrar novamente e verificar sessão/persistência
 
@@ -199,26 +212,27 @@ Nenhuma etapa abaixo foi executada em dispositivo físico. Cada etapa será apre
 | **Total unit/integração** | **PASS — 84 arquivos / 558 testes, 0 falhas** |
 | `npm run build` | PASS — Vite + PWA (15 entradas em precache; aviso pré-existente de chunk > 500 kB) |
 | Verificações técnicas do ambiente físico local | PASS — ver seção 4 |
+| Confiança TLS local pós-correção | PASS — CA local no NSS do usuário; Edge/Chromium sem flag; `/api/v1/auth/me` 200 e sessão preservada (ver seção 4.2) |
 | E2E Playwright desta fase | Não reexecutado nesta fase (nenhum código de aplicação foi alterado); a base E2E validada é a da Fase 2.2 |
-| Validação física em dispositivo | **PENDENTE — não executada** |
+| Validação física em dispositivo | **Etapa A concluída** (passkey real + Cockpit); Etapas B–I **PENDENTES** |
 
 ## 8) Distinção entre níveis de validação
 
 | Nível | O que foi feito nesta fase | O que ainda falta |
 |---|---|---|
 | Teste automatizado (unitário/integração) | 84 arquivos / 558 testes PASS | — |
-| Teste técnico automatizado em navegador headless | HTTPS com SPKI pin, contexto seguro, WebAuthn API, manifest/SW, PWA v1→v2, persistência D1, backup/restauração | Não substitui dispositivo físico |
-| Teste manual em navegador | Preparado perfil dedicado Edge; nenhuma execução manual pelo usuário ainda | Executar Etapas A–C no computador |
+| Teste técnico automatizado em navegador headless | HTTPS com CA local confiado (sem pin/flag), contexto seguro, WebAuthn API, manifest/SW, PWA v1→v2, persistência D1, backup/restauração | Não substitui dispositivo físico |
+| Teste manual em navegador | Etapa A executada fisicamente no Edge (perfil dedicado) com passkey real e Cockpit autenticado | Executar Etapas B–C no computador |
 | Teste físico em dispositivo | **Nenhum** | Executar Etapas D–I no celular/computador reais |
 | Teste em produção | **Nenhum** — produção não alterada | Fora do escopo desta fase |
 
 ## 9) Critério de conclusão e pendências físicas
 
-A preparação técnica está concluída: ambiente isolado acessível e seguro por HTTPS local, com RP_ID/Origin coerentes, dados isolados, roteiro reproduzível e estratégia de atualização local da PWA. A **Fase 2.3 só poderá ser declarada concluída após o usuário executar as etapas físicas nos dispositivos reais e os resultados forem registrados neste relatório**.
+A preparação técnica está concluída e a **Etapa A física foi executada com sucesso** (passkey real no Edge e Cockpit autenticado, com confiança TLS local corrigida). A **Fase 2.3 só poderá ser declarada concluída após o usuário executar as etapas físicas restantes nos dispositivos reais e os resultados forem registrados neste relatório**.
 
 Pendências físicas abertas:
 
-- [ ] Etapa A — criar passkey real no computador.
+- [x] Etapa A — criar passkey real no computador. *(concluída fisicamente; confirmação visual do aviso TLS pendente na Etapa B)*
 - [ ] Etapa B — sair e entrar novamente; verificar sessão/persistência.
 - [ ] Etapa C — recuperação com código, preservando a passkey principal.
 - [ ] Etapa D — celular confiar no CA local e abrir o ambiente.
@@ -239,4 +253,5 @@ Declaro que, nesta preparação da Fase 2.3:
 - **Nenhum merge de PR foi feito.**
 - **Nenhum serviço pago foi contratado ou utilizado.**
 - **O checkout principal e as worktrees anteriores foram preservados.**
+- **Nenhum bypass global de TLS foi introduzido.** A flag `--ignore-certificate-errors-spki-list` foi **removida**; a confiança é feita apenas pelo CA local no NSS do usuário.
 - **A validação física ainda não foi declarada concluída.**
