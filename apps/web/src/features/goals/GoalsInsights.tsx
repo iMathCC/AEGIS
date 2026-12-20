@@ -37,7 +37,7 @@ export function GoalsInsights({ dashboard }: GoalsInsightsProps) {
           progresso conhecido.
         </p>
         {dashboard.truncated === true && (
-          <p role="status" className="mt-2 text-xs font-medium text-amber-300">
+          <p role="status" className="mt-2 text-xs font-medium text-warning">
             Leitura parcial: parte dos objetivos não entrou nesta consolidação.
           </p>
         )}
@@ -114,7 +114,7 @@ export function GoalsInsights({ dashboard }: GoalsInsightsProps) {
             atribuída automaticamente.
           </p>
           {dashboard.studies.truncated === true && (
-            <p role="status" className="mt-1 text-xs font-medium text-amber-300">
+            <p role="status" className="mt-1 text-xs font-medium text-warning">
               Leitura parcial das observações de estudo.
             </p>
           )}

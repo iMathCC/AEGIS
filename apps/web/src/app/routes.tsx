@@ -1,4 +1,4 @@
-import { Link, Route, Routes } from 'react-router';
+import { Link, Navigate, Route, Routes } from 'react-router';
 import { EmptyState } from '@/components/states';
 import { Icon } from '@/components/icons';
 import type { AccountSummary } from '@/features/auth/use-session';
@@ -76,8 +76,9 @@ export function AppRoutes({ account, onSignOut, onAccountRefresh }: AppRoutesPro
 
   return (
     <Routes>
-      <Route path="/" element={<DashboardPage account={account} />} />
-      <Route path="/hoje" element={<TodayPage timezone={account.user.timezone} />} />
+      <Route path="/" element={<TodayPage timezone={account.user.timezone} />} />
+      <Route path="/hoje" element={<Navigate to="/" replace />} />
+      <Route path="/visao-geral" element={<DashboardPage account={account} />} />
       <Route
         path="/revisao-diaria"
         element={<DailyReviewPage timezone={account.user.timezone} />}

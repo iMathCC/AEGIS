@@ -1,18 +1,22 @@
 import {
+  createPersonalObservationRequestSchema,
   createStudySessionRequestSchema,
   createTaskBodySchema,
   type CapacityProfileDto,
   type CapacityResultDto,
+  type CreatePersonalObservationRequest,
   type CreateStudySessionRequest,
   type CreateTaskBody,
   type DecisionAlertDto,
   type DecisionNextActionDto,
   type ExecutionDashboardData,
   type IntelligenceDashboardData,
+  type PersonalObservationKind,
   type PlanPriority,
   type TaskDto,
   type TaskStatus,
 } from '@personal-os/shared';
+import { localDateIn } from '@/features/studies/time';
 /** Saudação calculada no fuso da conta, sem usar a hora do servidor. */
 export function greetingFor(timezone: string, now: Date): string {
   let zone = timezone;
@@ -538,6 +542,81 @@ export function buildQuickStudyInput(
     durationMinutes: Number(draft.durationMinutes),
     startedAt: now.toISOString(),
     timezone,
+  });
+  return parsed.success
+    ? { ok: true, value: parsed.data }
+    : { ok: false, error: issueMessage(parsed.error) };
+}
+
+export interface TaskBuckets {
+  readonly dueToday: readonly TaskDto[];
+  readonly overdue: readonly TaskDto[];
+  readonly blocked: readonly TaskDto[];
+  readonly upcoming: readonly TaskDto[];
+  readonly completedToday: readonly TaskDto[];
+  readonly active: readonly TaskDto[];
+}
+
+function isActiveTask(task: TaskDto): boolean {
+  return task.status !== 'completed' && task.status !== 'cancelled';
+}
+
+function isBlockedTask(task: TaskDto): boolean {
+  return task.status === 'blocked' || task.dependencyState === 'blocked';
+}
+
+/**
+ * Organiza a leitura de tarefas para o Cockpit sem recalcular regras do
+ * servidor: `overdue`, `dependencyState` e status vêm da API. A data local de
+ * conclusão é derivada no fuso da conta para "concluídas hoje".
+ */
+export function deriveTaskBuckets(
+  tasks: readonly TaskDto[],
+  today: string,
+  timezone: string,
+): TaskBuckets {
+  const dueToday: TaskDto[] = [];
+  const overdue: TaskDto[] = [];
+  const blocked: TaskDto[] = [];
+  const upcoming: TaskDto[] = [];
+  const completedToday: TaskDto[] = [];
+  const active: TaskDto[] = [];
+  for (const task of tasks) {
+    if (isActiveTask(task)) {
+      active.push(task);
+      if (task.overdue) overdue.push(task);
+      if (isBlockedTask(task)) blocked.push(task);
+      if (!task.overdue && task.dueDate === today) dueToday.push(task);
+      if (!task.overdue && task.dueDate !== null && task.dueDate > today) upcoming.push(task);
+    } else if (task.status === 'completed' && task.completedAt !== null) {
+      if (localDateIn(timezone, new Date(task.completedAt)) === today) completedToday.push(task);
+    }
+  }
+  return { dueToday, overdue, blocked, upcoming, completedToday, active };
+}
+
+export interface QuickObservationDraft {
+  readonly kind: PersonalObservationKind;
+  readonly title: string;
+  readonly content: string;
+  readonly relatedTaskId: string;
+  readonly confidence: string;
+}
+
+/** Valida a captura rápida pelo mesmo contrato compartilhado da API. */
+export function buildQuickObservationInput(
+  draft: QuickObservationDraft,
+  timezone: string,
+  now: Date,
+): ParseResult<CreatePersonalObservationRequest> {
+  const parsed = createPersonalObservationRequestSchema.safeParse({
+    kind: draft.kind,
+    title: draft.title.trim(),
+    content: draft.content.trim() === '' ? null : draft.content.trim(),
+    observedAt: now.toISOString(),
+    timezone,
+    ...(draft.relatedTaskId === '' ? {} : { relatedTaskId: draft.relatedTaskId }),
+    ...(draft.confidence.trim() === '' ? {} : { confidence: Number(draft.confidence) }),
   });
   return parsed.success
     ? { ok: true, value: parsed.data }

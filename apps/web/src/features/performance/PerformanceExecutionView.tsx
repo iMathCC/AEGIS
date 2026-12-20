@@ -73,7 +73,7 @@ function ExecutionCard({ execution }: { execution: PerformanceExecutionDto }) {
       <div className="mt-3">
         <LimitationList items={execution.limitations} />
       </div>
-      <p className="mt-3 text-[11px] text-amber-300">
+      <p className="mt-3 text-[11px] text-warning">
         Estimativa não é tempo medido; capacidade extrapolada não é observação de execução.
       </p>
     </li>

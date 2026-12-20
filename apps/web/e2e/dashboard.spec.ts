@@ -136,7 +136,7 @@ test.describe('dashboard integrado D32/D33', () => {
   test('visão integrada, evidências, estados e resiliência', async ({ page, context }) => {
     await ensureAuthenticated(context, page);
 
-    await page.goto('/');
+    await page.goto('/visao-geral');
     await expect(page.getByRole('heading', { name: /Olá,/ })).toBeVisible();
 
     await expect(page.getByRole('heading', { name: 'Cobertura dos dados' })).toBeVisible();
@@ -172,7 +172,7 @@ test.describe('dashboard integrado D32/D33', () => {
       status: 429,
       body: { error: { code: 'RATE_LIMITED', message: 'Muitas requisições.' } },
     });
-    await page.goto('/');
+    await page.goto('/visao-geral');
     await expect(page.getByRole('heading', { name: /Olá,/ })).toBeVisible();
     await expect(page.getByText('Visão integrada indisponível')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Áreas do sistema' })).toBeVisible();
@@ -183,7 +183,7 @@ test.describe('dashboard integrado D32/D33', () => {
       delayMs: 2000,
       abort: 'timedout',
     });
-    await page.goto('/');
+    await page.goto('/visao-geral');
     await expect(page.getByRole('heading', { name: /Olá,/ })).toBeVisible();
     await expect(page.getByText('Visão integrada indisponível')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Áreas do sistema' })).toBeVisible();
@@ -194,7 +194,7 @@ test.describe('dashboard integrado D32/D33', () => {
       status: 500,
       body: { error: { code: 'INTERNAL_ERROR', message: 'Falha simulada' } },
     });
-    await page.goto('/');
+    await page.goto('/visao-geral');
     await expect(page.getByRole('heading', { name: /Olá,/ })).toBeVisible();
     await expect(page.getByText('Visão integrada indisponível')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Áreas do sistema' })).toBeVisible();

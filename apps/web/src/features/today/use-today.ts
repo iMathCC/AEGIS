@@ -4,11 +4,21 @@ import type {
   DecisionAlertDto,
   DecisionNextActionDto,
   IntelligenceDashboardData,
+  PersonalObservationDto,
   PlanningCycleDto,
   StrategyDashboardDto,
+  StudySessionDto,
   TaskDto,
 } from '@personal-os/shared';
-import { decisionApi, intelligenceApi, planningApi, tasksApi, type Page } from '@/lib/api';
+import {
+  decisionApi,
+  intelligenceApi,
+  observationsApi,
+  planningApi,
+  studiesApi,
+  tasksApi,
+  type Page,
+} from '@/lib/api';
 import {
   useDecisionPage,
   useDecisionRequest,
@@ -40,6 +50,8 @@ export interface TodayController {
   readonly tasks: DecisionRequestController<Page<TaskDto>>;
   readonly alerts: DecisionPageController<DecisionAlertDto>;
   readonly nextActions: DecisionPageController<DecisionNextActionDto>;
+  readonly observations: DecisionRequestController<Page<PersonalObservationDto>>;
+  readonly studySessions: DecisionRequestController<Page<StudySessionDto>>;
   readonly updatedAt: string | null;
   readonly reload: () => void;
 }
@@ -66,6 +78,14 @@ export function useToday(timezone: string): TodayController {
     (cursor: string | undefined, signal?: AbortSignal) =>
       decisionApi.nextActions({ limit: 10, ...(cursor === undefined ? {} : { cursor }) }, signal),
     [],
+  );
+  const loadObservations = useCallback(
+    (signal: AbortSignal) => observationsApi.list({ from: today, to: today, limit: 5 }, signal),
+    [today],
+  );
+  const loadStudySessions = useCallback(
+    (signal: AbortSignal) => studiesApi.sessionsPage({ from: today, to: today, limit: 10 }, signal),
+    [today],
   );
 
   const intelligence = useDecisionRequest(
@@ -98,6 +118,16 @@ export function useToday(timezone: string): TodayController {
     `today:actions:${today}`,
     'Não foi possível carregar próximas ações.',
   );
+  const observations = useDecisionRequest(
+    loadObservations,
+    `today:observations:${today}`,
+    'Não foi possível carregar as observações de hoje.',
+  );
+  const studySessions = useDecisionRequest(
+    loadStudySessions,
+    `today:sessions:${today}`,
+    'Não foi possível carregar as sessões de estudo de hoje.',
+  );
 
   const reload = useCallback(() => {
     execution.reload();
@@ -107,7 +137,19 @@ export function useToday(timezone: string): TodayController {
     tasks.reload();
     alerts.reload();
     nextActions.reload();
-  }, [execution, intelligence, strategy, profile, tasks, alerts, nextActions]);
+    observations.reload();
+    studySessions.reload();
+  }, [
+    execution,
+    intelligence,
+    strategy,
+    profile,
+    tasks,
+    alerts,
+    nextActions,
+    observations,
+    studySessions,
+  ]);
 
   const updatedAt = useMemo(
     () =>
@@ -129,6 +171,8 @@ export function useToday(timezone: string): TodayController {
     tasks,
     alerts,
     nextActions,
+    observations,
+    studySessions,
     updatedAt,
     reload,
   };

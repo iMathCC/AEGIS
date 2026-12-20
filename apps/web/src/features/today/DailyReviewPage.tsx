@@ -171,8 +171,8 @@ export function DailyReviewPage({ timezone }: DailyReviewPageProps) {
           tarefa pendente não é fracasso e quantidade de tarefas não mede produtividade.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
-          <Link className={ACTION_CLASS} to="/hoje">
-            Voltar para hoje
+          <Link className={ACTION_CLASS} to="/">
+            Voltar ao Cockpit
           </Link>
           <Link className={ACTION_CLASS} to="/revisao">
             Abrir revisão semanal <Icon name="arrow" size={15} />

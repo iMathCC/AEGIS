@@ -254,7 +254,7 @@ export function TasksPage({ account }: TasksPageProps) {
             </Button>
           </div>
           {state.page.truncated === true && (
-            <p role="status" className="mt-1 text-xs font-medium text-amber-300">
+            <p role="status" className="mt-1 text-xs font-medium text-warning">
               Lista parcial: o servidor atingiu o limite de leitura.
             </p>
           )}
@@ -350,6 +350,9 @@ export function TasksPage({ account }: TasksPageProps) {
                     onEdit={() => {
                       if (detail.status === 'ready') openEdit(detail.data);
                     }}
+                    onStart={(task) =>
+                      update(task, { status: 'in_progress', version: task.version })
+                    }
                     onComplete={(task) => complete(task)}
                     onSetDependencies={(task, dependencyIds) =>
                       setDependencies(task, dependencyIds)

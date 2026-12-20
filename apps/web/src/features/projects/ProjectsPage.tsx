@@ -228,7 +228,7 @@ export function ProjectsPage({ account }: ProjectsPageProps) {
             </Button>
           </div>
           {state.page.truncated === true && (
-            <p role="status" className="mt-1 text-xs font-medium text-amber-300">
+            <p role="status" className="mt-1 text-xs font-medium text-warning">
               Lista parcial: o servidor atingiu o limite de leitura.
             </p>
           )}

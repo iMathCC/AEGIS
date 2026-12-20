@@ -96,7 +96,7 @@ function AssociationCard({ association }: { association: PerformanceAssociationD
           </dd>
         </div>
       </dl>
-      <p className="mt-2 text-[11px] text-amber-300">
+      <p className="mt-2 text-[11px] text-warning">
         Relação descritiva; causalidade não afirmada ({association.causality}).
       </p>
       <div className="mt-3">
@@ -146,7 +146,7 @@ function ProjectionCard({ projection }: { projection: PerformanceProjectionDto }
           ))}
         </ul>
       </div>
-      <p className="mt-2 text-[11px] text-amber-300">
+      <p className="mt-2 text-[11px] text-warning">
         Resultado classificado como {projection.classification}; não é previsão nem recomendação.
       </p>
       <div className="mt-3">

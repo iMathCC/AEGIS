@@ -46,7 +46,7 @@ export function StatusBadge({ label, warning = false }: { label: string; warning
   return (
     <span
       className={`shrink-0 rounded px-2 py-0.5 text-[11px] font-semibold ${
-        warning ? 'bg-amber-500/15 text-amber-300' : 'bg-muted text-foreground/80'
+        warning ? 'bg-warning/15 text-warning' : 'bg-muted text-foreground/80'
       }`}
     >
       {label}

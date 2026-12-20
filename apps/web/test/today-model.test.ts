@@ -8,12 +8,14 @@ import type {
 } from '@personal-os/shared';
 import {
   addLocalDays,
+  buildQuickObservationInput,
   buildQuickStudyInput,
   buildQuickTaskInput,
   deriveCapacityRows,
   deriveDailyReview,
   deriveDayIndicators,
   derivePriorityItems,
+  deriveTaskBuckets,
   greetingFor,
   safeInternalHref,
   taskStatusLabel,
@@ -500,5 +502,170 @@ describe('centro de operação diária — modelo puro', () => {
     });
     expect(review.recommendations).toHaveLength(0);
     expect(review.limitations.length).toBeGreaterThan(0);
+  });
+});
+
+describe('faixas de tarefas do Cockpit', () => {
+  it('organiza as faixas a partir das flags da API sem recalcular atraso', () => {
+    const dueToday = task({ id: '11111111-1111-4111-8111-111111111111', dueDate: '2026-11-23' });
+    const overdue = task({
+      id: '22222222-2222-4222-8222-222222222222',
+      dueDate: '2026-11-20',
+      overdue: true,
+    });
+    const blockedByStatus = task({
+      id: '33333333-3333-4333-8333-333333333333',
+      status: 'blocked',
+      dueDate: '2026-11-25',
+    });
+    const blockedByDependency = task({
+      id: '44444444-4444-4444-8444-444444444444',
+      dependencyState: 'blocked',
+      dueDate: null,
+    });
+    const upcoming = task({
+      id: '55555555-5555-4555-8555-555555555555',
+      dueDate: '2026-11-28',
+    });
+    const completedToday = task({
+      id: '66666666-6666-4666-8666-666666666666',
+      status: 'completed',
+      completedAt: '2026-11-24T01:30:00.000Z',
+    });
+    const completedYesterday = task({
+      id: '77777777-7777-4777-8777-777777777777',
+      status: 'completed',
+      completedAt: '2026-11-23T02:30:00.000Z',
+    });
+    const cancelled = task({
+      id: '88888888-8888-4888-8888-888888888888',
+      status: 'cancelled',
+      dueDate: '2026-11-23',
+    });
+
+    const buckets = deriveTaskBuckets(
+      [
+        dueToday,
+        overdue,
+        blockedByStatus,
+        blockedByDependency,
+        upcoming,
+        completedToday,
+        completedYesterday,
+        cancelled,
+      ],
+      '2026-11-23',
+      'America/Sao_Paulo',
+    );
+
+    expect(buckets.dueToday.map((item) => item.id)).toEqual([dueToday.id]);
+    expect(buckets.overdue.map((item) => item.id)).toEqual([overdue.id]);
+    expect(buckets.blocked.map((item) => item.id)).toEqual([
+      blockedByStatus.id,
+      blockedByDependency.id,
+    ]);
+    expect(buckets.upcoming.map((item) => item.id)).toEqual([blockedByStatus.id, upcoming.id]);
+    expect(buckets.completedToday.map((item) => item.id)).toEqual([completedToday.id]);
+    expect(buckets.active.map((item) => item.id)).toEqual([
+      dueToday.id,
+      overdue.id,
+      blockedByStatus.id,
+      blockedByDependency.id,
+      upcoming.id,
+    ]);
+  });
+
+  it('não trata tarefa concluída ou cancelada como ativa nem presume conclusão sem horário', () => {
+    const buckets = deriveTaskBuckets(
+      [
+        task({ status: 'completed', completedAt: null }),
+        task({
+          id: '22222222-2222-4222-8222-222222222222',
+          status: 'cancelled',
+          dueDate: '2026-11-23',
+        }),
+      ],
+      '2026-11-23',
+      'America/Sao_Paulo',
+    );
+    expect(buckets.active).toEqual([]);
+    expect(buckets.dueToday).toEqual([]);
+    expect(buckets.completedToday).toEqual([]);
+  });
+});
+
+describe('captura rápida de observação', () => {
+  it('valida pelo contrato compartilhado e normaliza campos opcionais vazios', () => {
+    const parsed = buildQuickObservationInput(
+      {
+        kind: 'executed',
+        title: '  Revisão concluída  ',
+        content: '  ',
+        relatedTaskId: '',
+        confidence: '',
+      },
+      'America/Sao_Paulo',
+      new Date('2026-11-23T12:00:00.000Z'),
+    );
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.value).toMatchObject({
+        kind: 'executed',
+        title: 'Revisão concluída',
+        content: null,
+        observedAt: '2026-11-23T12:00:00.000Z',
+        timezone: 'America/Sao_Paulo',
+      });
+      expect(parsed.value).not.toHaveProperty('relatedTaskId');
+      expect(parsed.value).not.toHaveProperty('confidence');
+    }
+  });
+
+  it('vincula tarefa e exige confiança para inferência', () => {
+    const linked = buildQuickObservationInput(
+      {
+        kind: 'inference',
+        title: 'Hipótese de atraso',
+        content: 'Padrão observado nas últimas semanas.',
+        relatedTaskId: TASK_ID,
+        confidence: '0.7',
+      },
+      'America/Sao_Paulo',
+      new Date('2026-11-23T12:00:00.000Z'),
+    );
+    expect(linked.ok).toBe(true);
+    if (linked.ok) {
+      expect(linked.value).toMatchObject({
+        kind: 'inference',
+        relatedTaskId: TASK_ID,
+        confidence: 0.7,
+      });
+    }
+
+    const missingConfidence = buildQuickObservationInput(
+      {
+        kind: 'inference',
+        title: 'Hipótese sem confiança',
+        content: '',
+        relatedTaskId: '',
+        confidence: '',
+      },
+      'America/Sao_Paulo',
+      new Date('2026-11-23T12:00:00.000Z'),
+    );
+    expect(missingConfidence.ok).toBe(false);
+
+    const missingTitle = buildQuickObservationInput(
+      {
+        kind: 'executed',
+        title: '   ',
+        content: '',
+        relatedTaskId: '',
+        confidence: '',
+      },
+      'America/Sao_Paulo',
+      new Date('2026-11-23T12:00:00.000Z'),
+    );
+    expect(missingTitle.ok).toBe(false);
   });
 });

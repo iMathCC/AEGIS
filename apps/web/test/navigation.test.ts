@@ -19,17 +19,18 @@ describe('navegação principal', () => {
     const available = new Set(
       NAVIGATION_ITEMS.filter((item) => item.availability === 'available').map((item) => item.key),
     );
-    const keys = [
-      'overview',
-      'today',
-      'dailyReview',
-      'observations',
-      'studies',
-      'settings',
-    ] as const;
+    const keys = ['overview', 'dailyReview', 'observations', 'studies', 'settings'] as const;
     for (const key of keys) {
       expect(available.has(key)).toBe(true);
     }
+  });
+
+  it('apresenta o Cockpit como home e mantém um único item de operação diária', () => {
+    const cockpit = findNavigationItem('/');
+    expect(cockpit).toMatchObject({ key: 'overview', label: 'Cockpit', path: '/' });
+    expect(NAVIGATION_ITEMS.some((item) => item.key === 'today')).toBe(false);
+    expect(NAVIGATION_ITEMS.some((item) => item.path === '/hoje')).toBe(false);
+    expect(findNavigationItem('/visao-geral')).toBeUndefined();
   });
 
   it('resolve a rota ativa sem confundir a raiz com os demais caminhos', () => {

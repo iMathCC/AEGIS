@@ -20,6 +20,7 @@ async function activateServiceWorker(page: Page): Promise<void> {
 test('deep links e fallback SPA servem a aplicação', async ({ page }) => {
   for (const path of [
     '/hoje',
+    '/visao-geral',
     '/revisao-diaria',
     '/estudos',
     '/desempenho',

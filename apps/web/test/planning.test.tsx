@@ -154,29 +154,35 @@ describe('painéis de detalhe', () => {
 
   it('exibe o motivo de bloqueio e a edição de dependências no detalhe da tarefa', () => {
     const html = renderToStaticMarkup(
-      <TaskDetail
-        detail={{
-          status: 'ready',
-          data: {
-            ...taskDetail,
-            dependencyState: 'blocked',
-            executable: false,
-            reason: 'Aguarda 1 dependência.',
-            blockerIds: ['019a0000-0000-7000-8000-000000000009'],
-          },
-        }}
-        candidates={[]}
-        busy={false}
-        onClose={noop}
-        onEdit={noop}
-        onComplete={noopDetail}
-        onSetDependencies={() => saved()}
-        onRemove={noopDetail}
-      />,
+      <MemoryRouter>
+        <TaskDetail
+          detail={{
+            status: 'ready',
+            data: {
+              ...taskDetail,
+              dependencyState: 'blocked',
+              executable: false,
+              reason: 'Aguarda 1 dependência.',
+              blockerIds: ['019a0000-0000-7000-8000-000000000009'],
+            },
+          }}
+          candidates={[]}
+          busy={false}
+          onClose={noop}
+          onEdit={noop}
+          onStart={noopDetail}
+          onComplete={noopDetail}
+          onSetDependencies={() => saved()}
+          onRemove={noopDetail}
+        />
+      </MemoryRouter>,
     );
     expect(html).toContain('Aguarda 1 dependência.');
     expect(html).toContain('Nenhuma outra tarefa disponível para dependência');
+    expect(html).toContain('Iniciar tarefa');
     expect(html).toContain('Concluir tarefa');
+    expect(html).toContain('Registrar observação');
+    expect(html).toContain(`/observacoes?taskId=${taskDetail.id}`);
   });
 
   it('renderiza estados vazios sem detalhe selecionado', () => {

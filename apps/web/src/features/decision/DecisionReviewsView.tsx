@@ -79,7 +79,7 @@ export function DecisionReviewsView({ review, onKindChange }: DecisionReviewsVie
                       <span
                         className={`rounded px-2 py-0.5 text-[11px] font-semibold ${
                           item.kind === 'insufficient'
-                            ? 'bg-amber-500/15 text-amber-300'
+                            ? 'bg-warning/15 text-warning'
                             : 'bg-muted text-foreground/80'
                         }`}
                       >

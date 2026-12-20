@@ -53,7 +53,7 @@ function GoalCard({ goal }: { goal: GoalDto }) {
       )}
       <p className="mt-2 text-xs text-muted-foreground">{goalBasisLabel(goal.progress.basis)}</p>
       {goal.progress.truncated && (
-        <p role="status" className="mt-1 text-xs font-medium text-amber-300">
+        <p role="status" className="mt-1 text-xs font-medium text-warning">
           Progresso parcial: limite de 10.000 observações atingido.
         </p>
       )}
@@ -100,7 +100,7 @@ export function StudiesInsights({ dashboard }: StudiesInsightsProps) {
           {dashboard.period.timezone}.
         </p>
         {dashboard.truncated && (
-          <p role="status" className="mt-2 text-xs font-medium text-amber-300">
+          <p role="status" className="mt-2 text-xs font-medium text-warning">
             Dados parciais: o período excede o limite de 10.000 observações e pode omitir sessões
             recentes.
           </p>
