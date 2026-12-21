@@ -15,7 +15,7 @@
 | F — PWA e offline | **Aprovada com ressalva** | Offline mostra "Não foi possível iniciar" (esperado, sem dados privados); "Tentar novamente" offline mantém o erro; online volta ao normal. **Modo standalone (sem barra do navegador) não confirmado.** |
 | G — ciclo diário e semanal | **Aprovada** | Tarefa, conclusão, observação vinculada, plano semanal (Cockpit mostra), progresso e persistência. Reflexão diária é local ao aparelho, por design. |
 | H — backup e restauração | **Aprovada (agente)** | Ver abaixo. |
-| I — atualização da PWA (v1→v2) | **Pendente** | `npm run physical:update:prepare` / `activate` ainda não executados em aparelho. |
+| I — atualização da PWA (v1→v2) | **Aprovada** | v1 instalada e aberta no celular; v2 ativada no Worker local; o aviso "nova versão pronta" apareceu e a atualização aplicou corretamente (relato do proprietário). Não registrado de forma explícita: o comportamento ao tocar em "Agora não" (app não se atualizar sozinho). Ambiente restaurado para v1. |
 
 ## Etapa H — evidência
 - Backup do D1 local: 48 tabelas, 90 linhas, `data.sql` SHA-256 `1ac3aea8…395f17`; sessões, códigos e tokens de recuperação **excluídos por política**.
@@ -28,4 +28,4 @@
 - Sem inspeção manual dos atributos de cookie e sem capturas de tela.
 - O ambiente usa certificado de CA local e `nip.io`: não representa o hostname de produção; passkeys de produção (`workers.dev`) são outras credenciais.
 - A F4 (login Google/QR do Personal OS) **não** foi validada fisicamente.
-- Entrega 1 só pode ser declarada fisicamente validada para o fluxo de passkeys após a Etapa I e o aceite do proprietário.
+- A Entrega 1 pode ser considerada fisicamente validada para o fluxo de passkeys no ambiente local (Etapas A–I), pendentes o aceite do proprietário e as ressalvas acima (standalone, iOS, "Agora não", acesso por passkey após restaurar).
