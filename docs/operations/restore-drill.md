@@ -4,7 +4,7 @@ A estratégia geral está em [ADR-0010](../decisions/0010-backup-e-exportacao.md
 
 ## 1. Política de dados
 
-O backup lógico usa uma **allowlist** de 15 tabelas de domínio. Por política, **não** são exportadas: `auth_challenges`, `idempotency_keys`, `rate_limits`, `recovery_codes`, `recovery_tokens` e `sessions`. Restaurar um backup, portanto, não reconstrói sessões nem credenciais de recuperação: o acesso é feito depois com passkey/código vigente.
+O backup lógico usa uma **allowlist** das tabelas de domínio/auditoria (lista vigente em `scripts/lib/d1-ops.mjs`). Por política, **não** são exportadas: `auth_challenges`, `idempotency_keys`, `rate_limits`, `recovery_code_rotations`, `recovery_codes`, `recovery_tokens` e `sessions`. Restaurar um backup, portanto, não reconstrói sessões, rotações pendentes nem credenciais de recuperação: o acesso é feito depois com passkey/código vigente.
 
 O diretório de backup contém:
 

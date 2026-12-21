@@ -65,6 +65,7 @@ export const EXCLUDED_TABLES = Object.freeze([
   'auth_challenges',
   'idempotency_keys',
   'rate_limits',
+  'recovery_code_rotations',
   'recovery_codes',
   'recovery_tokens',
   'sessions',

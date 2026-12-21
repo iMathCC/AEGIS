@@ -36,6 +36,13 @@
     "backup:drill": "node scripts/backup-drill.mjs",
     "test:e2e": "playwright test",
     "test:e2e:env": "node scripts/prepare-browser-env.mjs",
+    "physical:env": "node scripts/prepare-physical-env.mjs",
+    "physical:start": "node scripts/start-physical-env.mjs",
+    "physical:stop": "node scripts/start-physical-env.mjs --stop",
+    "physical:trust": "node scripts/trust-local-ca.mjs",
+    "physical:open": "node scripts/open-physical-browser.mjs",
+    "physical:update:prepare": "node scripts/pwa-update-drill.mjs prepare",
+    "physical:update:activate": "node scripts/pwa-update-drill.mjs activate",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build",
     "deploy": "npm run deploy:check && npm run build && wrangler deploy --config apps/api/wrangler.production.toml"
   },
