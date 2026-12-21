@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { setupVerifyRequestSchema } from '../src/auth';
 import { isValidIanaTimezone, ianaTimezoneSchema } from '../src/timezone';
 
 describe('ianaTimezoneSchema', () => {
@@ -12,5 +13,39 @@ describe('ianaTimezoneSchema', () => {
     expect(isValidIanaTimezone('America/São_Paulo')).toBe(false);
     expect(isValidIanaTimezone('Fuso/Que/Nao/Existe')).toBe(false);
     expect(() => ianaTimezoneSchema.parse('America/São_Paulo')).toThrow();
+  });
+});
+
+describe('setupVerifyRequestSchema timezone', () => {
+  const base = {
+    challengeId: 'challenge-1',
+    credential: {
+      id: 'cred-1',
+      rawId: 'cred-1',
+      type: 'public-key' as const,
+      response: {
+        clientDataJSON: 'abc',
+        attestationObject: 'def',
+      },
+      clientExtensionResults: {},
+    },
+    displayName: 'Matheus',
+    passkeyName: 'Principal',
+  };
+
+  it('aceita timezone IANA válido no setup', () => {
+    const parsed = setupVerifyRequestSchema.safeParse({
+      ...base,
+      timezone: 'America/Sao_Paulo',
+    });
+    expect(parsed.success).toBe(true);
+  });
+
+  it('rejeita timezone inválido no setup (regressão D55.5)', () => {
+    const parsed = setupVerifyRequestSchema.safeParse({
+      ...base,
+      timezone: 'America/São_Paulo',
+    });
+    expect(parsed.success).toBe(false);
   });
 });
