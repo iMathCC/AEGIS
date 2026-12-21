@@ -3,13 +3,13 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { ENV_DIR, TOOLS_DIR } from './lib/physical-env-dir.mjs';
 
 /**
  * Confia no CA local exclusivamente para o armazenamento NSS do usuário usado
  * por Edge/Chromium no Linux (`~/.pki/nssdb`). Não altera o armazenamento do
  * sistema, não desabilita TLS e não toca em certificados de produção.
  */
-const ENV_DIR = '/tmp/opencode/d2p3-physical-env';
 const NICKNAME = 'Personal OS Local Test CA';
 
 function readEnvironment() {
@@ -25,7 +25,7 @@ function readEnvironment() {
 function findCertutil() {
   const candidates = [
     process.env.CERTUTIL,
-    '/tmp/opencode/d2p3-tools/root/usr/bin/certutil',
+    join(TOOLS_DIR, 'root/usr/bin/certutil'),
     '/usr/bin/certutil',
     '/usr/local/bin/certutil',
   ].filter((value) => typeof value === 'string' && value.length > 0);

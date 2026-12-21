@@ -2,13 +2,13 @@
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { ENV_DIR } from './lib/physical-env-dir.mjs';
 
 /**
  * Abre a URL local da validação física num perfil dedicado do Edge/Chromium.
  * O certificado é confiável pelo NSS do usuário (ver trust-local-ca.mjs), sem
  * flags que desabilitem validação TLS e sem usar o perfil pessoal do navegador.
  */
-const ENV_DIR = '/tmp/opencode/d2p3-physical-env';
 
 function readEnvironment() {
   const path = join(ENV_DIR, 'environment.json');
