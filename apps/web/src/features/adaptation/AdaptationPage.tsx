@@ -12,9 +12,9 @@ import {
 type Tab = 'dashboard' | 'proposals' | 'scenarios' | 'history';
 
 function severityTone(severity: string) {
-  if (severity === 'critical' || severity === 'risk') return 'text-red-400';
-  if (severity === 'attention') return 'text-amber-400';
-  return 'text-emerald-400';
+  if (severity === 'critical' || severity === 'risk') return 'text-destructive';
+  if (severity === 'attention') return 'text-warning';
+  return 'text-success';
 }
 
 function statusLabel(status: string) {
@@ -402,7 +402,7 @@ export function AdaptationPage() {
 
       {pending && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-overlay p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Confirmar decisão"

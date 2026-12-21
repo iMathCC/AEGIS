@@ -219,7 +219,7 @@ export function PerformanceDashboardView({ dashboard }: { dashboard: Performance
           <LimitationList items={dashboard.limitations} />
         </div>
         {dashboard.truncated && (
-          <p role="status" className="mt-2 text-xs text-amber-300">
+          <p role="status" className="mt-2 text-xs text-warning">
             Algumas séries foram recortadas no limite de pontos; totais podem estar subestimados.
           </p>
         )}

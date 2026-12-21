@@ -64,19 +64,12 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
     items: [
       {
         key: 'overview',
-        label: 'Visão geral',
+        label: 'Cockpit',
         path: '/',
         group: 'core',
         availability: 'available',
-        description: 'Panorama do estado atual e dos próximos passos.',
-      },
-      {
-        key: 'today',
-        label: 'Hoje',
-        path: '/hoje',
-        group: 'core',
-        availability: 'available',
-        description: 'Central de operação diária: prioridades, execução, capacidade e registro.',
+        description:
+          'Centro de comando diário: prioridades, tarefas, planejamento, execução e registro.',
       },
       {
         key: 'goals',

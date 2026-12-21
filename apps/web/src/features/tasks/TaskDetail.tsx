@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
 import type { SetTaskDependenciesBody, TaskDetailDto, TaskDto } from '@personal-os/shared';
 import { EmptyState, ErrorPanel, LoadingPanel } from '@/components/states';
 import { Button } from '@/components/ui/button';
@@ -16,6 +17,7 @@ interface TaskDetailProps {
   busy: boolean;
   onClose: () => void;
   onEdit: () => void;
+  onStart: (task: TaskDto) => Promise<boolean>;
   onComplete: (task: TaskDto) => Promise<boolean>;
   onSetDependencies: (
     task: TaskDetailDto,
@@ -30,6 +32,7 @@ export function TaskDetail({
   busy,
   onClose,
   onEdit,
+  onStart,
   onComplete,
   onSetDependencies,
   onRemove,
@@ -109,15 +112,35 @@ export function TaskDetail({
       </div>
 
       {task.status !== 'completed' && task.status !== 'cancelled' && (
-        <Button
-          type="button"
-          size="sm"
-          disabled={busy || task.dependencyState === 'blocked' || task.status === 'blocked'}
-          onClick={() => void onComplete(task)}
-          className="min-h-11"
-        >
-          Concluir tarefa
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {task.status === 'todo' && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={busy || task.dependencyState === 'blocked'}
+              onClick={() => void onStart(task)}
+              className="min-h-11"
+            >
+              Iniciar tarefa
+            </Button>
+          )}
+          <Button
+            type="button"
+            size="sm"
+            disabled={busy || task.dependencyState === 'blocked' || task.status === 'blocked'}
+            onClick={() => void onComplete(task)}
+            className="min-h-11"
+          >
+            Concluir tarefa
+          </Button>
+          <Link
+            to={`/observacoes?taskId=${encodeURIComponent(task.id)}`}
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm text-foreground hover:border-primary/40 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            Registrar observação
+          </Link>
+        </div>
       )}
 
       <section aria-label="Dependências da tarefa">

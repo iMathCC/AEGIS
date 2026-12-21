@@ -70,7 +70,7 @@ function IndicatorCard({ indicator }: { indicator: PerformanceIndicatorDto }) {
           />
         </div>
       ) : (
-        <p role="status" className="mt-3 text-xs text-amber-300">
+        <p role="status" className="mt-3 text-xs text-warning">
           Série com menos de {MIN_CHART_POINTS} pontos observados: tendência não exibida.
         </p>
       )}

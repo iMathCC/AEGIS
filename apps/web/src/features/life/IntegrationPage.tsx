@@ -46,7 +46,7 @@ export function IntegrationPage() {
                     Fontes: {relation.sources.join(' + ')} · {relation.observationCount}{' '}
                     observação(ões)
                   </p>
-                  <p className="mt-2 text-xs text-amber-300">Limite: {relation.limitation}</p>
+                  <p className="mt-2 text-xs text-warning">Limite: {relation.limitation}</p>
                 </div>
               ))}
             </div>

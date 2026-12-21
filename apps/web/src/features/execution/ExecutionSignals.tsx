@@ -100,7 +100,7 @@ export function ExecutionSignals({ data, compact = false }: ExecutionSignalsProp
           )}
         </ul>
         {data.truncated && (
-          <p role="status" className="mt-2 text-xs font-medium text-amber-300">
+          <p role="status" className="mt-2 text-xs font-medium text-warning">
             Resultado parcial: o servidor atingiu o limite de leitura.
           </p>
         )}

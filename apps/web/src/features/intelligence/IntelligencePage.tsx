@@ -28,7 +28,7 @@ function AlertCard({ alert }: { alert: IntelligenceAlertDto }) {
             alert.severity === 'high'
               ? 'bg-destructive/15 text-destructive'
               : alert.severity === 'medium'
-                ? 'bg-amber-500/15 text-amber-300'
+                ? 'bg-warning/15 text-warning'
                 : 'bg-muted text-muted-foreground'
           }`}
         >

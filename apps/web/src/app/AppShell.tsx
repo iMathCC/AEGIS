@@ -232,7 +232,7 @@ export function AppShell({ user, children, onSignOut }: AppShellProps) {
           <button
             type="button"
             aria-label="Fechar navegação"
-            className="absolute inset-0 bg-black/70"
+            className="absolute inset-0 bg-overlay"
             onClick={closeMenuAndRestoreFocus}
           />
           <div

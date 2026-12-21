@@ -11,11 +11,13 @@ import type {
   TaskDto,
 } from '@personal-os/shared';
 import { isValidIanaTimezone } from '@personal-os/shared';
+import { useSearchParams } from 'react-router';
 import type { AccountSummary } from '@/features/auth/use-session';
 import { EmptyState, ErrorPanel, LoadingPanel } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { ApiError, goalsApi, observationsApi, projectsApi, studiesApi, tasksApi } from '@/lib/api';
 import { localDateIn } from '@/features/studies/time';
+import { OBSERVATION_KINDS as KINDS } from './kinds';
 
 type LoadState =
   | { status: 'loading' }
@@ -39,23 +41,6 @@ interface Option {
   id: string;
   label: string;
 }
-
-const KINDS: Array<{ value: PersonalObservationKind; label: string; help: string }> = [
-  { value: 'executed', label: 'Atividade executada', help: 'Algo que você fez de fato.' },
-  {
-    value: 'observed_result',
-    label: 'Resultado observado',
-    help: 'Resultado percebido, ainda não confirmado.',
-  },
-  {
-    value: 'confirmed_result',
-    label: 'Resultado confirmado',
-    help: 'Resultado verificado com evidência.',
-  },
-  { value: 'intention', label: 'Intenção', help: 'Intenção declarada; não é execução.' },
-  { value: 'planning', label: 'Planejamento', help: 'Plano; não é fato executado.' },
-  { value: 'inference', label: 'Inferência', help: 'Hipótese/derivação; exige confidence.' },
-];
 
 function newKey(): string {
   return crypto.randomUUID();
@@ -94,7 +79,14 @@ function asError(error: unknown, prefix: string): string {
   return `${prefix}. Tente novamente.`;
 }
 
+function taskIdFromUrl(value: string | null): string {
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
+  return value !== null && UUID.test(value) ? value : '';
+}
+
 export function ObservationsPage({ account }: { account: AccountSummary }) {
+  const [searchParams] = useSearchParams();
+  const linkedTaskId = taskIdFromUrl(searchParams.get('taskId'));
   const today = useMemo(
     () => localDateIn(account.user.timezone, new Date()),
     [account.user.timezone],
@@ -126,7 +118,7 @@ export function ObservationsPage({ account }: { account: AccountSummary }) {
   const [confidence, setConfidence] = useState('');
   const [relatedGoalId, setRelatedGoalId] = useState('');
   const [relatedProjectId, setRelatedProjectId] = useState('');
-  const [relatedTaskId, setRelatedTaskId] = useState('');
+  const [relatedTaskId, setRelatedTaskId] = useState(linkedTaskId);
   const [evidenceLabel, setEvidenceLabel] = useState('');
 
   const loadRefs = useCallback(async (signal: AbortSignal) => {
@@ -557,10 +549,10 @@ export function ObservationsPage({ account }: { account: AccountSummary }) {
           </div>
         </form>
         {mutation.status === 'error' && (
-          <p className="mt-3 text-sm text-red-600">{mutation.message}</p>
+          <p className="mt-3 text-sm text-destructive">{mutation.message}</p>
         )}
         {mutation.status === 'success' && (
-          <p className="mt-3 text-sm text-emerald-700">{mutation.message}</p>
+          <p className="mt-3 text-sm text-success">{mutation.message}</p>
         )}
       </section>
 
@@ -657,7 +649,7 @@ export function ObservationsPage({ account }: { account: AccountSummary }) {
           </div>
         )}
         {summary && summary.limitations.length > 0 && (
-          <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+          <div className="mt-3 rounded-xl border border-warning/40 bg-warning/10 p-3 text-xs text-warning">
             <strong>Limitações:</strong>
             <ul className="mt-1 list-disc pl-4">
               {summary.limitations.map((l) => (
@@ -667,7 +659,7 @@ export function ObservationsPage({ account }: { account: AccountSummary }) {
           </div>
         )}
         {state.status === 'ready' && state.summaryError && (
-          <p className="mt-3 text-xs text-amber-700">{state.summaryError}</p>
+          <p className="mt-3 text-xs text-warning">{state.summaryError}</p>
         )}
       </section>
 
