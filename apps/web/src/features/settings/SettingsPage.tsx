@@ -7,6 +7,7 @@ import type { AccountSummary } from '@/features/auth/use-session';
 import { useSessions } from '@/features/auth/use-sessions';
 import { formatClock } from '@/features/dashboard/format';
 import { Button } from '@/components/ui/button';
+import { ExportSection } from './ExportSection';
 import type { PasskeyDto, RecoveryStatusDto } from '@personal-os/shared';
 
 interface SettingsPageProps {
@@ -560,6 +561,8 @@ export function SettingsPage({ account, onSignOut, onAccountRefresh }: SettingsP
           </div>
         )}
       </section>
+
+      <ExportSection />
 
       <section className="rounded-xl border bg-card p-5 shadow-sm">
         <div className="flex items-center justify-between gap-3">
