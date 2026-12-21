@@ -14,6 +14,7 @@ import { requestLogging } from './middleware/observability';
 import { rateLimitForRequest } from './middleware/rate-limit';
 import { requestId } from './middleware/request-id';
 import { authRoutes } from './modules/auth/routes';
+import { exportRoutes } from './modules/export/routes';
 import { executionRoutes } from './modules/execution/routes';
 import { goalsRoutes } from './modules/goals/routes';
 import { healthRoutes } from './modules/health/routes';
@@ -71,6 +72,7 @@ export function createApp() {
   app.route('/api/v1/planning', planningRoutes);
   app.route('/api/v1/life', lifeRoutes);
   app.route('/api/v1/observations', observationsRoutes);
+  app.route('/api/v1/export', exportRoutes);
 
   app.notFound((c) => {
     return c.json(

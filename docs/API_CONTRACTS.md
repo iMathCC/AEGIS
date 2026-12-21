@@ -605,6 +605,17 @@ Nenhum `PATCH` altera dados de negócio; apenas o estado da recomendação.
 
 Export retorna `Content-Disposition` e checksum no header `X-Content-SHA256`.
 
+### 6.1 Exportação implementada (D2 F5)
+
+O `GET /export` em streaming acima **não foi implementado**: o Worker gratuito tem limite curto de CPU por requisição. A exportação paginada abaixo o substitui no uso pela UI; o arquivo é montado no navegador.
+
+| Método | Rota | Descrição |
+| --- | --- | --- |
+| GET | `/export/manifest` | `{ format: "personal-os-export", version: 1, tables: [{ name, count }] }` |
+| GET | `/export/tables/:name?after=<rowid>&limit=<1..1000>` | `{ table, rows, nextAfter }`; páginas por `rowid`, `nextAfter: null` ao fim |
+
+Exige sessão; limites de leitura autenticada. Apenas tabelas da lista fixa (`apps/api/src/modules/export/tables.ts`); demais respondem `404`. Excluídas: `passkeys`, sessões, códigos/tokens de recuperação, challenges, rate limits e tabelas de idempotência. Um teste falha se uma tabela nova do esquema não for classificada. A restauração completa continua sendo o `backup:d1`/`restore:d1`.
+
 ---
 
 ## 7. Cache e ETags

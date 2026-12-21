@@ -232,7 +232,8 @@ function isProtectedPath(path: string): boolean {
     path.startsWith('/intelligence') ||
     path.startsWith('/adaptation') ||
     path.startsWith('/planning') ||
-    path.startsWith('/life')
+    path.startsWith('/life') ||
+    path.startsWith('/export')
   );
 }
 
@@ -536,6 +537,28 @@ function observationsQuery(query: Record<string, string | number | undefined>): 
 }
 
 /** Observações pessoais: captura, histórico, correção e indicadores com evidência explícita. */
+export interface ExportManifest {
+  format: string;
+  version: number;
+  tables: Array<{ name: string; count: number }>;
+}
+
+export interface ExportPage {
+  table: string;
+  rows: Array<Record<string, unknown>>;
+  nextAfter: number | null;
+}
+
+/** Exportação pela interface: manifesto e páginas por tabela (somente leitura). */
+export const exportApi = {
+  manifest: (signal?: AbortSignal) => read<ExportManifest>('/export/manifest', signal),
+  page: (table: string, after: number, signal?: AbortSignal) =>
+    read<ExportPage>(
+      `/export/tables/${encodeURIComponent(table)}?after=${after}&limit=500`,
+      signal,
+    ),
+};
+
 export const observationsApi = {
   list: (query: ListPersonalObservationsQuery = {}, signal?: AbortSignal) => {
     const qs = observationsQuery(query as Record<string, string | number | undefined>);
