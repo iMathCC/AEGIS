@@ -14,8 +14,12 @@
 ## Testes (Node 24.24.0)
 format, lint, typecheck, build e `backup:drill` (48 tabelas, nenhuma sensível restaurada): OK. Suíte: **83 arquivos / 555 testes, 0 falhas** (domain 164, web 119, api 272). Novos: domínio (5), API do plano (5: candidatas, criar/replay/If-Match/auditoria, limites e validações, progresso com tarefa concluída, 401/query inválida), migração (3: restrições, upgrade 0014→0015, FK/cascade), web (5: rascunho e cartão).
 
+## E2E Playwright (`apps/web/e2e/weekly-plan.spec.ts`, Chromium, ambiente local isolado)
+2 testes aprovados: (1) planejar → persistir → executar → revisar: cartão sem plano e sem %, candidatas com motivo, limite de 5 (6ª desabilitada), remover/reordenar/intenção, conferência no D1 (ordem, instantâneo do título, versão 1, auditoria `create`), persistência após recarregar, cartão no Cockpit, conclusão de tarefa pela UI → 1 de 4 e 25% **sem alterar a versão do plano**, mesmo plano na revisão semanal (sem link de edição), reedição após concluir (versão 2, 3 itens), semana anterior somente leitura; (2) conflito de versão por edição concorrente → alerta e nada gravado.
+Suíte E2E completa (Chromium + Firefox): **24 aprovados, 0 falhas, 12 ignorados** (Firefox não tem autenticador virtual CDP; os 2 novos testes ficam ignorados lá, como os demais autenticados). Validação automatizada, **não** equivale a validação física.
+
 ## Não executado / limitações
-- **E2E Playwright e teste manual no navegador não executados**; a página de edição não tem teste de interação automatizado (só a lógica de rascunho e a renderização do cartão).
+- **Teste manual em dispositivo físico não executado.**
 - A revisão semanal **exibe** o plano ao lado dos fatos; não grava o plano dentro do snapshot da revisão salva (a comparação é derivada no momento da leitura).
 - Sem lembretes/notificações (custo zero e sem serviço externo).
 - Sem reaproveitar "plano da semana anterior" nem carregar pendências automaticamente.
