@@ -16,3 +16,4 @@ export * from './performance';
 export * from './planning-execution';
 export * from './adaptation';
 export * from './observations';
+export * from './weekly-plan';

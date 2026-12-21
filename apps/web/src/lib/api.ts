@@ -156,6 +156,8 @@ import {
   type StudiesSeriesData,
   type StudySessionDto,
   type UserDto,
+  type SaveWeeklyPlanRequest,
+  type WeeklyPlanDto,
   healthResponseSchema,
   type HealthResponse,
 } from '@personal-os/shared';
@@ -233,7 +235,8 @@ function isProtectedPath(path: string): boolean {
     path.startsWith('/adaptation') ||
     path.startsWith('/planning') ||
     path.startsWith('/life') ||
-    path.startsWith('/export')
+    path.startsWith('/export') ||
+    path.startsWith('/weekly-plan')
   );
 }
 
@@ -556,6 +559,25 @@ export const exportApi = {
     read<ExportPage>(
       `/export/tables/${encodeURIComponent(table)}?after=${after}&limit=500`,
       signal,
+    ),
+};
+
+/** Plano semanal: leitura da semana (default: corrente) e gravação com idempotência/versão. */
+export const weeklyPlanApi = {
+  get: (weekStart?: string, signal?: AbortSignal) =>
+    read<WeeklyPlanDto>(
+      `/weekly-plan${weekStart === undefined ? '' : `?weekStart=${encodeURIComponent(weekStart)}`}`,
+      signal,
+    ),
+  save: (input: SaveWeeklyPlanRequest, idempotencyKey: string, ifMatch?: number) =>
+    mutate<WeeklyPlanDto>(
+      '/weekly-plan',
+      input,
+      {
+        'Idempotency-Key': idempotencyKey,
+        ...(ifMatch === undefined ? {} : { 'If-Match': `"${ifMatch}"` }),
+      },
+      'PUT',
     ),
 };
 

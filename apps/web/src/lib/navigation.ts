@@ -11,6 +11,7 @@ export type NavigationKey =
   | 'observations'
   | 'strategy'
   | 'planning'
+  | 'weeklyPlan'
   | 'cycles'
   | 'capacity'
   | 'scenarios'
@@ -232,6 +233,14 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
         group: 'core',
         availability: 'available',
         description: 'Priorização explicável, trade-offs e integração com Inteligência.',
+      },
+      {
+        key: 'weeklyPlan',
+        label: 'Semana',
+        path: '/planejamento/semana',
+        group: 'core',
+        availability: 'available',
+        description: 'Escolha de 1 a 5 prioridades da semana e acompanhamento do progresso.',
       },
       {
         key: 'cycles',

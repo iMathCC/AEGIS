@@ -13,3 +13,4 @@ export * from './life';
 export * from './decision';
 export * from './adaptation';
 export * from './personal-observations';
+export * from './weekly-plans';
