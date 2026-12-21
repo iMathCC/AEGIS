@@ -1,0 +1,101 @@
+# Plano de migração e verificação de produção — pilha D1/D2 (2026-12-21)
+
+**Status: plano. Nada foi executado em produção.** Nenhum comando remoto de escrita, deploy, migration ou alteração de secrets foi feito. Cada porta (§7) exige autorização explícita do proprietário; a autorização de uma porta não vale para a seguinte.
+
+## 1. Estado conhecido x desconhecido
+| Item | Estado | Fonte |
+|---|---|---|
+| Worker publicado em `https://personal-os.imathscc.workers.dev` | **Responde** (`GET /api/v1/health` → 200, headers de segurança/HSTS presentes, 2026-12-21) | verificação pública somente leitura nesta sessão |
+| Versão do código implantado | **Desconhecida** (`APP_VERSION` é constante `0.1.0`). Último deploy documentado: Delivery 8, versão `62f512ad…`, e "D55" segundo o `CLAUDE.md` | `free-deployment.md`, `CLAUDE.md` |
+| Migrations aplicadas no D1 remoto | **Desconhecidas.** Documentado: `0000`–`0003` (Delivery 8). `origin/main` já contém `0004`–`0014` | `free-deployment.md`, `git ls-tree origin/main` |
+| Secrets (`SETUP_TOKEN`, `CSRF_SECRET`, `IP_HASH_SALT`) | Documentados como configurados; **não verificados** | `free-deployment.md` |
+| Conta e passkeys de produção | Existem (setup feito no deploy inicial); **não verificados**. São vinculadas ao `RP_ID` `personal-os.imathscc.workers.dev` | `free-deployment.md` |
+| Plano Cloudflare Free | Confirmado pelo proprietário (Delivery 8) | `free-deployment.md` |
+
+Regra: não declarar funcionalidade "em produção" sem prova (CLAUDE.md §8.4).
+
+## 2. Verificação das branches e dos PRs
+Estado verificado em 2026-12-21 (SHAs conferidos com `git ls-remote`; CI no GitHub Actions):
+
+| PR | Branch (base → head) | CI | Testes de código no CI |
+|---|---|---|---|
+| #8 | `main` ← `reconciliation/d1-phase-2a-foundation-auth` | ❌ | format, lint, typecheck, testes, build ✅; **só "Auditoria de dependências" ❌** |
+| #9–#13 | 2b1, 2b2, 2b3, 2b4, 2b5 (empilhados) | ❌ | idem |
+| #14, #15, #16 | D2 F1 cockpit, F2 E2E, F3 validação física | ❌ | idem |
+| #17 | F4 Google OIDC | ❌ | idem |
+| #18, #19 | F5 exportação, F6 plano semanal | ❌ | idem |
+| #20 | ambiente físico durável + resultados | ⏳/❌ | idem |
+| #7 | dependências (sobre F4) | ✅ | **todas as etapas, incluindo auditoria** |
+
+**Diagnóstico:** em todas as 15 execuções falhas, o **único** passo vermelho é `npm audit --audit-level=high` (último passo do `ci.yml`). Formatação, lint, typecheck, testes e build passam em Node 24 na própria nuvem. A causa são avisos de segurança publicados **depois** de 29/11 (último CI verde de `main`) contra `wrangler`, `miniflare`, `ws`, `@cloudflare/vitest-plugin` e `cross-spawn` (dependências de desenvolvimento; `npm audit --omit=dev` = 0). O PR #7 (wrangler 4.176.1, vitest-plugin 1.13.1, cross-spawn 7.1.2) passa a auditoria. `main` também falharia se o CI rodasse hoje.
+
+**Consequência:** a pilha não é mesclável com CI verde enquanto a correção de dependências não estiver na base. #7 está no topo da pilha (sobre a F4), então não resolve as camadas de baixo.
+
+### Opções para destravar (recomendação: A)
+- **A — correção na base (recomendada).** PR novo a partir de `origin/main` com apenas as três atualizações de dependência (regenerar o lockfile sobre `main`), mesclado primeiro. Depois, em cada branch da pilha, `git merge origin/main` (commit de merge, sem reescrever histórico publicado; conflito de lockfile resolvido regenerando com `npm install`). CI verde por PR.
+- **B — mesclar com CI vermelho** (override de administrador). Rápido, mas aceita falha de auditoria e esconde regressão futura. Não recomendado.
+- **C — rebase da pilha.** Reescreve branches publicadas; exige força no push. Não recomendado (CLAUDE.md §8.3).
+Depois de A, o #7 vira redundante (fechar ou reduzir). As 8 vulnerabilidades moderadas restantes (`drizzle-kit`, `vite-plugin-pwa` e transitivas, só build) não bloqueiam o CI (`--audit-level=high`).
+
+## 3. Ordem de mesclagem (após A)
+`main` ← deps (novo) → #8 → #9 → #10 → #11 → #12 → #13 → #14 → #15 → #16 → #18 → #19 → #20. **#17 (Google) e #7 ficam fora até a decisão do proprietário.** Mesclar #17 por último exige renumerar a migration `0015` de uma das duas fases (ver §4). Cada merge é decisão do proprietário.
+
+## 4. Migrations: análise de risco
+- `0000`–`0014` em `origin/main` são **idênticas byte a byte** às das branches (verificado por hash): a pilha não altera migrations já publicadas (imutabilidade respeitada). A pilha adiciona apenas **`0015_empty_mercury.sql`** (`weekly_plans`, `weekly_plan_items`, aditiva, 2 `CREATE TABLE`).
+- **Conflito de numeração:** F4 também cria `0015`. Quem for mesclado depois renumera (nada aplicado em produção) e ajusta `applyCurrentSchema` nos testes.
+- `0004`–`0013`: só `CREATE TABLE/INDEX` e 2 triggers (`0011`); sem `DROP`, `ALTER`, `UPDATE` ou `DELETE`. Risco baixo.
+- **`0014_black_thunderbolts.sql` é a de maior risco (toca dados existentes):** recria `auth_challenges` e **`audit_log`** (`INSERT … SELECT` → `DROP TABLE` → `RENAME`), recria os 3 triggers de append-only e faz `ALTER TABLE sessions ADD last_reauthenticated_at`. Riscos: (a) novas restrições `CHECK` (lista de `action`, JSON válido, `ip_hash` de 64 caracteres) podem rejeitar linhas antigas e abortar a migration; (b) entre o `DROP` e a recriação dos triggers o `audit_log` fica sem proteção, mas dentro de uma única migration; (c) `PRAGMA foreign_keys` dentro de migration no D1 precisa ser verificado no ensaio. O Wrangler aplica cada arquivo atomicamente, então falha deve reverter aquele arquivo (**a confirmar no ensaio**).
+- Efeito de `0014` nos dados existentes: `audit_log` preservado (cópia integral), sessões ativas preservadas (coluna nova nula), passkeys e recovery codes não são alteradas, mas sessões existentes não têm reautenticação recente (o usuário reautentica por passkey para operações sensíveis).
+- Ordem segura: **migrations antes do código novo.** As tabelas novas são aditivas; o Worker antigo continua funcionando entre as duas etapas (verificar no ensaio que o código D8/D55 antigo funciona contra o esquema final).
+
+## 5. Ensaio (sem autorização remota, executável já)
+1. Reproduzir o banco de produção conhecido: aplicar `0000`–`0003` num D1 local, popular com conta/passkeys/auditoria sintéticas (linhas representativas, incluindo ações de auditoria antigas).
+2. Aplicar `0004`–`0015` em sequência; conferir `PRAGMA quick_check`, contagens antes/depois, 13 triggers, FKs, `audit_log` idêntico.
+3. Variante adversa: inserir em `audit_log` linhas com valores que violariam as novas `CHECK` e confirmar que a migration **aborta por inteiro** sem alterar dados.
+4. Subir o Worker **antigo** e o **novo** contra o esquema final e rodar o fluxo de login/tarefa.
+Isso já tem base no `backup:drill` (migração em vazio + upgrade com dados) e nos testes de upgrade da `0014`; falta o ensaio a partir de `0003` com a série completa.
+
+## 6. Verificação somente leitura de produção (requer autorização G1)
+Executar com a configuração de produção (`apps/api/wrangler.production.toml`, gitignored) e **somente comandos de leitura**:
+1. `wrangler whoami` e `wrangler d1 list` (conta, banco `personal-os`).
+2. `wrangler d1 migrations list DB --remote` (quais migrations estão aplicadas).
+3. `wrangler d1 execute DB --remote --command "SELECT name FROM sqlite_master WHERE type IN ('table','trigger') ORDER BY 1"` e contagens de `users`, `passkeys`, `audit_log` (sem exibir conteúdo pessoal no relatório; apenas números).
+4. `wrangler deployments list` / `versions list` (versão do código em produção e data).
+5. `wrangler secret list` (apenas **nomes**; valores nunca).
+6. `wrangler d1 time-travel info DB` (janela de restauração do plano Free).
+7. Quotas no painel (requisições, leituras/escritas D1, CPU).
+Saída: relatório com números e nomes, sem dados pessoais, sem secrets.
+
+## 7. Portas de autorização (todas exigem "sim" explícito do proprietário)
+| Porta | Operação | Natureza |
+|---|---|---|
+| G0 | Mesclar PRs (um a um) e corrigir CI (opção A) | Git/GitHub |
+| G1 | Verificação somente leitura de produção (§6) | Leitura remota |
+| G2 | Backup lógico remoto (`backup:d1 --mode remote --allow-remote`) para disco local fora do Git | Leitura remota de dados privados |
+| G3 | Aplicar migrations remotas (`wrangler d1 migrations apply --remote`) | **Escrita em produção** |
+| G4 | Deploy do Worker (`deploy:prepare`/`deploy:check`/dry-run, depois publicação) | **Escrita em produção** |
+| G5 | Qualquer alteração de secrets, `RP_ID`, `ORIGIN`, DNS ou domínio (não previsto) | **Escrita em produção** |
+
+## 8. Sequência de execução (após G0)
+1. **Pré-condições:** CI verde na base; ensaio (§5) aprovado; relatório G1 sem divergências; `deploy:check` ok; `RP_ID`/`ORIGIN` de produção **inalterados**; backup G2 verificado (`manifest`/checksum) e restauração testada em banco local vazio; confirmar janela de Time Travel.
+2. **Congelar:** sem outras mudanças em produção durante a janela; horário de baixa atividade (sistema é de um único usuário).
+3. **G3:** aplicar migrations em ordem; conferir a lista aplicada, contagens iguais ou maiores que as do backup, `audit_log` íntegro, 13 triggers.
+4. **G4:** `deploy` do Worker com a versão alvo; registrar o ID da versão.
+5. **Smoke test somente leitura/baixo risco:** `GET /api/v1/health`, headers de segurança, `GET /` (SPA), rota autenticada sem sessão → 401.
+6. **Validação física em produção (pelo proprietário):** login com a **passkey existente** de produção (celular/computador), verificar que tarefas/estudos anteriores continuam, criar uma tarefa `[TESTE PROD]`, planejar a semana, exportar dados pela UI. Não criar nova conta.
+7. Registrar relatório `DELIVERY_*` com SHA, versão do Worker, migrations aplicadas e resultados.
+
+## 9. Rollback
+- **Código:** voltar para a versão anterior do Worker (`wrangler rollback`/versions) — escrita em produção, requer autorização.
+- **Dados:** migrations são forward-only. Se a `0014` falhar, o arquivo é revertido; se houver dano lógico após aplicar, restaurar via **Time Travel** (janela do plano Free, a confirmar em G1) ou **backup G2**. Restauração em produção é escrita irreversível: exige autorização e backup do estado atual antes.
+- **Não** recriar conta, **não** apagar passkeys, **não** alterar `RP_ID` para contornar falha.
+
+## 10. Custo e limites (R$ 0)
+Nenhuma etapa contrata serviço. Limites a observar no plano Free: D1 (leituras/escritas/dia, armazenamento), Workers (requisições/dia e CPU por requisição — a exportação foi desenhada em páginas por isso), observabilidade. Se algum limite for atingido: parar e informar, nunca migrar para plano pago.
+
+## 11. Riscos e itens abertos
+1. Estado real de produção desconhecido até G1; o plano pode mudar com o resultado.
+2. Risco da `0014` (§4) só é fechado pelo ensaio e por G1.
+3. Passkeys de produção e as de validação local são credenciais diferentes (hostnames distintos); a validação física local **não** valida o hostname de produção.
+4. Decisão do proprietário sobre F4/Google pendente; ela define a numeração final e o escopo do deploy.
+5. Limpeza futura (sem urgência, não executada): branches antigas (`delivery/d55-*`, `release/d35-d40-curated-*`, `fix/d55-5-*`, `preserve/*`, `baseline/*`) e 3 worktrees `/tmp/opencode/*` já inexistentes (`git worktree prune`). **Preservar até decisão explícita.**
