@@ -36,6 +36,7 @@ import {
 } from '@/features/planning';
 import { PlannedPage } from '@/features/planned/PlannedPage';
 import { ReviewPage } from '@/features/review/ReviewPage';
+import { WeeklyPlanPage } from '@/features/weekly-plan/WeeklyPlanPage';
 import { ProjectsPage } from '@/features/projects/ProjectsPage';
 import { StudiesPage } from '@/features/studies/StudiesPage';
 import { TasksPage } from '@/features/tasks/TasksPage';
@@ -103,6 +104,7 @@ export function AppRoutes({ account, onSignOut, onAccountRefresh }: AppRoutesPro
       <Route path="/revisao" element={<ReviewPage timezone={account.user.timezone} />} />
       <Route path="/estrategia" element={<StrategyPage />} />
       <Route path="/planejamento" element={<PlanningPage />} />
+      <Route path="/planejamento/semana" element={<WeeklyPlanPage />} />
       <Route path="/ciclos" element={<CyclesPage />} />
       <Route path="/capacidade" element={<CapacityPage />} />
       <Route path="/cenarios" element={<ScenariosPage />} />

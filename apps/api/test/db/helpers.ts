@@ -14,6 +14,7 @@ import idempotencyGuardMigration from '../../migrations/0011_idempotency_no_repl
 import adaptationMigration from '../../migrations/0012_chilly_praxagora.sql?raw';
 import observationsMigration from '../../migrations/0013_overrated_nebula.sql?raw';
 import d55AuthRecoveryMigration from '../../migrations/0014_black_thunderbolts.sql?raw';
+import weeklyPlansMigration from '../../migrations/0015_empty_mercury.sql?raw';
 
 export type Binding = string | number | null | Uint8Array | ArrayBuffer;
 
@@ -31,6 +32,8 @@ export function testDb(): D1Database {
 // Ordem inversa das dependências: filhos antes dos pais, para que o DROP não
 // viole FKs remanescentes. Inclui as tabelas da migração 0003.
 const DROP_ORDER = [
+  'weekly_plan_items',
+  'weekly_plans',
   'personal_observations',
   'adaptation_decisions',
   'intelligence_alert_states',
@@ -315,9 +318,20 @@ export async function applyD55AuthRecoverySchema(): Promise<void> {
   await applyD55AuthRecoveryMigration();
 }
 
-/** Schema completo até a entrega atual, incluindo recuperação resiliente de auth. */
-export async function applyCurrentSchema(): Promise<void> {
+/** Apenas a migração 0015, para testes de upgrade a partir da migração 0014. */
+export async function applyWeeklyPlansMigration(): Promise<void> {
+  await applyMigration(weeklyPlansMigration);
+}
+
+/** Schema completo incluindo planos semanais (D2 F5). */
+export async function applyWeeklyPlansSchema(): Promise<void> {
   await applyD55AuthRecoverySchema();
+  await applyWeeklyPlansMigration();
+}
+
+/** Schema completo até a entrega atual. */
+export async function applyCurrentSchema(): Promise<void> {
+  await applyWeeklyPlansSchema();
 }
 
 export async function all<T>(sql: string, ...values: Binding[]): Promise<T[]> {

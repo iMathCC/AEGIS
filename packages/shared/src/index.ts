@@ -15,3 +15,4 @@ export * from './decision';
 export * from './performance';
 export * from './adaptation';
 export * from './observations';
+export * from './weekly-plan';

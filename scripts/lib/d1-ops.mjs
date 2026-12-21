@@ -59,6 +59,8 @@ export const BACKUP_TABLES = Object.freeze([
   'intelligence_alert_states',
   'adaptation_decisions',
   'personal_observations',
+  'weekly_plans',
+  'weekly_plan_items',
 ]);
 
 export const EXCLUDED_TABLES = Object.freeze([

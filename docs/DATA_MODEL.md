@@ -923,6 +923,10 @@ Token temporário para registro de nova passkey durante recuperação.
 
 ---
 
+### 7.1 Planos semanais (migração 0015)
+
+`weekly_plans(id, week_start UNIQUE, week_end, timezone, intention ≤500, source_id, version, created/updated_operation_id, created_at, updated_at)` e `weekly_plan_items(plan_id → weekly_plans ON DELETE CASCADE, task_id → tasks ON DELETE RESTRICT, position 1..5, task_title, created_at)` com unicidade `(plan_id, task_id)` e `(plan_id, position)`. Progresso derivado do estado das tarefas; nada de progresso é persistido. Incluídas no backup lógico e na exportação pela UI. Ver ADR-0026.
+
 ## 8. Campos de check-in (proposta a validar)
 
 Conforme Q-05 da [PRODUCT_SPEC](PRODUCT_SPEC.md), o check-in diário terá:

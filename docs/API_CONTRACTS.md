@@ -605,6 +605,13 @@ Nenhum `PATCH` altera dados de negócio; apenas o estado da recomendação.
 
 Export retorna `Content-Disposition` e checksum no header `X-Content-SHA256`.
 
+### 6.0 Plano semanal (D2 F6)
+
+| Método | Rota | Descrição |
+| --- | --- | --- |
+| GET | `/weekly-plan?weekStart=YYYY-MM-DD` | Semana (default: corrente no fuso da conta; `weekStart` deve ser segunda-feira). Devolve `plan` (ou `null`), `items` com estado derivado, `progress`, `capacity`, até 30 `candidates` ordenadas com motivos e `limitations` |
+| PUT | `/weekly-plan` | `{ weekStart, taskIds[1..5], intention? }`. `Idempotency-Key` obrigatório. Cria (201, sem `If-Match`) ou substitui (200, exige `If-Match` com a versão atual). `409` em versão divergente; `400` para semana encerrada, fora de segunda-feira, 0 ou mais de 5 tarefas, repetidas ou tarefa não aberta; `404` para tarefa inexistente |
+
 ### 6.1 Exportação implementada (D2 F5)
 
 O `GET /export` em streaming acima **não foi implementado**: o Worker gratuito tem limite curto de CPU por requisição. A exportação paginada abaixo o substitui no uso pela UI; o arquivo é montado no navegador.

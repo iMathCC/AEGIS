@@ -136,6 +136,13 @@ const paths: Record<IconName, ReactNode> = {
       <path d="M8 3v4M16 3v4M4 10h16M8 14h8M8 17h5" />
     </>
   ),
+  weeklyPlan: (
+    <>
+      <path d="M4 5h16v15H4z" />
+      <path d="M8 3v4M16 3v4M4 10h16" />
+      <path d="m8 15 2.5 2.5L16 13" />
+    </>
+  ),
   cycles: (
     <>
       <path d="M20 12a8 8 0 1 1-2.3-5.6" />

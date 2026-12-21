@@ -24,6 +24,7 @@ import {
   greetingFor,
   safeInternalHref,
 } from './model';
+import { WeeklyPriorities } from '@/features/weekly-plan/WeeklyPriorities';
 import { QuickCapture } from './QuickCapture';
 import { OnboardingGuide } from './OnboardingGuide';
 import { currentCycleFrom, useQuickTaskActions, useToday } from './use-today';
@@ -463,6 +464,8 @@ export function TodayPage({ timezone }: TodayPageProps) {
           </div>
         )}
       </section>
+
+      <WeeklyPriorities />
 
       <section aria-labelledby="today-priorities-title">
         <div className="flex flex-wrap items-end justify-between gap-2">

@@ -1,0 +1,9 @@
+# ADR-0026 — Plano semanal de prioridades
+
+- **Status:** aceita (2026-12-21), implementada na branch `feat/d2-phase-6-weekly-plan`.
+- **Contexto:** a Entrega 2 exige planejar a semana e fechá-la com revisão. Já existem revisão semanal (`weekly_reviews`), capacidade e ciclos, mas não havia escolha explícita das prioridades da semana.
+- **Decisão:** o proprietário escolhe de **1 a 5 tarefas** por semana ISO (segunda a domingo, no fuso da conta). Duas tabelas aditivas (`0015_empty_mercury.sql`): `weekly_plans` (uma linha por `week_start`, `version`, intenção opcional ≤ 500) e `weekly_plan_items` (posição 1–5, instantâneo do título). O **progresso nunca é gravado**: é derivado do estado atual das tarefas (concluída, aberta, bloqueada, cancelada, removida).
+- **Regras:** semana encerrada não pode ser planejada nem editada (evita plano retroativo falso); só tarefas abertas entram, mas as já planejadas podem permanecer após concluídas; escrita idempotente (`Idempotency-Key`) com `If-Match` na versão; auditoria atômica. Taxa de conclusão exclui canceladas/removidas e é `null` sem base. Capacidade usa só estimativas informadas: `over` exige prova, caso contrário `unknown`. Candidatas: ranking determinístico `weekly-plan-v1` (prioridade, prazo, em andamento) com motivos; não é recomendação causal.
+- **Custo:** R$ 0 (D1/Workers gratuitos; 2 tabelas, consultas limitadas por semana; sem serviços externos).
+- **Alternativas descartadas:** plano em JSON dentro da revisão (mistura planejamento e retrospecto); campo "semana" em `tasks` (acopla e perde histórico); notificações/automação (fora do escopo e do custo zero).
+- **Consequências:** a migração é numerada `0015` como a da F4 (Google). **Quem for mesclado depois precisa renumerar a sua** (nenhuma foi aplicada em produção) e ajustar `applyCurrentSchema` em `apps/api/test/db/helpers.ts`.
