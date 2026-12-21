@@ -44,16 +44,27 @@ Depois de A, o #7 vira redundante (fechar ou reduzir). As 8 vulnerabilidades mod
 - `0000`–`0014` em `origin/main` são **idênticas byte a byte** às das branches (verificado por hash): a pilha não altera migrations já publicadas (imutabilidade respeitada). A pilha adiciona apenas **`0015_empty_mercury.sql`** (`weekly_plans`, `weekly_plan_items`, aditiva, 2 `CREATE TABLE`).
 - **Conflito de numeração:** F4 também cria `0015`. Quem for mesclado depois renumera (nada aplicado em produção) e ajusta `applyCurrentSchema` nos testes.
 - `0004`–`0013`: só `CREATE TABLE/INDEX` e 2 triggers (`0011`); sem `DROP`, `ALTER`, `UPDATE` ou `DELETE`. Risco baixo.
-- **`0014_black_thunderbolts.sql` é a de maior risco (toca dados existentes):** recria `auth_challenges` e **`audit_log`** (`INSERT … SELECT` → `DROP TABLE` → `RENAME`), recria os 3 triggers de append-only e faz `ALTER TABLE sessions ADD last_reauthenticated_at`. Riscos: (a) novas restrições `CHECK` (lista de `action`, JSON válido, `ip_hash` de 64 caracteres) podem rejeitar linhas antigas e abortar a migration; (b) entre o `DROP` e a recriação dos triggers o `audit_log` fica sem proteção, mas dentro de uma única migration; (c) `PRAGMA foreign_keys` dentro de migration no D1 precisa ser verificado no ensaio. O Wrangler aplica cada arquivo atomicamente, então falha deve reverter aquele arquivo (**a confirmar no ensaio**).
+- **`0014_black_thunderbolts.sql` é a de maior risco (toca dados existentes):** recria `auth_challenges` e **`audit_log`** (`INSERT … SELECT` → `DROP TABLE` → `RENAME`), recria os 3 triggers de append-only e faz `ALTER TABLE sessions ADD last_reauthenticated_at`. Riscos: (a) novas restrições `CHECK` (lista de `action`, JSON válido, `ip_hash` de 64 caracteres) podem rejeitar linhas antigas e abortar a migration; (b) entre o `DROP` e a recriação dos triggers o `audit_log` fica sem proteção, mas dentro de uma única migration; (c) `PRAGMA foreign_keys` dentro de migration no D1 remoto só se confirma em G3. O Wrangler aplica cada arquivo atomicamente: **confirmado localmente** (§5, cenário 2).
 - Efeito de `0014` nos dados existentes: `audit_log` preservado (cópia integral), sessões ativas preservadas (coluna nova nula), passkeys e recovery codes não são alteradas, mas sessões existentes não têm reautenticação recente (o usuário reautentica por passkey para operações sensíveis).
 - Ordem segura: **migrations antes do código novo.** As tabelas novas são aditivas; o Worker antigo continua funcionando entre as duas etapas (verificar no ensaio que o código D8/D55 antigo funciona contra o esquema final).
 
-## 5. Ensaio (sem autorização remota, executável já)
-1. Reproduzir o banco de produção conhecido: aplicar `0000`–`0003` num D1 local, popular com conta/passkeys/auditoria sintéticas (linhas representativas, incluindo ações de auditoria antigas).
-2. Aplicar `0004`–`0015` em sequência; conferir `PRAGMA quick_check`, contagens antes/depois, 13 triggers, FKs, `audit_log` idêntico.
-3. Variante adversa: inserir em `audit_log` linhas com valores que violariam as novas `CHECK` e confirmar que a migration **aborta por inteiro** sem alterar dados.
-4. Subir o Worker **antigo** e o **novo** contra o esquema final e rodar o fluxo de login/tarefa.
-Isso já tem base no `backup:drill` (migração em vazio + upgrade com dados) e nos testes de upgrade da `0014`; falta o ensaio a partir de `0003` com a série completa.
+## 5. Ensaio local de upgrade `0003 → 0015` — **executado em 2026-12-21: 35/35 verificações OK**
+Script reproduzível: `node scripts/rehearse-migration-upgrade.mjs [--out relatorio.json]` (Node 24, Miniflare em diretório temporário, **dados 100% sintéticos**; nenhum recurso remoto).
+
+**Cenário 1 — upgrade completo.** Parte do esquema documentado de produção (`0000`–`0003`), popula conta, passkey, 10 códigos de recuperação, token, 3 sessões, 2 challenges, 14 linhas de `audit_log` (as 13 ações antigas), curso e sessões de estudo, aplica `0004`–`0015` e verifica:
+- **Dados preservados** (hash do conteúdo antes × depois, 12 tabelas): idênticos, inclusive `audit_log` (14 → 14) e `sessions` nas colunas antigas.
+- `d1_migrations` 16/16; 13/13 triggers esperados; `quick_check` ok; `foreign_key_check` vazio; tabelas novas criadas.
+- `audit_log` segue **append-only** (UPDATE, DELETE e REPLACE bloqueados); ações novas aceitas (`passkey_rename`) e ação inválida rejeitada; propósito `reauth` aceito; coluna `last_reauthenticated_at` nula nas sessões antigas; reaplicar é idempotente.
+
+**Cenário 2 — falha no meio da `0014`.** Com uma colisão forçada (tabela `__new_audit_log` pré-existente), a `0014` falha e o **arquivo inteiro é revertido**: dados idênticos, `0014` não registrada, `recovery_code_rotations` (criada no início do arquivo) inexistente, `audit_log`/`auth_challenges` originais e triggers intactos.
+
+**Análise complementar:** as `CHECK` novas de `audit_log`/`auth_challenges` são **superconjuntos** das antigas (todas as ações e propósitos antigos continuam válidos; `actor_type`, JSON e `ip_hash` inalterados). Logo, nenhuma linha válida no esquema de produção pode ser rejeitada pela `0014` — o risco (a) da §4 é, por construção, baixo.
+
+**Limitações do ensaio (não provado):**
+- Miniflare local ≈ D1, mas **não é** o D1 remoto; comportamento de `PRAGMA foreign_keys` e de transações em migrations no D1 real só se confirma em G3 (com backup e Time Travel).
+- A falha foi **forçada por colisão de nome**, não por dado real inválido (que, pela análise acima, não deveria ocorrer).
+- Dados sintéticos; produção pode ter formas de dado que não previmos (volume, valores de `ip_hash`, JSON antigo). G1 deve conferir contagens e `SELECT` de verificação contra as `CHECK` novas antes de G3.
+- **Compatibilidade do Worker antigo (D8) com o esquema final não foi executada**; só analisada: colunas de `audit_log`/`auth_challenges` inalteradas, `sessions` ganha coluna anulável, tabelas novas são aditivas.
 
 ## 6. Verificação somente leitura de produção (requer autorização G1)
 Executar com a configuração de produção (`apps/api/wrangler.production.toml`, gitignored) e **somente comandos de leitura**:
@@ -77,7 +88,7 @@ Saída: relatório com números e nomes, sem dados pessoais, sem secrets.
 | G5 | Qualquer alteração de secrets, `RP_ID`, `ORIGIN`, DNS ou domínio (não previsto) | **Escrita em produção** |
 
 ## 8. Sequência de execução (após G0)
-1. **Pré-condições:** CI verde na base; ensaio (§5) aprovado; relatório G1 sem divergências; `deploy:check` ok; `RP_ID`/`ORIGIN` de produção **inalterados**; backup G2 verificado (`manifest`/checksum) e restauração testada em banco local vazio; confirmar janela de Time Travel.
+1. **Pré-condições:** CI verde na base; ensaio local (§5) aprovado — feito em 2026-12-21, repetir se as migrations mudarem; relatório G1 sem divergências; `deploy:check` ok; `RP_ID`/`ORIGIN` de produção **inalterados**; backup G2 verificado (`manifest`/checksum) e restauração testada em banco local vazio; confirmar janela de Time Travel.
 2. **Congelar:** sem outras mudanças em produção durante a janela; horário de baixa atividade (sistema é de um único usuário).
 3. **G3:** aplicar migrations em ordem; conferir a lista aplicada, contagens iguais ou maiores que as do backup, `audit_log` íntegro, 13 triggers.
 4. **G4:** `deploy` do Worker com a versão alvo; registrar o ID da versão.
