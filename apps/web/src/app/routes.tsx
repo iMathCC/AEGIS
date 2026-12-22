@@ -20,7 +20,7 @@ import {
   PerformanceReviewsPage,
 } from '@/features/performance';
 import { AdaptationPage } from '@/features/adaptation';
-import { FinancePage } from '@/features/life/FinancePage';
+import { FinancePage } from '@/features/finance/FinancePage';
 import { HealthPage } from '@/features/life/HealthPage';
 import { ImportsPage } from '@/features/life/ImportsPage';
 import { IntegrationPage } from '@/features/life/IntegrationPage';
