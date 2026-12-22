@@ -15,3 +15,4 @@ export * from './adaptation';
 export * from './personal-observations';
 export * from './weekly-plans';
 export * from './finance-budgets';
+export * from './personal-records';

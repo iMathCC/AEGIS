@@ -62,6 +62,7 @@ export const BACKUP_TABLES = Object.freeze([
   'weekly_plans',
   'weekly_plan_items',
   'finance_budgets',
+  'personal_records',
 ]);
 
 export const EXCLUDED_TABLES = Object.freeze([
@@ -81,7 +82,7 @@ export const MANAGED_TABLES = Object.freeze(['d1_migrations']);
  * Tabelas criadas pela migration ainda não aplicada em produção (0016). Um banco em 0015 não as tem; só com
  * --pre-migration o backup tolera a ausência delas (e de nenhuma outra).
  */
-export const PENDING_TABLES = Object.freeze(['finance_budgets']);
+export const PENDING_TABLES = Object.freeze(['personal_records']);
 
 export const EXPECTED_TRIGGERS = Object.freeze([
   'audit_log_no_update',

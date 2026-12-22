@@ -160,6 +160,8 @@ import {
   type WeeklyPlanDto,
   type FinanceBudgetsDto,
   type SaveFinanceBudgetRequest,
+  type PersonalRecordDto,
+  type PersonalRecordKind,
   healthResponseSchema,
   type HealthResponse,
 } from '@personal-os/shared';
@@ -603,6 +605,23 @@ export const financeBudgetsApi = {
       },
       'PUT',
     ),
+};
+
+/** Registros pessoais declarados (oportunidades, revisão de leitura, meta): gravação idempotente. */
+export const personalRecordsApi = {
+  list: (kind: PersonalRecordKind, signal?: AbortSignal) =>
+    read<PersonalRecordDto[]>(`/personal-records?kind=${kind}`, signal),
+  save: (kind: PersonalRecordKind, key: string, data: object, idempotencyKey: string) =>
+    mutate<{ kind: string; key: string; version: number }>(
+      `/personal-records/${kind}/${encodeURIComponent(key)}`,
+      { data },
+      { 'Idempotency-Key': idempotencyKey },
+      'PUT',
+    ),
+  archive: (kind: PersonalRecordKind, key: string, idempotencyKey: string) =>
+    remove<{ archived: boolean }>(`/personal-records/${kind}/${encodeURIComponent(key)}`, {
+      'Idempotency-Key': idempotencyKey,
+    }),
 };
 
 export const observationsApi = {

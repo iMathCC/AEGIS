@@ -242,6 +242,7 @@ try {
       'personal_observations',
       'recovery_code_rotations',
       'finance_budgets',
+      'personal_records',
     ].every((t) => tables(db).includes(t)),
   );
   check(
