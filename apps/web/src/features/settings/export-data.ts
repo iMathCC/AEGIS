@@ -15,7 +15,7 @@ export interface ExportProgress {
 }
 
 export interface ExportFile {
-  format: 'personal-os-export';
+  format: 'aegis-export';
   version: 1;
   exportedAt: string;
   tables: Record<string, Array<Record<string, unknown>>>;
@@ -71,7 +71,7 @@ export async function collectExport(
   }
 
   return {
-    format: 'personal-os-export',
+    format: 'aegis-export',
     version: 1,
     exportedAt: now().toISOString(),
     tables,
@@ -80,5 +80,5 @@ export async function collectExport(
 }
 
 export function exportFileName(exportedAt: string): string {
-  return `personal-os-export-${exportedAt.replace(/[:.]/g, '-')}.json`;
+  return `aegis-export-${exportedAt.replace(/[:.]/g, '-')}.json`;
 }

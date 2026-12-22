@@ -56,7 +56,7 @@ function NotFoundPage() {
     <EmptyState
       eyebrow="404"
       title="Página não encontrada"
-      description="O endereço acessado não corresponde a uma área do Personal OS. Volte para a visão geral ou use a navegação."
+      description="O endereço acessado não corresponde a uma área do AEGIS. Volte para a visão geral ou use a navegação."
       action={
         <Link
           to="/"

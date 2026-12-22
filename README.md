@@ -1,8 +1,10 @@
-# Personal OS
+# AEGIS
 
 Sistema pessoal de gestão e inteligência orientado por dados: objetivos, projetos, atividades, métricas, finanças, estudos, carreira, leituras, treino e bem-estar em um único lugar.
 
-> **Status: Fase 1 — Tarefa 1.2.** Entregas 1 a 6 e 12 a 18 revisadas localmente; a Entrega 19 preparou a publicação integrada com runbook, migrations auditadas e drill de backup/restore. Versão publicada em produção corresponde à Entrega 10 (sem os recursos abaixo), com estado remoto não verificado nesta entrega. Há autenticação por passkey, App Shell, persistência D1 e vertical slices de **Estudos**, **Objetivos**, **Projetos/Tarefas**, **Inteligência/Revisão semanal**, **Estratégia/Planejamento**, **Dados pessoais/Integração** e **Inteligência/Decisão**. As mudanças das Entregas 12 a 18 estão **locais, sem commit, push ou deploy**. Não use com dados reais sem autorização explícita.
+> Anteriormente chamado **Personal OS** (nome oficial atual: **AEGIS**, desde 2026-12-21). Documentos históricos (`docs/quality/DELIVERY_*`, ADRs antigos) mantêm o nome da época. Identificadores técnicos de produção (Worker `personal-os`, URL `personal-os.imathscc.workers.dev`, banco D1, cookies) **não mudam** porque a URL é o `RP_ID` das passkeys; ver `docs/product/AEGIS_RENAME_AND_REDESIGN_PLAN.md`.
+
+> **Status (2026-12-22):** fundação com passkeys, cockpit operacional, plano semanal, exportação, temas claro/escuro e navegação "Dia a dia" estão na `main` e em produção até a versão `f77d0af4` (migrations 0000–0015). Mudanças posteriores (temas, endurecimento de segurança, rename) dependem de deploy autorizado. Veja `docs/operations/PRODUCTION_RELEASE_PLAN_D2.md` para o estado de produção verificado.
 
 ## Requisitos
 

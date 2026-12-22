@@ -1,11 +1,11 @@
-# Segurança — Personal OS
+# Segurança — AEGIS
 
 - **Versão:** 1.0 (Fase 0)
 - **Data:** 2026-11-20
 - **Status:** Proposta para aprovação
 - **Escopo:** aplicação, API, dados, autenticação, backups, IA e cadeia de suprimentos
 
-O Personal OS armazena dados financeiros e de saúde de um único usuário e é exposto na internet. Segurança não é opcional. Este documento define requisitos mínimos; a implementação deve comprová-los com testes e checklist de PR.
+O AEGIS armazena dados financeiros e de saúde de um único usuário e é exposto na internet. Segurança não é opcional. Este documento define requisitos mínimos; a implementação deve comprová-los com testes e checklist de PR.
 
 ---
 

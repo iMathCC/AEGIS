@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Personal OS — sistema pessoal de gestão e inteligência orientado por dados",
+  "description": "AEGIS — sistema pessoal de gestão e inteligência orientado por dados",
   "engines": {
     "node": ">=24 <25",
     "npm": ">=11"

@@ -1,4 +1,4 @@
-# AGENTS.md — Regras permanentes do Personal OS
+# AGENTS.md — Regras permanentes do AEGIS
 
 Este arquivo vale para **agentes de IA e desenvolvedores humanos**. Leia antes de qualquer alteração.
 

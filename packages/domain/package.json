@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Regras puras de domínio e segurança do Personal OS",
+  "description": "Regras puras de domínio e segurança do AEGIS",
   "main": "src/index.ts",
   "types": "src/index.ts",
   "scripts": {

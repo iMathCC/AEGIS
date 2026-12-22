@@ -123,7 +123,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
             <Icon name="shield" size={22} />
           </div>
           <div>
-            <p className="text-sm font-semibold tracking-tight text-foreground">Personal OS</p>
+            <p className="text-sm font-semibold tracking-tight text-foreground">AEGIS</p>
             <p className="text-xs text-muted-foreground">Acesso por passkey</p>
           </div>
         </header>

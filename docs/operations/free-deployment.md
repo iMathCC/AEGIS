@@ -1,6 +1,6 @@
 # Publicação gratuita no `workers.dev` (R$ 0)
 
-Este runbook cobre a publicação do Personal OS **somente com recursos gratuitos da Cloudflare**, no endereço
+Este runbook cobre a publicação do AEGIS **somente com recursos gratuitos da Cloudflare**, no endereço
 `https://<worker-name>.<account-subdomain>.workers.dev`. A decisão de custo recorrente R$ 0 é permanente: se um
 recurso necessário deixar de caber no plano gratuito, **pare e peça autorização** — nunca faça fallback automático
 para um plano pago.
@@ -222,7 +222,7 @@ notas, valores financeiros ou dados de saúde.
 
 Classificação de todos os serviços e recursos auditados:
 
-| Recurso | Uso no Personal OS | Classe | Limite/condição que protege o R$ 0 |
+| Recurso | Uso no AEGIS | Classe | Limite/condição que protege o R$ 0 |
 | --- | --- | --- | --- |
 | Workers | 1 Worker, API + roteamento | Gratuito dentro das cotas | 100 k req/dia, 10 ms CPU; excesso = erro, nunca fatura |
 | Workers Static Assets | Frontend, PWA, `_headers` | Gratuito com limites | Requisições ilimitadas; 20 k arquivos/versão; 25 MiB/arquivo |

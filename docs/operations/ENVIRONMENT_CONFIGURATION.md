@@ -1,7 +1,7 @@
 # Configuração de Ambiente
 
 ## Escopo
-Documento operacional para configuração local, validação e preparação de produção do Personal OS (Cloudflare Workers + D1 + Assets estáticos). Não inclui segredos.
+Documento operacional para configuração local, validação e preparação de produção do AEGIS (Cloudflare Workers + D1 + Assets estáticos). Não inclui segredos.
 
 ## Ambientes
 

@@ -1,4 +1,4 @@
-# Arquitetura — Personal OS
+# Arquitetura — AEGIS
 
 - **Versão:** 1.0 (Fase 0)
 - **Data:** 2026-11-20
@@ -6,7 +6,7 @@
 
 ## 1. Resumo executivo
 
-O Personal OS será um **monólito modular** implantado como **um único Cloudflare Worker**, que serve a SPA React e a API Hono no mesmo domínio. A persistência é um banco **Cloudflare D1** (SQLite) acessado exclusivamente pela API via **Drizzle ORM**. Regras de negócio puras ficam em um pacote de domínio sem dependências de Cloudflare, o que preserva testabilidade e portabilidade.
+O AEGIS será um **monólito modular** implantado como **um único Cloudflare Worker**, que serve a SPA React e a API Hono no mesmo domínio. A persistência é um banco **Cloudflare D1** (SQLite) acessado exclusivamente pela API via **Drizzle ORM**. Regras de negócio puras ficam em um pacote de domínio sem dependências de Cloudflare, o que preserva testabilidade e portabilidade.
 
 ```text
 Navegador (React PWA)

@@ -28,7 +28,7 @@ const PORTAL_PORT = 8791;
 const WRANGLER = resolve(ROOT, 'node_modules/wrangler/bin/wrangler.js');
 const CONFIG_PATH = join(ENV_DIR, 'wrangler.physical.toml');
 const SETUP_TOKEN = 'physical-local-setup-token';
-const RP_NAME = 'Personal OS (validação física local)';
+const RP_NAME = 'AEGIS (validação física local)';
 
 function run(command, args, cwd) {
   const result = spawnSync(command, args, { cwd, encoding: 'utf8', stdio: 'inherit' });

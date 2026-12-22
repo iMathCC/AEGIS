@@ -27,7 +27,7 @@ exportRoutes.get('/manifest', async (c) => {
     name,
     count: Number((results[index]?.results?.[0] as { n?: number } | undefined)?.n ?? 0),
   }));
-  return jsonOk(c, { format: 'personal-os-export', version: 1, tables });
+  return jsonOk(c, { format: 'aegis-export', version: 1, tables });
 });
 
 /**

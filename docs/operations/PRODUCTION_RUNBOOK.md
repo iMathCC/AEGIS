@@ -1,7 +1,7 @@
 # Production Runbook
 
 ## 1. Propósito
-Runbook operacional para preparar, validar, publicar (somente com autorização) e operar o Personal OS em Cloudflare Free com custo recorrente R$ 0.
+Runbook operacional para preparar, validar, publicar (somente com autorização) e operar o AEGIS em Cloudflare Free com custo recorrente R$ 0.
 
 ## 2. Estado de prontidão
 - **Preparado localmente**: build/testes/docs/config de modelo ok.

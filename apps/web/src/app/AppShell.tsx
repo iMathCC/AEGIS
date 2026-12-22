@@ -188,7 +188,7 @@ export function AppShell({ user, children, onSignOut }: AppShellProps) {
             <Icon name="shield" size={20} />
           </div>
           <div>
-            <p className="text-sm font-semibold tracking-tight">Personal OS</p>
+            <p className="text-sm font-semibold tracking-tight">AEGIS</p>
             <p className="text-[11px] text-muted-foreground">Sistema pessoal</p>
           </div>
         </div>
@@ -234,7 +234,7 @@ export function AppShell({ user, children, onSignOut }: AppShellProps) {
           </Button>
           <div className="min-w-0">
             <p className="text-[10px] font-semibold tracking-[0.16em] text-primary uppercase">
-              {current ? 'Personal OS' : 'Navegação'}
+              {current ? 'AEGIS' : 'Navegação'}
             </p>
             <h1 className="truncate text-sm font-semibold sm:text-base">
               {current?.label ?? 'Página não encontrada'}
@@ -273,7 +273,7 @@ export function AppShell({ user, children, onSignOut }: AppShellProps) {
                   <Icon name="shield" size={20} />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold">Personal OS</p>
+                  <p className="text-sm font-semibold">AEGIS</p>
                   <p className="text-[11px] text-muted-foreground">{firstName}</p>
                 </div>
               </div>
