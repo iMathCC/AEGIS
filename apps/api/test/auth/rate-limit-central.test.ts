@@ -24,6 +24,38 @@ describe('rate limit central', () => {
     expect(after).toEqual(before);
   });
 
+  it('requisição anônima a rota protegida responde 401 sem gravar no D1', async () => {
+    const client = await newClient();
+    const before = await all<{ key: string }>('SELECT key FROM rate_limits');
+
+    for (let index = 0; index < 5; index += 1) {
+      expect((await client.request('/tasks')).status).toBe(401);
+      expect((await client.request('/weekly-plan')).status).toBe(401);
+      expect((await client.request('/export/manifest')).status).toBe(401);
+    }
+
+    expect(await all<{ key: string }>('SELECT key FROM rate_limits')).toEqual(before);
+  });
+
+  it('chave já negada na janela não volta a gravar no D1', async () => {
+    const client = await newClient();
+    const limit = RATE_LIMIT_RULES.loginOptions.limit;
+    const statuses: number[] = [];
+    for (let index = 0; index < limit + 8; index += 1) {
+      statuses.push(
+        (await client.request('/auth/login/options', { method: 'POST', json: {} })).status,
+      );
+    }
+    expect(statuses.slice(limit).every((status) => status === 429)).toBe(true);
+
+    const rows = await all<{ count: number }>(
+      "SELECT count FROM rate_limits WHERE key LIKE 'login:options:%'",
+    );
+    expect(rows).toHaveLength(1);
+    // Contador para na primeira negação; as demais foram recusadas sem escrita.
+    expect(rows[0]?.count).toBeLessThanOrEqual(limit + 1);
+  });
+
   it('usa o usuário autenticado sem gravar contador de falhas', async () => {
     const setup = await performSetup();
     expect((await setup.client.request('/auth/me')).status).toBe(200);
