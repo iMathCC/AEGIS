@@ -1,3 +1,4 @@
+import { escapeLike } from '../../lib/like';
 import { and, inArray, sql, type SQL } from 'drizzle-orm';
 import {
   auditStatement,
@@ -354,7 +355,7 @@ async function listProjectRows(
   }
   if (query.search !== undefined) {
     conditions.push(
-      sql`lower(${projects.title}) LIKE ${`%${query.search.toLocaleLowerCase('pt-BR')}%`}`,
+      sql`lower(${projects.title}) LIKE ${`%${escapeLike(query.search.toLocaleLowerCase('pt-BR'))}%`} ESCAPE ${'\\'}`,
     );
   }
   if (query.cursor !== undefined) {

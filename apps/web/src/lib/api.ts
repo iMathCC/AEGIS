@@ -1255,9 +1255,21 @@ async function refreshCsrfAfterAuth(): Promise<void> {
   await ensureCsrf();
 }
 
+/** Reflexões do dia ficam só no navegador; saem junto com a sessão (logout ou 401). */
+export function clearLocalPrivateData(): void {
+  try {
+    for (const key of Object.keys(localStorage)) {
+      if (key.startsWith('personal-os:daily-reflection:')) localStorage.removeItem(key);
+    }
+  } catch {
+    // armazenamento indisponível: nada a limpar
+  }
+}
+
 /** Remove caches privados ao encerrar a sessão. */
 export async function clearPrivateCaches(): Promise<void> {
   setCsrfToken(null);
+  clearLocalPrivateData();
   if (typeof caches === 'undefined') {
     return;
   }

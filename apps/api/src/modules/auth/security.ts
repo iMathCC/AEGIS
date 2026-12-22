@@ -105,6 +105,13 @@ export function requestOrigin(headers: Headers): string | null {
   }
 }
 
+const MIN_SETUP_TOKEN_LENGTH = 16;
+
+/** Fail closed: sem segredo configurado (ou curto demais) o bootstrap fica indisponível. */
+export function isSetupTokenUsable(configured: string | undefined): configured is string {
+  return typeof configured === 'string' && configured.length >= MIN_SETUP_TOKEN_LENGTH;
+}
+
 export function constantTimeEqual(left: string, right: string): boolean {
   const leftBytes = new TextEncoder().encode(left);
   const rightBytes = new TextEncoder().encode(right);
@@ -169,7 +176,11 @@ export function parseCookies(header: string | null): Record<string, string> {
     }
     const name = part.slice(0, separator).trim();
     const value = part.slice(separator + 1).trim();
-    cookies[name] = decodeURIComponent(value);
+    try {
+      cookies[name] = decodeURIComponent(value);
+    } catch {
+      // Cookie malformado (ex.: "%zz"): ignora só ele, em vez de falhar toda a requisição.
+    }
   }
   return cookies;
 }

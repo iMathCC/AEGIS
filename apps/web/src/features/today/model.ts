@@ -159,10 +159,20 @@ export interface PriorityItem {
   readonly rank: number;
 }
 
+function hasControlCharacter(value: string): boolean {
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    if (code <= 0x1f || code === 0x7f) return true;
+  }
+  return false;
+}
+
 /** Só aceita destinos internos: a UI nunca segue um href arbitrário vindo da API. */
 export function safeInternalHref(href: string | null | undefined, fallback: string): string {
   if (href === null || href === undefined) return fallback;
   if (!href.startsWith('/') || href.startsWith('//') || href.includes('\\')) return fallback;
+  // Caracteres de controle/espaços no início do caminho podem virar "//" no navegador.
+  if (hasControlCharacter(href) || /^\/\s/.test(href)) return fallback;
   return href;
 }
 

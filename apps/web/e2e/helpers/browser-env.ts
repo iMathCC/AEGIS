@@ -11,6 +11,7 @@ import { expect, type BrowserContext, type Page } from '@playwright/test';
  * outro checkout. Nenhum recurso de produção é tocado.
  */
 export const BROWSER_ENV_DIR = '/tmp/opencode/browser-env';
+const LOCAL_CERT = join(BROWSER_ENV_DIR, 'localhost.crt');
 export const BROWSER_CONFIG = join(BROWSER_ENV_DIR, 'wrangler.browser.toml');
 export const BROWSER_PORT = 8788;
 export const BROWSER_BASE_URL = `https://localhost:${BROWSER_PORT}`;
@@ -83,7 +84,11 @@ export function isLocalServerHealthy(): Promise<boolean> {
   return new Promise((resolveHealth) => {
     const request = httpsGet(
       `${BROWSER_BASE_URL}/api/v1/health`,
-      { rejectUnauthorized: false, timeout: 1500 },
+      {
+        // Valida o certificado autoassinado local contra ele mesmo (sem desligar a verificação).
+        ca: existsSync(LOCAL_CERT) ? readFileSync(LOCAL_CERT) : undefined,
+        timeout: 1500,
+      },
       (response) => {
         response.resume();
         resolveHealth(response.statusCode === 200);

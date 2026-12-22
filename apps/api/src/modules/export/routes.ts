@@ -17,12 +17,21 @@ const pageQuerySchema = z.object({
 export const exportRoutes = new Hono<AppEnv>();
 exportRoutes.use('*', authRequired);
 
+const MANIFEST_BATCH_SIZE = 25;
+
 /** Contagens por tabela; um único `batch` mantém o custo em uma ida ao D1. */
 exportRoutes.get('/manifest', async (c) => {
   const client = c.get('db').$client;
-  const results = await client.batch(
-    EXPORT_TABLES.map((table) => client.prepare(`SELECT count(*) AS n FROM "${table}"`)),
-  );
+  // Lotes de no máximo 25 consultas: o plano gratuito do D1 limita as consultas por invocação.
+  const results: Awaited<ReturnType<typeof client.batch>> = [];
+  for (let start = 0; start < EXPORT_TABLES.length; start += MANIFEST_BATCH_SIZE) {
+    const slice = EXPORT_TABLES.slice(start, start + MANIFEST_BATCH_SIZE);
+    results.push(
+      ...(await client.batch(
+        slice.map((table) => client.prepare(`SELECT count(*) AS n FROM "${table}"`)),
+      )),
+    );
+  }
   const tables = EXPORT_TABLES.map((name, index) => ({
     name,
     count: Number((results[index]?.results?.[0] as { n?: number } | undefined)?.n ?? 0),
