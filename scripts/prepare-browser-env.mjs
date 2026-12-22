@@ -1,6 +1,15 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  readlinkSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const ROOT = resolve(import.meta.dirname, '..');
@@ -41,7 +50,13 @@ for (const [target, link] of [
   [resolve(ROOT, 'apps/api/migrations'), join(envDir, 'migrations')],
   [resolve(ROOT, 'apps/web'), '/tmp/opencode/web'],
 ]) {
-  if (!existsSync(link)) symlinkSync(target, link);
+  // Refaz o link se apontar para outro checkout: do contrário os testes rodariam
+  // contra código de outra worktree sem aviso.
+  if (existsSync(link) || lstatSync(link, { throwIfNoEntry: false }) !== undefined) {
+    if (readlinkSync(link) === target) continue;
+    rmSync(link);
+  }
+  symlinkSync(target, link);
 }
 
 if (!existsSync(join(envDir, 'localhost.key')) || !existsSync(join(envDir, 'localhost.crt'))) {
