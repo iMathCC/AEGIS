@@ -4,7 +4,7 @@ Documento vivo: é a fonte de verdade do "onde estamos". Os documentos de entreg
 
 ## Produção (verificado por smoke test; sem escrita de dados)
 - URL: `https://personal-os.imathscc.workers.dev` (Worker `personal-os`; a URL é o `RP_ID` das passkeys e não muda).
-- Versão: `a26e4776-51a3-4294-be0d-c06518c87ea0` (commit `dee6c5e`). Histórico e rollback de cada versão: `docs/operations/PRODUCTION_RELEASE_PLAN_D2.md` §6.
+- Versão: `0aac55bf-6bf1-44a8-84d4-1072a38d0fad` (commit `0dc3fa4`). Histórico e rollback de cada versão: `docs/operations/PRODUCTION_RELEASE_PLAN_D2.md` §6.
 - Banco: migrations 0000–0015. Nenhuma migration pendente.
 - Custo recorrente: **R$ 0** (somente plano gratuito da Cloudflare; GitHub gratuito, repositório público).
 
@@ -18,7 +18,7 @@ Documento vivo: é a fonte de verdade do "onde estamos". Os documentos de entreg
 
 ## Qualidade e segurança (CI obrigatório na `main`)
 - CI: format, lint, typecheck, testes (unitários + API), build, **precache da PWA (`verify:pwa`)** e `npm audit --audit-level=high`. CodeQL (security-extended) e Dependabot semanal ativos e gratuitos.
-- E2E Chromium (passkey virtual): 20/20 (não roda no CI; roda localmente antes de deploy).
+- E2E Chromium (passkey virtual): 20/20, também no GitHub Actions (workflow `E2E`, gratuito; não obrigatório para merge) e localmente antes de deploy.
 - Auditorias: `docs/quality/SECURITY_AUDIT_20261222.md` e `..._CYCLE2.md`. `npm audit`: 4 moderadas, apenas no build da PWA (`glob`/`minimatch` em `workbox-build`). CodeQL: 0 alertas abertos (5 descartados, scripts de desenvolvimento).
 
 ## Pendências conhecidas
