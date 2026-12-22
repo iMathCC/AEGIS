@@ -14,5 +14,7 @@ export default defineConfig({
   ],
   test: {
     include: ['test/**/*.test.ts'],
+    // Runners lentos do CI estouraram o limite padrão de 10 s no setup de passkey (flaky).
+    hookTimeout: 30_000,
   },
 });
