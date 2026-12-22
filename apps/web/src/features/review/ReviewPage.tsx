@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import type { ReviewSectionItem, WeeklyReflections, WeeklyReviewDto } from '@personal-os/shared';
 import { formatMetricValue, formatTrend, metricLabel } from '@/features/intelligence/format';
 import { WeeklyPriorities } from '@/features/weekly-plan/WeeklyPriorities';
+import { LifeWeek } from './LifeWeek';
 import { useReview } from './use-review';
 
 interface ReviewPageProps {
@@ -162,6 +163,7 @@ export function ReviewPage({ timezone }: ReviewPageProps) {
       {snapshot !== null && (
         <>
           <WeeklyPriorities weekStart={snapshot.weekStart} showLink={false} />
+          <LifeWeek weekStart={snapshot.weekStart} />
 
           <section aria-labelledby="review-facts-title">
             <h3 id="review-facts-title" className="text-base font-semibold">
