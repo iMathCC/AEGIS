@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { lifeApi } from '@/lib/api';
+import { NotebookImport } from '@/features/notebook/NotebookImport';
+import { formatHealthValue, healthLabel } from '@/features/notebook/health-metrics';
 import {
   LifeRecordPanel,
   Limitations,
@@ -61,6 +63,7 @@ export function HealthPage() {
         title="Saúde observada"
         description="Registros informados por você, sem diagnóstico, interpretação clínica ou recomendação automática. Sensibilidade reforçada e ausência de valor permanece desconhecida."
       />
+      <NotebookImport scope="health" onSaved={summary.reload} />
       <PeriodControls period={period} onChange={setPeriod} />
       <div className="flex flex-wrap gap-2">
         {(
@@ -113,10 +116,12 @@ export function HealthPage() {
                     <tbody>
                       {data.metrics.map((metric) => (
                         <tr key={metric.metricKey} className="border-b border-border/60 text-xs">
-                          <td className="py-2">{metric.metricKey}</td>
+                          <td className="py-2">{healthLabel(metric.metricKey)}</td>
                           <td className="py-2 tabular-nums">{metric.observationCount}</td>
                           <td className="py-2 tabular-nums">
-                            {metric.latestValue ?? 'desconhecido'}
+                            {metric.latestValue === null
+                              ? 'desconhecido'
+                              : formatHealthValue(metric.metricKey, metric.latestValue)}
                           </td>
                           <td className="py-2">{metric.latestDate ?? '—'}</td>
                         </tr>

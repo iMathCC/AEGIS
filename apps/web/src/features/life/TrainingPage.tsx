@@ -1,4 +1,5 @@
 import { lifeApi } from '@/lib/api';
+import { NotebookImport } from '@/features/notebook/NotebookImport';
 import {
   LifeRecordPanel,
   Limitations,
@@ -44,6 +45,7 @@ export function TrainingPage() {
         title="Treinamento registrado"
         description="Sessões observadas, sem prescrição de treino nem recomendação médica. Volume e distância ausentes ficam fora da soma."
       />
+      <NotebookImport scope="training" onSaved={summary.reload} />
       <PeriodControls period={period} onChange={setPeriod} />
       <SummaryView state={summary}>
         {(data) => (
