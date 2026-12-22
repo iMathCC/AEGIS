@@ -24,7 +24,11 @@ import {
   greetingFor,
   safeInternalHref,
 } from './model';
-import { WeeklyPriorities } from '@/features/weekly-plan/WeeklyPriorities';
+import { WeekGlance } from '@/features/weekly-plan/WeekGlance';
+import { WeeklyPrioritiesView } from '@/features/weekly-plan/WeeklyPriorities';
+import { useWeeklyPlan } from '@/features/weekly-plan/use-weekly-plan';
+import { AttentionCard } from './AttentionCard';
+import { deriveAttention, isoWeekdayOf } from './attention';
 import { QuickCapture } from './QuickCapture';
 import { OnboardingGuide } from './OnboardingGuide';
 import { currentCycleFrom, useQuickTaskActions, useToday } from './use-today';
@@ -160,6 +164,20 @@ export function TodayPage({ timezone }: TodayPageProps) {
   const taskActions = useQuickTaskActions(today.reload);
   const now = useMemo(() => new Date(), []);
   const cycle = currentCycleFrom(today.strategy.data);
+  const weekly = useWeeklyPlan();
+  const attention = useMemo(
+    () =>
+      deriveAttention({
+        signals: today.execution.data?.signals ?? null,
+        weeklyPlan: weekly.data,
+        stalledProjects: (today.execution.data?.projects ?? []).filter(
+          (project) => project.activityState === 'stalled',
+        ).length,
+        isoWeekday: isoWeekdayOf(today.today),
+      }),
+    [today.execution.data, weekly.data, today.today],
+  );
+  const attentionReady = today.execution.data !== null && weekly.status !== 'loading';
 
   const indicators = useMemo(
     () =>
@@ -353,7 +371,7 @@ export function TodayPage({ timezone }: TodayPageProps) {
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
             <h3 id="today-next-action-title" className="text-base font-semibold">
-              Próxima ação recomendada
+              Agora: próxima ação recomendada
             </h3>
             <p className="mt-1 text-xs text-muted-foreground">
               Sugestão explicável baseada em dados disponíveis. Você decide o que fazer; nada é
@@ -465,7 +483,25 @@ export function TodayPage({ timezone }: TodayPageProps) {
         )}
       </section>
 
-      <WeeklyPriorities />
+      <AttentionCard items={attention} ready={attentionReady} />
+
+      {weekly.data !== null ? (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <WeeklyPrioritiesView data={weekly.data} />
+          <WeekGlance data={weekly.data} />
+        </div>
+      ) : weekly.status === 'error' ? (
+        <p role="alert" className="text-sm text-destructive">
+          Semana indisponível. {weekly.error}{' '}
+          <button type="button" className="underline" onClick={weekly.reload}>
+            Tentar novamente
+          </button>
+        </p>
+      ) : (
+        <p role="status" className="text-sm text-muted-foreground">
+          Carregando a semana…
+        </p>
+      )}
 
       <section aria-labelledby="today-priorities-title">
         <div className="flex flex-wrap items-end justify-between gap-2">
