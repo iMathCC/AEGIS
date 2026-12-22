@@ -1,4 +1,4 @@
-# Roadmap — Personal OS
+# Roadmap — AEGIS
 
 - **Versão:** 1.0 (Fase 0)
 - **Data:** 2026-11-20

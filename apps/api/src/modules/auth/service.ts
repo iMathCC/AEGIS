@@ -255,7 +255,7 @@ export class AuthService {
       rpName: this.ctx.env.RP_NAME,
       rpID: this.ctx.env.RP_ID,
       userName: userId,
-      userDisplayName: 'Personal OS',
+      userDisplayName: 'AEGIS',
       userID: fixedBytes(new TextEncoder().encode(userId)),
       attestationType: 'none',
       supportedAlgorithmIDs: SUPPORTED_ALGORITHMS,

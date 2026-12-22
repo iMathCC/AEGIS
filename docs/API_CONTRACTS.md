@@ -1,4 +1,4 @@
-# Contratos da API — Personal OS
+# Contratos da API — AEGIS
 
 - **Versão:** v1 (Fase 0)
 - **Base:** `/api/v1`
@@ -618,7 +618,7 @@ O `GET /export` em streaming acima **não foi implementado**: o Worker gratuito 
 
 | Método | Rota | Descrição |
 | --- | --- | --- |
-| GET | `/export/manifest` | `{ format: "personal-os-export", version: 1, tables: [{ name, count }] }` |
+| GET | `/export/manifest` | `{ format: "aegis-export", version: 1, tables: [{ name, count }] }` |
 | GET | `/export/tables/:name?after=<rowid>&limit=<1..1000>` | `{ table, rows, nextAfter }`; páginas por `rowid`, `nextAfter: null` ao fim |
 
 Exige sessão; limites de leitura autenticada. Apenas tabelas da lista fixa (`apps/api/src/modules/export/tables.ts`); demais respondem `404`. Excluídas: `passkeys`, sessões, códigos/tokens de recuperação, challenges, rate limits e tabelas de idempotência. Um teste falha se uma tabela nova do esquema não for classificada. A restauração completa continua sendo o `backup:d1`/`restore:d1`.

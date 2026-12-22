@@ -87,10 +87,10 @@ function runPortal(env) {
   const html = `<!doctype html>
 <html lang="pt-BR">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Personal OS — certificado local</title></head>
+<title>AEGIS — certificado local</title></head>
 <body style="font-family:system-ui;padding:24px;line-height:1.5">
 <h1>Certificado local de teste</h1>
-<p>Este portal entrega apenas o certificado CA local usado na validação física do Personal OS.
+<p>Este portal entrega apenas o certificado CA local usado na validação física do AEGIS.
 Ele não contém dados da aplicação.</p>
 <p>Hostname de teste: <strong>${env.hostname}</strong></p>
 <ul>

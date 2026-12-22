@@ -1,4 +1,4 @@
--- Seeds mínimos e idempotentes para o Personal OS.
+-- Seeds mínimos e idempotentes para o AEGIS.
 -- Fontes de sistema usam IDs fixos previstos em docs/DATA_MODEL.md (exceção
 -- documentada à regra de UUIDv7 para entidades de domínio). Áreas usam UUIDv7.
 -- A métrica canônica `study_minutes` é semeada de forma idempotente na Entrega 5.

@@ -10,7 +10,7 @@ APP_VERSION = "0.1.0"
 # Valores exclusivamente locais/de teste. Nunca usar em produção.
 SETUP_TOKEN = "local-setup-token"
 RP_ID = "personal-os.test"
-RP_NAME = "Personal OS (local)"
+RP_NAME = "AEGIS (local)"
 ORIGIN = "https://personal-os.test"
 CSRF_SECRET = "local-csrf-secret-not-for-production"
 IP_HASH_SALT = "local-ip-salt-not-for-production"

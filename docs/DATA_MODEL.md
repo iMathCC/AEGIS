@@ -1,4 +1,4 @@
-# Modelo de Dados — Personal OS
+# Modelo de Dados — AEGIS
 
 - **Versão:** 1.0 (Fase 0)
 - **Data:** 2026-11-20

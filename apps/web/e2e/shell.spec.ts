@@ -65,7 +65,7 @@ test('manifest e ícones da PWA', async ({ page }) => {
     display: string;
     icons: Array<{ src: string; sizes: string }>;
   };
-  expect(manifest.name).toBe('Personal OS');
+  expect(manifest.name).toBe('AEGIS');
   expect(manifest.display).toBe('standalone');
   expect(manifest.icons.map((icon) => icon.sizes)).toEqual(['192x192', '512x512', '512x512']);
 

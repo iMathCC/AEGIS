@@ -48,7 +48,7 @@ describe('Exportação pela interface', () => {
     const res = await client.request('/export/manifest');
     expect(res.status).toBe(200);
     const { data } = await bodyOf<Envelope<Manifest>>(res);
-    expect(data.format).toBe('personal-os-export');
+    expect(data.format).toBe('aegis-export');
     const names = data.tables.map((t) => t.name);
     for (const secret of ['sessions', 'passkeys', 'recovery_codes', 'recovery_tokens']) {
       expect(names).not.toContain(secret);

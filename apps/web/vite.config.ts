@@ -14,8 +14,8 @@ export default defineConfig({
       injectRegister: null,
       includeAssets: ['favicon.svg', 'icon-192.png', 'icon-512.png', 'maskable-512.png'],
       manifest: {
-        name: 'Personal OS',
-        short_name: 'Personal OS',
+        name: 'AEGIS',
+        short_name: 'AEGIS',
         description: 'Sistema pessoal de gestão e inteligência orientado por dados.',
         lang: 'pt-BR',
         start_url: '/',

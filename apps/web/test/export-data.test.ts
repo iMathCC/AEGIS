@@ -27,9 +27,7 @@ describe('collectExport', () => {
     expect(file.counts).toEqual({ a: 5, b: 0 });
     expect(file.tables.a?.map((r) => r.id)).toEqual(['r1', 'r2', 'r3', 'r4', 'r5']);
     expect(file.exportedAt).toBe('2026-12-21T12:00:00.000Z');
-    expect(exportFileName(file.exportedAt)).toBe(
-      'personal-os-export-2026-12-21T12-00-00-000Z.json',
-    );
+    expect(exportFileName(file.exportedAt)).toBe('aegis-export-2026-12-21T12-00-00-000Z.json');
   });
 
   it('falha inteira se uma página falhar (sem arquivo parcial)', async () => {

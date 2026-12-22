@@ -12,7 +12,7 @@ preview_urls = false
 APP_VERSION = "0.1.0"
 # Configuração pública. Ajuste RP_ID/ORIGIN antes do primeiro cadastro de passkey.
 RP_ID = "REPLACE_WITH_RP_ID"
-RP_NAME = "Personal OS"
+RP_NAME = "AEGIS"
 ORIGIN = "REPLACE_WITH_ORIGIN"
 # SETUP_TOKEN, CSRF_SECRET e IP_HASH_SALT são segredos:
 #   wrangler secret put SETUP_TOKEN

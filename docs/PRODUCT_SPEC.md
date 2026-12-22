@@ -1,4 +1,4 @@
-# Especificação de Produto — Personal OS
+# Especificação de Produto — AEGIS
 
 - **Versão:** 1.0 (Fase 0)
 - **Data:** 2026-11-20

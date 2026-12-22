@@ -48,7 +48,7 @@ export function PwaPromptView({
           role="status"
           className="pointer-events-auto flex w-full max-w-lg flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 text-sm shadow-lg"
         >
-          <span>Instale o Personal OS para abrir em modo standalone.</span>
+          <span>Instale o AEGIS para abrir em modo standalone.</span>
           <div className="flex gap-2">
             <Button type="button" size="sm" className="min-h-11" onClick={onDismissInstall}>
               Agora não
