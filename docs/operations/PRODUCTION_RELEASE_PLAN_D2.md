@@ -205,3 +205,7 @@ Nenhuma etapa contrata serviço. Limites a observar no plano Free: D1 (leituras/
 - **Migration:** `wrangler d1 migrations apply DB --remote`; pendente exatamente `0016` (1 `CREATE TABLE` e 2 índices, aditiva). Aplicada sem erro.
 - **Depois:** users 1, passkeys 1, recovery_codes 10, sessions 7, audit_log 39 (todas iguais às de antes), `finance_budgets` 0; `foreign_key_check` vazio; `quick_check` ok; 13 triggers; última migration `0016`.
 - **Deploy:** commit `863a06c36468ed56080416fc46839d045e7ecf56` (PR #62; CI, CodeQL e E2E verdes). **Versão: `02e121a7-d89e-40c9-89ac-309a2e78d897`.** Rollback de código: `cc505338-c4a5-4fae-81c7-c4d3981cd817` (a tabela nova é inofensiva para o código anterior). Smoke: `/` e `/financas` 200, health 200, `auth/me`, `finance-budgets` e `life/finance/accounts` 401. Bundle `index-BHERuLTL.js` igual ao build local.
+
+### 6.20 Décimo sétimo deploy: caderninho para treino e saúde (2026-12-22)
+
+- Commit `85dd041c6dc06a9dc0c5b1aef2f4e8c0eb9cfe40` (PR #64; CI, CodeQL e E2E verdes). **Versão: `dc6149eb-aab6-4c3b-a87c-686a6012e40d`.** Rollback: `02e121a7-d89e-40c9-89ac-309a2e78d897`. Só frontend: sem migration, sem mudança de API ou secrets. Smoke: `/`, `/saude` e `/treinamento` 200, health 200, `auth/me` e `life/health/metrics` 401. Bundle `index-Djk_iDzG.js` igual ao build local.
