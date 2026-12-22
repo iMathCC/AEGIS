@@ -5,12 +5,7 @@ import { failureMessage } from '@/features/life/shared-helpers';
 import { FIELD_CLASS } from '@/features/planning/fields';
 import { personalRecordsApi } from '@/lib/api';
 import type { ReviewData } from './review-data';
-import {
-  dueNotes,
-  nextReview,
-  weeklyGoalProgress,
-  type ReviewRating,
-} from './review';
+import { dueNotes, nextReview, weeklyGoalProgress, type ReviewRating } from './review';
 
 export function ReviewAndGoal({
   notes,

@@ -146,24 +146,18 @@
       "indexes": {
         "areas_key_unique": {
           "name": "areas_key_unique",
-          "columns": [
-            "key"
-          ],
+          "columns": ["key"],
           "isUnique": true
         },
         "idx_areas_active": {
           "name": "idx_areas_active",
-          "columns": [
-            "sort_order"
-          ],
+          "columns": ["sort_order"],
           "isUnique": false,
           "where": "\"areas\".\"deleted_at\" IS NULL"
         },
         "idx_areas_source": {
           "name": "idx_areas_source",
-          "columns": [
-            "source_id"
-          ],
+          "columns": ["source_id"],
           "isUnique": false
         }
       },
@@ -172,12 +166,8 @@
           "name": "areas_source_id_sources_id_fk",
           "tableFrom": "areas",
           "tableTo": "sources",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -265,16 +255,12 @@
       "indexes": {
         "sources_name_unique": {
           "name": "sources_name_unique",
-          "columns": [
-            "name"
-          ],
+          "columns": ["name"],
           "isUnique": true
         },
         "idx_sources_kind": {
           "name": "idx_sources_kind",
-          "columns": [
-            "kind"
-          ],
+          "columns": ["kind"],
           "isUnique": false
         }
       },
@@ -482,16 +468,12 @@
       "indexes": {
         "idx_auth_challenges_expiry": {
           "name": "idx_auth_challenges_expiry",
-          "columns": [
-            "expires_at"
-          ],
+          "columns": ["expires_at"],
           "isUnique": false
         },
         "idx_auth_challenges_user": {
           "name": "idx_auth_challenges_user",
-          "columns": [
-            "user_id"
-          ],
+          "columns": ["user_id"],
           "isUnique": false
         }
       },
@@ -500,12 +482,8 @@
           "name": "auth_challenges_user_id_users_id_fk",
           "tableFrom": "auth_challenges",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -592,9 +570,7 @@
       "indexes": {
         "idx_passkeys_user": {
           "name": "idx_passkeys_user",
-          "columns": [
-            "user_id"
-          ],
+          "columns": ["user_id"],
           "isUnique": false
         }
       },
@@ -603,12 +579,8 @@
           "name": "passkeys_user_id_users_id_fk",
           "tableFrom": "passkeys",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -683,24 +655,18 @@
       "indexes": {
         "idx_recovery_code_rotations_pending_user": {
           "name": "idx_recovery_code_rotations_pending_user",
-          "columns": [
-            "user_id"
-          ],
+          "columns": ["user_id"],
           "isUnique": true,
           "where": "\"recovery_code_rotations\".\"confirmed_at\" IS NULL AND \"recovery_code_rotations\".\"cancelled_at\" IS NULL"
         },
         "idx_recovery_code_rotations_user": {
           "name": "idx_recovery_code_rotations_user",
-          "columns": [
-            "user_id"
-          ],
+          "columns": ["user_id"],
           "isUnique": false
         },
         "idx_recovery_code_rotations_expiry": {
           "name": "idx_recovery_code_rotations_expiry",
-          "columns": [
-            "expires_at"
-          ],
+          "columns": ["expires_at"],
           "isUnique": false
         }
       },
@@ -709,12 +675,8 @@
           "name": "recovery_code_rotations_user_id_users_id_fk",
           "tableFrom": "recovery_code_rotations",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -775,16 +737,12 @@
       "indexes": {
         "idx_recovery_codes_hash": {
           "name": "idx_recovery_codes_hash",
-          "columns": [
-            "code_hash"
-          ],
+          "columns": ["code_hash"],
           "isUnique": true
         },
         "idx_recovery_codes_user": {
           "name": "idx_recovery_codes_user",
-          "columns": [
-            "user_id"
-          ],
+          "columns": ["user_id"],
           "isUnique": false
         }
       },
@@ -793,12 +751,8 @@
           "name": "recovery_codes_user_id_users_id_fk",
           "tableFrom": "recovery_codes",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -870,23 +824,17 @@
       "indexes": {
         "idx_recovery_tokens_hash": {
           "name": "idx_recovery_tokens_hash",
-          "columns": [
-            "token_hash"
-          ],
+          "columns": ["token_hash"],
           "isUnique": true
         },
         "idx_recovery_tokens_user": {
           "name": "idx_recovery_tokens_user",
-          "columns": [
-            "user_id"
-          ],
+          "columns": ["user_id"],
           "isUnique": false
         },
         "idx_recovery_tokens_expiry": {
           "name": "idx_recovery_tokens_expiry",
-          "columns": [
-            "expires_at"
-          ],
+          "columns": ["expires_at"],
           "isUnique": false
         }
       },
@@ -895,12 +843,8 @@
           "name": "recovery_tokens_user_id_users_id_fk",
           "tableFrom": "recovery_tokens",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1001,32 +945,22 @@
       "indexes": {
         "idx_sessions_token_hash": {
           "name": "idx_sessions_token_hash",
-          "columns": [
-            "token_hash"
-          ],
+          "columns": ["token_hash"],
           "isUnique": true
         },
         "idx_sessions_user": {
           "name": "idx_sessions_user",
-          "columns": [
-            "user_id",
-            "expires_at"
-          ],
+          "columns": ["user_id", "expires_at"],
           "isUnique": false
         },
         "idx_sessions_expiry": {
           "name": "idx_sessions_expiry",
-          "columns": [
-            "expires_at"
-          ],
+          "columns": ["expires_at"],
           "isUnique": false
         },
         "idx_sessions_lru": {
           "name": "idx_sessions_lru",
-          "columns": [
-            "user_id",
-            "last_seen_at"
-          ],
+          "columns": ["user_id", "last_seen_at"],
           "isUnique": false,
           "where": "\"sessions\".\"revoked_at\" IS NULL"
         }
@@ -1036,12 +970,8 @@
           "name": "sessions_user_id_users_id_fk",
           "tableFrom": "sessions",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1140,28 +1070,17 @@
       "indexes": {
         "idx_audit_entity": {
           "name": "idx_audit_entity",
-          "columns": [
-            "entity_type",
-            "entity_id",
-            "created_at"
-          ],
+          "columns": ["entity_type", "entity_id", "created_at"],
           "isUnique": false
         },
         "idx_audit_created": {
           "name": "idx_audit_created",
-          "columns": [
-            "created_at"
-          ],
+          "columns": ["created_at"],
           "isUnique": false
         },
         "idx_audit_request_entity": {
           "name": "idx_audit_request_entity",
-          "columns": [
-            "request_id",
-            "entity_type",
-            "entity_id",
-            "action"
-          ],
+          "columns": ["request_id", "entity_type", "entity_id", "action"],
           "isUnique": false
         }
       },
@@ -1340,24 +1259,17 @@
       "indexes": {
         "idx_idempotency_expiry": {
           "name": "idx_idempotency_expiry",
-          "columns": [
-            "expires_at"
-          ],
+          "columns": ["expires_at"],
           "isUnique": false
         },
         "idx_idempotency_subject": {
           "name": "idx_idempotency_subject",
-          "columns": [
-            "subject",
-            "created_at"
-          ],
+          "columns": ["subject", "created_at"],
           "isUnique": false
         },
         "idx_idempotency_op": {
           "name": "idx_idempotency_op",
-          "columns": [
-            "op_id"
-          ],
+          "columns": ["op_id"],
           "isUnique": false
         }
       },
@@ -1437,9 +1349,7 @@
       "indexes": {
         "idx_operation_results_op": {
           "name": "idx_operation_results_op",
-          "columns": [
-            "operation_id"
-          ],
+          "columns": ["operation_id"],
           "isUnique": false
         }
       },
@@ -1521,9 +1431,7 @@
       "indexes": {
         "idx_rate_limits_expiry": {
           "name": "idx_rate_limits_expiry",
-          "columns": [
-            "expires_at"
-          ],
+          "columns": ["expires_at"],
           "isUnique": false
         }
       },
@@ -1685,18 +1593,13 @@
       "indexes": {
         "idx_courses_area_status": {
           "name": "idx_courses_area_status",
-          "columns": [
-            "area_id",
-            "status"
-          ],
+          "columns": ["area_id", "status"],
           "isUnique": false,
           "where": "\"courses\".\"deleted_at\" IS NULL"
         },
         "idx_courses_source": {
           "name": "idx_courses_source",
-          "columns": [
-            "source_id"
-          ],
+          "columns": ["source_id"],
           "isUnique": false
         }
       },
@@ -1705,12 +1608,8 @@
           "name": "courses_area_id_areas_id_fk",
           "tableFrom": "courses",
           "tableTo": "areas",
-          "columnsFrom": [
-            "area_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["area_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -1718,12 +1617,8 @@
           "name": "courses_source_id_sources_id_fk",
           "tableFrom": "courses",
           "tableTo": "sources",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -1915,45 +1810,32 @@
       "indexes": {
         "idx_events_date": {
           "name": "idx_events_date",
-          "columns": [
-            "local_date"
-          ],
+          "columns": ["local_date"],
           "isUnique": false
         },
         "idx_events_area_date": {
           "name": "idx_events_area_date",
-          "columns": [
-            "area_id",
-            "local_date"
-          ],
+          "columns": ["area_id", "local_date"],
           "isUnique": false
         },
         "idx_events_goal": {
           "name": "idx_events_goal",
-          "columns": [
-            "goal_id"
-          ],
+          "columns": ["goal_id"],
           "isUnique": false
         },
         "idx_events_course": {
           "name": "idx_events_course",
-          "columns": [
-            "course_id"
-          ],
+          "columns": ["course_id"],
           "isUnique": false
         },
         "idx_events_session": {
           "name": "idx_events_session",
-          "columns": [
-            "study_session_id"
-          ],
+          "columns": ["study_session_id"],
           "isUnique": false
         },
         "idx_events_source": {
           "name": "idx_events_source",
-          "columns": [
-            "source_id"
-          ],
+          "columns": ["source_id"],
           "isUnique": false
         }
       },
@@ -1962,12 +1844,8 @@
           "name": "events_area_id_areas_id_fk",
           "tableFrom": "events",
           "tableTo": "areas",
-          "columnsFrom": [
-            "area_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["area_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -1975,12 +1853,8 @@
           "name": "events_goal_id_goals_id_fk",
           "tableFrom": "events",
           "tableTo": "goals",
-          "columnsFrom": [
-            "goal_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["goal_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -1988,12 +1862,8 @@
           "name": "events_course_id_courses_id_fk",
           "tableFrom": "events",
           "tableTo": "courses",
-          "columnsFrom": [
-            "course_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["course_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -2001,12 +1871,8 @@
           "name": "events_study_session_id_study_sessions_id_fk",
           "tableFrom": "events",
           "tableTo": "study_sessions",
-          "columnsFrom": [
-            "study_session_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["study_session_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -2014,12 +1880,8 @@
           "name": "events_source_id_sources_id_fk",
           "tableFrom": "events",
           "tableTo": "sources",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -2114,9 +1976,7 @@
       "indexes": {
         "idx_goal_metrics_metric": {
           "name": "idx_goal_metrics_metric",
-          "columns": [
-            "metric_id"
-          ],
+          "columns": ["metric_id"],
           "isUnique": false
         }
       },
@@ -2125,12 +1985,8 @@
           "name": "goal_metrics_goal_id_goals_id_fk",
           "tableFrom": "goal_metrics",
           "tableTo": "goals",
-          "columnsFrom": [
-            "goal_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["goal_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2138,12 +1994,8 @@
           "name": "goal_metrics_metric_id_metrics_id_fk",
           "tableFrom": "goal_metrics",
           "tableTo": "metrics",
-          "columnsFrom": [
-            "metric_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["metric_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -2334,41 +2186,29 @@
       "indexes": {
         "goals_area_title_unique": {
           "name": "goals_area_title_unique",
-          "columns": [
-            "area_id",
-            "title"
-          ],
+          "columns": ["area_id", "title"],
           "isUnique": true,
           "where": "\"goals\".\"deleted_at\" IS NULL"
         },
         "idx_goals_area_status": {
           "name": "idx_goals_area_status",
-          "columns": [
-            "area_id",
-            "status"
-          ],
+          "columns": ["area_id", "status"],
           "isUnique": false
         },
         "idx_goals_parent": {
           "name": "idx_goals_parent",
-          "columns": [
-            "parent_goal_id"
-          ],
+          "columns": ["parent_goal_id"],
           "isUnique": false
         },
         "idx_goals_target": {
           "name": "idx_goals_target",
-          "columns": [
-            "target_date"
-          ],
+          "columns": ["target_date"],
           "isUnique": false,
           "where": "\"goals\".\"deleted_at\" IS NULL"
         },
         "idx_goals_source": {
           "name": "idx_goals_source",
-          "columns": [
-            "source_id"
-          ],
+          "columns": ["source_id"],
           "isUnique": false
         }
       },
@@ -2377,12 +2217,8 @@
           "name": "goals_area_id_areas_id_fk",
           "tableFrom": "goals",
           "tableTo": "areas",
-          "columnsFrom": [
-            "area_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["area_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -2390,12 +2226,8 @@
           "name": "goals_parent_goal_id_goals_id_fk",
           "tableFrom": "goals",
           "tableTo": "goals",
-          "columnsFrom": [
-            "parent_goal_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_goal_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -2403,12 +2235,8 @@
           "name": "goals_source_id_sources_id_fk",
           "tableFrom": "goals",
           "tableTo": "sources",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -2595,62 +2423,43 @@
       "indexes": {
         "metric_observations_dedupe_unique": {
           "name": "metric_observations_dedupe_unique",
-          "columns": [
-            "dedupe_key"
-          ],
+          "columns": ["dedupe_key"],
           "isUnique": true,
           "where": "\"metric_observations\".\"dedupe_key\" IS NOT NULL"
         },
         "idx_obs_metric_time": {
           "name": "idx_obs_metric_time",
-          "columns": [
-            "metric_id",
-            "observed_at"
-          ],
+          "columns": ["metric_id", "observed_at"],
           "isUnique": false
         },
         "idx_obs_metric_date": {
           "name": "idx_obs_metric_date",
-          "columns": [
-            "metric_id",
-            "local_date"
-          ],
+          "columns": ["metric_id", "local_date"],
           "isUnique": false
         },
         "idx_obs_source": {
           "name": "idx_obs_source",
-          "columns": [
-            "source_id"
-          ],
+          "columns": ["source_id"],
           "isUnique": false
         },
         "idx_obs_superseded": {
           "name": "idx_obs_superseded",
-          "columns": [
-            "superseded_by"
-          ],
+          "columns": ["superseded_by"],
           "isUnique": false
         },
         "idx_obs_session": {
           "name": "idx_obs_session",
-          "columns": [
-            "study_session_id"
-          ],
+          "columns": ["study_session_id"],
           "isUnique": false
         },
         "idx_obs_course": {
           "name": "idx_obs_course",
-          "columns": [
-            "course_id"
-          ],
+          "columns": ["course_id"],
           "isUnique": false
         },
         "idx_obs_active_metric_date": {
           "name": "idx_obs_active_metric_date",
-          "columns": [
-            "metric_id",
-            "local_date"
-          ],
+          "columns": ["metric_id", "local_date"],
           "isUnique": false,
           "where": "\"metric_observations\".\"superseded_by\" IS NULL"
         }
@@ -2660,12 +2469,8 @@
           "name": "metric_observations_metric_id_metrics_id_fk",
           "tableFrom": "metric_observations",
           "tableTo": "metrics",
-          "columnsFrom": [
-            "metric_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["metric_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -2673,12 +2478,8 @@
           "name": "metric_observations_source_id_sources_id_fk",
           "tableFrom": "metric_observations",
           "tableTo": "sources",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -2686,12 +2487,8 @@
           "name": "metric_observations_superseded_by_metric_observations_id_fk",
           "tableFrom": "metric_observations",
           "tableTo": "metric_observations",
-          "columnsFrom": [
-            "superseded_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["superseded_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -2699,12 +2496,8 @@
           "name": "metric_observations_course_id_courses_id_fk",
           "tableFrom": "metric_observations",
           "tableTo": "courses",
-          "columnsFrom": [
-            "course_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["course_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -2712,12 +2505,8 @@
           "name": "metric_observations_study_session_id_study_sessions_id_fk",
           "tableFrom": "metric_observations",
           "tableTo": "study_sessions",
-          "columnsFrom": [
-            "study_session_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["study_session_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -2892,23 +2681,17 @@
       "indexes": {
         "metrics_key_unique": {
           "name": "metrics_key_unique",
-          "columns": [
-            "key"
-          ],
+          "columns": ["key"],
           "isUnique": true
         },
         "idx_metrics_area": {
           "name": "idx_metrics_area",
-          "columns": [
-            "area_id"
-          ],
+          "columns": ["area_id"],
           "isUnique": false
         },
         "idx_metrics_source": {
           "name": "idx_metrics_source",
-          "columns": [
-            "source_id"
-          ],
+          "columns": ["source_id"],
           "isUnique": false
         }
       },
@@ -2917,12 +2700,8 @@
           "name": "metrics_area_id_areas_id_fk",
           "tableFrom": "metrics",
           "tableTo": "areas",
-          "columnsFrom": [
-            "area_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["area_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -2930,12 +2709,8 @@
           "name": "metrics_source_id_sources_id_fk",
           "tableFrom": "metrics",
           "tableTo": "sources",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -3135,39 +2910,28 @@
       "indexes": {
         "study_sessions_dedupe_unique": {
           "name": "study_sessions_dedupe_unique",
-          "columns": [
-            "dedupe_key"
-          ],
+          "columns": ["dedupe_key"],
           "isUnique": true,
           "where": "\"study_sessions\".\"dedupe_key\" IS NOT NULL"
         },
         "idx_study_date": {
           "name": "idx_study_date",
-          "columns": [
-            "local_date"
-          ],
+          "columns": ["local_date"],
           "isUnique": false
         },
         "idx_study_course": {
           "name": "idx_study_course",
-          "columns": [
-            "course_id"
-          ],
+          "columns": ["course_id"],
           "isUnique": false
         },
         "idx_study_source": {
           "name": "idx_study_source",
-          "columns": [
-            "source_id"
-          ],
+          "columns": ["source_id"],
           "isUnique": false
         },
         "idx_study_active_date": {
           "name": "idx_study_active_date",
-          "columns": [
-            "local_date",
-            "id"
-          ],
+          "columns": ["local_date", "id"],
           "isUnique": false,
           "where": "\"study_sessions\".\"deleted_at\" IS NULL"
         }
@@ -3177,12 +2941,8 @@
           "name": "study_sessions_course_id_courses_id_fk",
           "tableFrom": "study_sessions",
           "tableTo": "courses",
-          "columnsFrom": [
-            "course_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["course_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -3190,12 +2950,8 @@
           "name": "study_sessions_source_id_sources_id_fk",
           "tableFrom": "study_sessions",
           "tableTo": "sources",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -3334,24 +3090,17 @@
       "indexes": {
         "idx_goal_milestones_goal": {
           "name": "idx_goal_milestones_goal",
-          "columns": [
-            "goal_id",
-            "status"
-          ],
+          "columns": ["goal_id", "status"],
           "isUnique": false
         },
         "idx_goal_milestones_due": {
           "name": "idx_goal_milestones_due",
-          "columns": [
-            "due_date"
-          ],
+          "columns": ["due_date"],
           "isUnique": false
         },
         "idx_goal_milestones_source": {
           "name": "idx_goal_milestones_source",
-          "columns": [
-            "source_id"
-          ],
+          "columns": ["source_id"],
           "isUnique": false
         }
       },
@@ -3360,12 +3109,8 @@
           "name": "goal_milestones_goal_id_goals_id_fk",
           "tableFrom": "goal_milestones",
           "tableTo": "goals",
-          "columnsFrom": [
-            "goal_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["goal_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3373,12 +3118,8 @@
           "name": "goal_milestones_source_id_sources_id_fk",
           "tableFrom": "goal_milestones",
           "tableTo": "sources",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -3437,16 +3178,12 @@
       "indexes": {
         "idx_project_goals_goal": {
           "name": "idx_project_goals_goal",
-          "columns": [
-            "goal_id"
-          ],
+          "columns": ["goal_id"],
           "isUnique": false
         },
         "idx_project_goals_project": {
           "name": "idx_project_goals_project",
-          "columns": [
-            "project_id"
-          ],
+          "columns": ["project_id"],
           "isUnique": false
         }
       },
@@ -3455,12 +3192,8 @@
           "name": "project_goals_project_id_projects_id_fk",
           "tableFrom": "project_goals",
           "tableTo": "projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["project_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3468,22 +3201,15 @@
           "name": "project_goals_goal_id_goals_id_fk",
           "tableFrom": "project_goals",
           "tableTo": "goals",
-          "columnsFrom": [
-            "goal_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["goal_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "project_goals_project_id_goal_id_pk": {
-          "columns": [
-            "project_id",
-            "goal_id"
-          ],
+          "columns": ["project_id", "goal_id"],
           "name": "project_goals_project_id_goal_id_pk"
         }
       },
@@ -3608,31 +3334,22 @@
       "indexes": {
         "idx_projects_status_updated": {
           "name": "idx_projects_status_updated",
-          "columns": [
-            "status",
-            "updated_at"
-          ],
+          "columns": ["status", "updated_at"],
           "isUnique": false
         },
         "idx_projects_priority": {
           "name": "idx_projects_priority",
-          "columns": [
-            "priority"
-          ],
+          "columns": ["priority"],
           "isUnique": false
         },
         "idx_projects_target_date": {
           "name": "idx_projects_target_date",
-          "columns": [
-            "target_date"
-          ],
+          "columns": ["target_date"],
           "isUnique": false
         },
         "idx_projects_source": {
           "name": "idx_projects_source",
-          "columns": [
-            "source_id"
-          ],
+          "columns": ["source_id"],
           "isUnique": false
         }
       },
@@ -3641,12 +3358,8 @@
           "name": "projects_source_id_sources_id_fk",
           "tableFrom": "projects",
           "tableTo": "sources",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -3799,24 +3512,17 @@
       "indexes": {
         "idx_project_milestones_project_position": {
           "name": "idx_project_milestones_project_position",
-          "columns": [
-            "project_id",
-            "position"
-          ],
+          "columns": ["project_id", "position"],
           "isUnique": false
         },
         "idx_project_milestones_due": {
           "name": "idx_project_milestones_due",
-          "columns": [
-            "due_date"
-          ],
+          "columns": ["due_date"],
           "isUnique": false
         },
         "idx_project_milestones_source": {
           "name": "idx_project_milestones_source",
-          "columns": [
-            "source_id"
-          ],
+          "columns": ["source_id"],
           "isUnique": false
         }
       },
@@ -3825,12 +3531,8 @@
           "name": "project_milestones_project_id_projects_id_fk",
           "tableFrom": "project_milestones",
           "tableTo": "projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["project_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3838,12 +3540,8 @@
           "name": "project_milestones_source_id_sources_id_fk",
           "tableFrom": "project_milestones",
           "tableTo": "sources",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -3906,16 +3604,12 @@
       "indexes": {
         "idx_task_dependencies_task": {
           "name": "idx_task_dependencies_task",
-          "columns": [
-            "task_id"
-          ],
+          "columns": ["task_id"],
           "isUnique": false
         },
         "idx_task_dependencies_depends_on": {
           "name": "idx_task_dependencies_depends_on",
-          "columns": [
-            "depends_on_task_id"
-          ],
+          "columns": ["depends_on_task_id"],
           "isUnique": false
         }
       },
@@ -3924,12 +3618,8 @@
           "name": "task_dependencies_task_id_tasks_id_fk",
           "tableFrom": "task_dependencies",
           "tableTo": "tasks",
-          "columnsFrom": [
-            "task_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["task_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3937,22 +3627,15 @@
           "name": "task_dependencies_depends_on_task_id_tasks_id_fk",
           "tableFrom": "task_dependencies",
           "tableTo": "tasks",
-          "columnsFrom": [
-            "depends_on_task_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["depends_on_task_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "task_dependencies_task_id_depends_on_task_id_pk": {
-          "columns": [
-            "task_id",
-            "depends_on_task_id"
-          ],
+          "columns": ["task_id", "depends_on_task_id"],
           "name": "task_dependencies_task_id_depends_on_task_id_pk"
         }
       },
@@ -4103,53 +3786,37 @@
       "indexes": {
         "idx_tasks_project_status": {
           "name": "idx_tasks_project_status",
-          "columns": [
-            "project_id",
-            "status"
-          ],
+          "columns": ["project_id", "status"],
           "isUnique": false
         },
         "idx_tasks_goal": {
           "name": "idx_tasks_goal",
-          "columns": [
-            "goal_id"
-          ],
+          "columns": ["goal_id"],
           "isUnique": false
         },
         "idx_tasks_milestone": {
           "name": "idx_tasks_milestone",
-          "columns": [
-            "milestone_id"
-          ],
+          "columns": ["milestone_id"],
           "isUnique": false
         },
         "idx_tasks_due": {
           "name": "idx_tasks_due",
-          "columns": [
-            "due_date"
-          ],
+          "columns": ["due_date"],
           "isUnique": false
         },
         "idx_tasks_status_priority": {
           "name": "idx_tasks_status_priority",
-          "columns": [
-            "status",
-            "priority"
-          ],
+          "columns": ["status", "priority"],
           "isUnique": false
         },
         "idx_tasks_updated": {
           "name": "idx_tasks_updated",
-          "columns": [
-            "updated_at"
-          ],
+          "columns": ["updated_at"],
           "isUnique": false
         },
         "idx_tasks_source": {
           "name": "idx_tasks_source",
-          "columns": [
-            "source_id"
-          ],
+          "columns": ["source_id"],
           "isUnique": false
         }
       },
@@ -4158,12 +3825,8 @@
           "name": "tasks_project_id_projects_id_fk",
           "tableFrom": "tasks",
           "tableTo": "projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["project_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -4171,12 +3834,8 @@
           "name": "tasks_milestone_id_project_milestones_id_fk",
           "tableFrom": "tasks",
           "tableTo": "project_milestones",
-          "columnsFrom": [
-            "milestone_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["milestone_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -4184,12 +3843,8 @@
           "name": "tasks_goal_id_goals_id_fk",
           "tableFrom": "tasks",
           "tableTo": "goals",
-          "columnsFrom": [
-            "goal_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["goal_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -4197,12 +3852,8 @@
           "name": "tasks_source_id_sources_id_fk",
           "tableFrom": "tasks",
           "tableTo": "sources",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -4367,30 +4018,22 @@
       "indexes": {
         "uq_weekly_reviews_week": {
           "name": "uq_weekly_reviews_week",
-          "columns": [
-            "week_start"
-          ],
+          "columns": ["week_start"],
           "isUnique": true
         },
         "idx_weekly_reviews_week_start": {
           "name": "idx_weekly_reviews_week_start",
-          "columns": [
-            "week_start"
-          ],
+          "columns": ["week_start"],
           "isUnique": false
         },
         "idx_weekly_reviews_updated": {
           "name": "idx_weekly_reviews_updated",
-          "columns": [
-            "updated_at"
-          ],
+          "columns": ["updated_at"],
           "isUnique": false
         },
         "idx_weekly_reviews_source": {
           "name": "idx_weekly_reviews_source",
-          "columns": [
-            "source_id"
-          ],
+          "columns": ["source_id"],
           "isUnique": false
         }
       },
@@ -4399,12 +4042,8 @@
           "name": "weekly_reviews_source_id_sources_id_fk",
           "tableFrom": "weekly_reviews",
           "tableTo": "sources",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -4541,17 +4180,13 @@
       "indexes": {
         "uq_capacity_profiles_active": {
           "name": "uq_capacity_profiles_active",
-          "columns": [
-            "is_active"
-          ],
+          "columns": ["is_active"],
           "isUnique": true,
           "where": "\"capacity_profiles\".\"is_active\" = 1"
         },
         "idx_capacity_profiles_source": {
           "name": "idx_capacity_profiles_source",
-          "columns": [
-            "source_id"
-          ],
+          "columns": ["source_id"],
           "isUnique": false
         }
       },
@@ -4560,12 +4195,8 @@
           "name": "capacity_profiles_source_id_sources_id_fk",
           "tableFrom": "capacity_profiles",
           "tableTo": "sources",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -4656,10 +4287,7 @@
       "indexes": {
         "idx_capacity_unavailability_profile": {
           "name": "idx_capacity_unavailability_profile",
-          "columns": [
-            "profile_id",
-            "from_date"
-          ],
+          "columns": ["profile_id", "from_date"],
           "isUnique": false
         }
       },
@@ -4668,12 +4296,8 @@
           "name": "capacity_unavailability_profile_id_capacity_profiles_id_fk",
           "tableFrom": "capacity_unavailability",
           "tableTo": "capacity_profiles",
-          "columnsFrom": [
-            "profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4817,31 +4441,23 @@
       "indexes": {
         "uq_life_vision_active": {
           "name": "uq_life_vision_active",
-          "columns": [
-            "status"
-          ],
+          "columns": ["status"],
           "isUnique": true,
           "where": "\"life_vision_versions\".\"status\" = 'active'"
         },
         "idx_life_vision_version": {
           "name": "idx_life_vision_version",
-          "columns": [
-            "version"
-          ],
+          "columns": ["version"],
           "isUnique": false
         },
         "idx_life_vision_source": {
           "name": "idx_life_vision_source",
-          "columns": [
-            "source_id"
-          ],
+          "columns": ["source_id"],
           "isUnique": false
         },
         "idx_life_vision_superseded": {
           "name": "idx_life_vision_superseded",
-          "columns": [
-            "superseded_by"
-          ],
+          "columns": ["superseded_by"],
           "isUnique": false
         }
       },
@@ -4850,12 +4466,8 @@
           "name": "life_vision_versions_superseded_by_life_vision_versions_id_fk",
           "tableFrom": "life_vision_versions",
           "tableTo": "life_vision_versions",
-          "columnsFrom": [
-            "superseded_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["superseded_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -4863,12 +4475,8 @@
           "name": "life_vision_versions_source_id_sources_id_fk",
           "tableFrom": "life_vision_versions",
           "tableTo": "sources",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -4947,25 +4555,17 @@
       "indexes": {
         "uq_planning_cycle_objectives": {
           "name": "uq_planning_cycle_objectives",
-          "columns": [
-            "cycle_id",
-            "goal_id"
-          ],
+          "columns": ["cycle_id", "goal_id"],
           "isUnique": true
         },
         "idx_planning_cycle_objectives_goal": {
           "name": "idx_planning_cycle_objectives_goal",
-          "columns": [
-            "goal_id"
-          ],
+          "columns": ["goal_id"],
           "isUnique": false
         },
         "idx_planning_cycle_objectives_priority": {
           "name": "idx_planning_cycle_objectives_priority",
-          "columns": [
-            "cycle_id",
-            "is_priority"
-          ],
+          "columns": ["cycle_id", "is_priority"],
           "isUnique": false
         }
       },
@@ -4974,12 +4574,8 @@
           "name": "planning_cycle_objectives_cycle_id_planning_cycles_id_fk",
           "tableFrom": "planning_cycle_objectives",
           "tableTo": "planning_cycles",
-          "columnsFrom": [
-            "cycle_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["cycle_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4987,12 +4583,8 @@
           "name": "planning_cycle_objectives_goal_id_goals_id_fk",
           "tableFrom": "planning_cycle_objectives",
           "tableTo": "goals",
-          "columnsFrom": [
-            "goal_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["goal_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -5088,23 +4680,17 @@
       "indexes": {
         "uq_planning_cycle_reviews_cycle": {
           "name": "uq_planning_cycle_reviews_cycle",
-          "columns": [
-            "cycle_id"
-          ],
+          "columns": ["cycle_id"],
           "isUnique": true
         },
         "idx_planning_cycle_reviews_updated": {
           "name": "idx_planning_cycle_reviews_updated",
-          "columns": [
-            "updated_at"
-          ],
+          "columns": ["updated_at"],
           "isUnique": false
         },
         "idx_planning_cycle_reviews_source": {
           "name": "idx_planning_cycle_reviews_source",
-          "columns": [
-            "source_id"
-          ],
+          "columns": ["source_id"],
           "isUnique": false
         }
       },
@@ -5113,12 +4699,8 @@
           "name": "planning_cycle_reviews_cycle_id_planning_cycles_id_fk",
           "tableFrom": "planning_cycle_reviews",
           "tableTo": "planning_cycles",
-          "columnsFrom": [
-            "cycle_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["cycle_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -5126,12 +4708,8 @@
           "name": "planning_cycle_reviews_source_id_sources_id_fk",
           "tableFrom": "planning_cycle_reviews",
           "tableTo": "sources",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -5277,24 +4855,17 @@
       "indexes": {
         "idx_planning_cycles_status": {
           "name": "idx_planning_cycles_status",
-          "columns": [
-            "status"
-          ],
+          "columns": ["status"],
           "isUnique": false
         },
         "idx_planning_cycles_dates": {
           "name": "idx_planning_cycles_dates",
-          "columns": [
-            "start_date",
-            "end_date"
-          ],
+          "columns": ["start_date", "end_date"],
           "isUnique": false
         },
         "idx_planning_cycles_source": {
           "name": "idx_planning_cycles_source",
-          "columns": [
-            "source_id"
-          ],
+          "columns": ["source_id"],
           "isUnique": false
         }
       },
@@ -5303,12 +4874,8 @@
           "name": "planning_cycles_source_id_sources_id_fk",
           "tableFrom": "planning_cycles",
           "tableTo": "sources",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -5460,16 +5027,12 @@
       "indexes": {
         "idx_planning_scenarios_created": {
           "name": "idx_planning_scenarios_created",
-          "columns": [
-            "created_at"
-          ],
+          "columns": ["created_at"],
           "isUnique": false
         },
         "idx_planning_scenarios_source": {
           "name": "idx_planning_scenarios_source",
-          "columns": [
-            "source_id"
-          ],
+          "columns": ["source_id"],
           "isUnique": false
         }
       },
@@ -5478,12 +5041,8 @@
           "name": "planning_scenarios_source_id_sources_id_fk",
           "tableFrom": "planning_scenarios",
           "tableTo": "sources",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -5604,16 +5163,12 @@
       "indexes": {
         "idx_strategic_area_profiles_status": {
           "name": "idx_strategic_area_profiles_status",
-          "columns": [
-            "status"
-          ],
+          "columns": ["status"],
           "isUnique": false
         },
         "idx_strategic_area_profiles_source": {
           "name": "idx_strategic_area_profiles_source",
-          "columns": [
-            "source_id"
-          ],
+          "columns": ["source_id"],
           "isUnique": false
         }
       },
@@ -5622,12 +5177,8 @@
           "name": "strategic_area_profiles_area_id_areas_id_fk",
           "tableFrom": "strategic_area_profiles",
           "tableTo": "areas",
-          "columnsFrom": [
-            "area_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["area_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -5635,12 +5186,8 @@
           "name": "strategic_area_profiles_source_id_sources_id_fk",
           "tableFrom": "strategic_area_profiles",
           "tableTo": "sources",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -5771,30 +5318,22 @@
       "indexes": {
         "uq_strategic_goals_goal": {
           "name": "uq_strategic_goals_goal",
-          "columns": [
-            "goal_id"
-          ],
+          "columns": ["goal_id"],
           "isUnique": true
         },
         "idx_strategic_goals_vision": {
           "name": "idx_strategic_goals_vision",
-          "columns": [
-            "vision_id"
-          ],
+          "columns": ["vision_id"],
           "isUnique": false
         },
         "idx_strategic_goals_importance": {
           "name": "idx_strategic_goals_importance",
-          "columns": [
-            "importance"
-          ],
+          "columns": ["importance"],
           "isUnique": false
         },
         "idx_strategic_goals_source": {
           "name": "idx_strategic_goals_source",
-          "columns": [
-            "source_id"
-          ],
+          "columns": ["source_id"],
           "isUnique": false
         }
       },
@@ -5803,12 +5342,8 @@
           "name": "strategic_goals_goal_id_goals_id_fk",
           "tableFrom": "strategic_goals",
           "tableTo": "goals",
-          "columnsFrom": [
-            "goal_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["goal_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -5816,12 +5351,8 @@
           "name": "strategic_goals_vision_id_life_vision_versions_id_fk",
           "tableFrom": "strategic_goals",
           "tableTo": "life_vision_versions",
-          "columnsFrom": [
-            "vision_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["vision_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -5829,12 +5360,8 @@
           "name": "strategic_goals_source_id_sources_id_fk",
           "tableFrom": "strategic_goals",
           "tableTo": "sources",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -6013,38 +5540,28 @@
       "indexes": {
         "uq_finance_accounts_external": {
           "name": "uq_finance_accounts_external",
-          "columns": [
-            "external_id"
-          ],
+          "columns": ["external_id"],
           "isUnique": true,
           "where": "\"finance_accounts\".\"external_id\" IS NOT NULL"
         },
         "idx_finance_accounts_source": {
           "name": "idx_finance_accounts_source",
-          "columns": [
-            "source_id"
-          ],
+          "columns": ["source_id"],
           "isUnique": false
         },
         "idx_finance_accounts_status": {
           "name": "idx_finance_accounts_status",
-          "columns": [
-            "status"
-          ],
+          "columns": ["status"],
           "isUnique": false
         },
         "idx_finance_accounts_superseded": {
           "name": "idx_finance_accounts_superseded",
-          "columns": [
-            "superseded_by"
-          ],
+          "columns": ["superseded_by"],
           "isUnique": false
         },
         "idx_finance_accounts_corrects": {
           "name": "idx_finance_accounts_corrects",
-          "columns": [
-            "corrects_id"
-          ],
+          "columns": ["corrects_id"],
           "isUnique": false
         }
       },
@@ -6053,12 +5570,8 @@
           "name": "finance_accounts_source_id_sources_id_fk",
           "tableFrom": "finance_accounts",
           "tableTo": "sources",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -6265,60 +5778,43 @@
       "indexes": {
         "uq_finance_balance_items_external": {
           "name": "uq_finance_balance_items_external",
-          "columns": [
-            "external_id"
-          ],
+          "columns": ["external_id"],
           "isUnique": true,
           "where": "\"finance_balance_items\".\"external_id\" IS NOT NULL"
         },
         "idx_finance_balance_items_source": {
           "name": "idx_finance_balance_items_source",
-          "columns": [
-            "source_id"
-          ],
+          "columns": ["source_id"],
           "isUnique": false
         },
         "idx_finance_balance_items_status": {
           "name": "idx_finance_balance_items_status",
-          "columns": [
-            "status"
-          ],
+          "columns": ["status"],
           "isUnique": false
         },
         "idx_finance_balance_items_superseded": {
           "name": "idx_finance_balance_items_superseded",
-          "columns": [
-            "superseded_by"
-          ],
+          "columns": ["superseded_by"],
           "isUnique": false
         },
         "idx_finance_balance_items_corrects": {
           "name": "idx_finance_balance_items_corrects",
-          "columns": [
-            "corrects_id"
-          ],
+          "columns": ["corrects_id"],
           "isUnique": false
         },
         "idx_finance_balance_items_date_kind": {
           "name": "idx_finance_balance_items_date_kind",
-          "columns": [
-            "date",
-            "kind"
-          ],
+          "columns": ["date", "kind"],
           "isUnique": false
         },
         "idx_finance_balance_items_account": {
           "name": "idx_finance_balance_items_account",
-          "columns": [
-            "account_id"
-          ],
+          "columns": ["account_id"],
           "isUnique": false
         },
         "idx_finance_balance_items_import_batch": {
           "name": "idx_finance_balance_items_import_batch",
-          "columns": [
-            "import_batch_id"
-          ],
+          "columns": ["import_batch_id"],
           "isUnique": false
         }
       },
@@ -6327,12 +5823,8 @@
           "name": "finance_balance_items_account_id_finance_accounts_id_fk",
           "tableFrom": "finance_balance_items",
           "tableTo": "finance_accounts",
-          "columnsFrom": [
-            "account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["account_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -6340,12 +5832,8 @@
           "name": "finance_balance_items_import_batch_id_life_import_batches_id_fk",
           "tableFrom": "finance_balance_items",
           "tableTo": "life_import_batches",
-          "columnsFrom": [
-            "import_batch_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["import_batch_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -6353,12 +5841,8 @@
           "name": "finance_balance_items_source_id_sources_id_fk",
           "tableFrom": "finance_balance_items",
           "tableTo": "sources",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -6533,38 +6017,28 @@
       "indexes": {
         "uq_finance_categories_external": {
           "name": "uq_finance_categories_external",
-          "columns": [
-            "external_id"
-          ],
+          "columns": ["external_id"],
           "isUnique": true,
           "where": "\"finance_categories\".\"external_id\" IS NOT NULL"
         },
         "idx_finance_categories_source": {
           "name": "idx_finance_categories_source",
-          "columns": [
-            "source_id"
-          ],
+          "columns": ["source_id"],
           "isUnique": false
         },
         "idx_finance_categories_status": {
           "name": "idx_finance_categories_status",
-          "columns": [
-            "status"
-          ],
+          "columns": ["status"],
           "isUnique": false
         },
         "idx_finance_categories_superseded": {
           "name": "idx_finance_categories_superseded",
-          "columns": [
-            "superseded_by"
-          ],
+          "columns": ["superseded_by"],
           "isUnique": false
         },
         "idx_finance_categories_corrects": {
           "name": "idx_finance_categories_corrects",
-          "columns": [
-            "corrects_id"
-          ],
+          "columns": ["corrects_id"],
           "isUnique": false
         }
       },
@@ -6573,12 +6047,8 @@
           "name": "finance_categories_source_id_sources_id_fk",
           "tableFrom": "finance_categories",
           "tableTo": "sources",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -6798,75 +6268,53 @@
       "indexes": {
         "uq_finance_transactions_external": {
           "name": "uq_finance_transactions_external",
-          "columns": [
-            "external_id"
-          ],
+          "columns": ["external_id"],
           "isUnique": true,
           "where": "\"finance_transactions\".\"external_id\" IS NOT NULL"
         },
         "idx_finance_transactions_source": {
           "name": "idx_finance_transactions_source",
-          "columns": [
-            "source_id"
-          ],
+          "columns": ["source_id"],
           "isUnique": false
         },
         "idx_finance_transactions_status": {
           "name": "idx_finance_transactions_status",
-          "columns": [
-            "status"
-          ],
+          "columns": ["status"],
           "isUnique": false
         },
         "idx_finance_transactions_superseded": {
           "name": "idx_finance_transactions_superseded",
-          "columns": [
-            "superseded_by"
-          ],
+          "columns": ["superseded_by"],
           "isUnique": false
         },
         "idx_finance_transactions_corrects": {
           "name": "idx_finance_transactions_corrects",
-          "columns": [
-            "corrects_id"
-          ],
+          "columns": ["corrects_id"],
           "isUnique": false
         },
         "idx_finance_transactions_account_date": {
           "name": "idx_finance_transactions_account_date",
-          "columns": [
-            "account_id",
-            "date"
-          ],
+          "columns": ["account_id", "date"],
           "isUnique": false
         },
         "idx_finance_transactions_date_kind": {
           "name": "idx_finance_transactions_date_kind",
-          "columns": [
-            "date",
-            "kind"
-          ],
+          "columns": ["date", "kind"],
           "isUnique": false
         },
         "idx_finance_transactions_category": {
           "name": "idx_finance_transactions_category",
-          "columns": [
-            "category_id"
-          ],
+          "columns": ["category_id"],
           "isUnique": false
         },
         "idx_finance_transactions_transfer_pair": {
           "name": "idx_finance_transactions_transfer_pair",
-          "columns": [
-            "transfer_pair_id"
-          ],
+          "columns": ["transfer_pair_id"],
           "isUnique": false
         },
         "idx_finance_transactions_import_batch": {
           "name": "idx_finance_transactions_import_batch",
-          "columns": [
-            "import_batch_id"
-          ],
+          "columns": ["import_batch_id"],
           "isUnique": false
         }
       },
@@ -6875,12 +6323,8 @@
           "name": "finance_transactions_account_id_finance_accounts_id_fk",
           "tableFrom": "finance_transactions",
           "tableTo": "finance_accounts",
-          "columnsFrom": [
-            "account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["account_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -6888,12 +6332,8 @@
           "name": "finance_transactions_category_id_finance_categories_id_fk",
           "tableFrom": "finance_transactions",
           "tableTo": "finance_categories",
-          "columnsFrom": [
-            "category_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["category_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -6901,12 +6341,8 @@
           "name": "finance_transactions_import_batch_id_life_import_batches_id_fk",
           "tableFrom": "finance_transactions",
           "tableTo": "life_import_batches",
-          "columnsFrom": [
-            "import_batch_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["import_batch_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -6914,12 +6350,8 @@
           "name": "finance_transactions_source_id_sources_id_fk",
           "tableFrom": "finance_transactions",
           "tableTo": "sources",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -7117,45 +6549,33 @@
       "indexes": {
         "uq_health_metrics_external": {
           "name": "uq_health_metrics_external",
-          "columns": [
-            "external_id"
-          ],
+          "columns": ["external_id"],
           "isUnique": true,
           "where": "\"health_metrics\".\"external_id\" IS NOT NULL"
         },
         "idx_health_metrics_source": {
           "name": "idx_health_metrics_source",
-          "columns": [
-            "source_id"
-          ],
+          "columns": ["source_id"],
           "isUnique": false
         },
         "idx_health_metrics_status": {
           "name": "idx_health_metrics_status",
-          "columns": [
-            "status"
-          ],
+          "columns": ["status"],
           "isUnique": false
         },
         "idx_health_metrics_superseded": {
           "name": "idx_health_metrics_superseded",
-          "columns": [
-            "superseded_by"
-          ],
+          "columns": ["superseded_by"],
           "isUnique": false
         },
         "idx_health_metrics_corrects": {
           "name": "idx_health_metrics_corrects",
-          "columns": [
-            "corrects_id"
-          ],
+          "columns": ["corrects_id"],
           "isUnique": false
         },
         "uq_health_metrics_key_active": {
           "name": "uq_health_metrics_key_active",
-          "columns": [
-            "key"
-          ],
+          "columns": ["key"],
           "isUnique": true,
           "where": "\"health_metrics\".\"status\" = 'active'"
         }
@@ -7165,12 +6585,8 @@
           "name": "health_metrics_source_id_sources_id_fk",
           "tableFrom": "health_metrics",
           "tableTo": "sources",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -7355,46 +6771,33 @@
       "indexes": {
         "uq_health_observations_external": {
           "name": "uq_health_observations_external",
-          "columns": [
-            "external_id"
-          ],
+          "columns": ["external_id"],
           "isUnique": true,
           "where": "\"health_observations\".\"external_id\" IS NOT NULL"
         },
         "idx_health_observations_source": {
           "name": "idx_health_observations_source",
-          "columns": [
-            "source_id"
-          ],
+          "columns": ["source_id"],
           "isUnique": false
         },
         "idx_health_observations_status": {
           "name": "idx_health_observations_status",
-          "columns": [
-            "status"
-          ],
+          "columns": ["status"],
           "isUnique": false
         },
         "idx_health_observations_superseded": {
           "name": "idx_health_observations_superseded",
-          "columns": [
-            "superseded_by"
-          ],
+          "columns": ["superseded_by"],
           "isUnique": false
         },
         "idx_health_observations_corrects": {
           "name": "idx_health_observations_corrects",
-          "columns": [
-            "corrects_id"
-          ],
+          "columns": ["corrects_id"],
           "isUnique": false
         },
         "idx_health_observations_metric_date": {
           "name": "idx_health_observations_metric_date",
-          "columns": [
-            "metric_id",
-            "date"
-          ],
+          "columns": ["metric_id", "date"],
           "isUnique": false
         }
       },
@@ -7403,12 +6806,8 @@
           "name": "health_observations_metric_id_health_metrics_id_fk",
           "tableFrom": "health_observations",
           "tableTo": "health_metrics",
-          "columnsFrom": [
-            "metric_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["metric_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -7416,12 +6815,8 @@
           "name": "health_observations_source_id_sources_id_fk",
           "tableFrom": "health_observations",
           "tableTo": "sources",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -7561,23 +6956,17 @@
       "indexes": {
         "idx_life_import_batches_created": {
           "name": "idx_life_import_batches_created",
-          "columns": [
-            "created_at"
-          ],
+          "columns": ["created_at"],
           "isUnique": false
         },
         "idx_life_import_batches_domain": {
           "name": "idx_life_import_batches_domain",
-          "columns": [
-            "domain"
-          ],
+          "columns": ["domain"],
           "isUnique": false
         },
         "idx_life_import_batches_source_id": {
           "name": "idx_life_import_batches_source_id",
-          "columns": [
-            "source_id"
-          ],
+          "columns": ["source_id"],
           "isUnique": false
         }
       },
@@ -7586,12 +6975,8 @@
           "name": "life_import_batches_source_id_sources_id_fk",
           "tableFrom": "life_import_batches",
           "tableTo": "sources",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -7783,52 +7168,38 @@
       "indexes": {
         "uq_reading_materials_external": {
           "name": "uq_reading_materials_external",
-          "columns": [
-            "external_id"
-          ],
+          "columns": ["external_id"],
           "isUnique": true,
           "where": "\"reading_materials\".\"external_id\" IS NOT NULL"
         },
         "idx_reading_materials_source": {
           "name": "idx_reading_materials_source",
-          "columns": [
-            "source_id"
-          ],
+          "columns": ["source_id"],
           "isUnique": false
         },
         "idx_reading_materials_status": {
           "name": "idx_reading_materials_status",
-          "columns": [
-            "status"
-          ],
+          "columns": ["status"],
           "isUnique": false
         },
         "idx_reading_materials_superseded": {
           "name": "idx_reading_materials_superseded",
-          "columns": [
-            "superseded_by"
-          ],
+          "columns": ["superseded_by"],
           "isUnique": false
         },
         "idx_reading_materials_corrects": {
           "name": "idx_reading_materials_corrects",
-          "columns": [
-            "corrects_id"
-          ],
+          "columns": ["corrects_id"],
           "isUnique": false
         },
         "idx_reading_materials_goal": {
           "name": "idx_reading_materials_goal",
-          "columns": [
-            "goal_id"
-          ],
+          "columns": ["goal_id"],
           "isUnique": false
         },
         "idx_reading_materials_course": {
           "name": "idx_reading_materials_course",
-          "columns": [
-            "course_id"
-          ],
+          "columns": ["course_id"],
           "isUnique": false
         }
       },
@@ -7837,12 +7208,8 @@
           "name": "reading_materials_source_id_sources_id_fk",
           "tableFrom": "reading_materials",
           "tableTo": "sources",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -8032,46 +7399,33 @@
       "indexes": {
         "uq_reading_notes_external": {
           "name": "uq_reading_notes_external",
-          "columns": [
-            "external_id"
-          ],
+          "columns": ["external_id"],
           "isUnique": true,
           "where": "\"reading_notes\".\"external_id\" IS NOT NULL"
         },
         "idx_reading_notes_source": {
           "name": "idx_reading_notes_source",
-          "columns": [
-            "source_id"
-          ],
+          "columns": ["source_id"],
           "isUnique": false
         },
         "idx_reading_notes_status": {
           "name": "idx_reading_notes_status",
-          "columns": [
-            "status"
-          ],
+          "columns": ["status"],
           "isUnique": false
         },
         "idx_reading_notes_superseded": {
           "name": "idx_reading_notes_superseded",
-          "columns": [
-            "superseded_by"
-          ],
+          "columns": ["superseded_by"],
           "isUnique": false
         },
         "idx_reading_notes_corrects": {
           "name": "idx_reading_notes_corrects",
-          "columns": [
-            "corrects_id"
-          ],
+          "columns": ["corrects_id"],
           "isUnique": false
         },
         "idx_reading_notes_material_date": {
           "name": "idx_reading_notes_material_date",
-          "columns": [
-            "material_id",
-            "date"
-          ],
+          "columns": ["material_id", "date"],
           "isUnique": false
         }
       },
@@ -8080,12 +7434,8 @@
           "name": "reading_notes_material_id_reading_materials_id_fk",
           "tableFrom": "reading_notes",
           "tableTo": "reading_materials",
-          "columnsFrom": [
-            "material_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["material_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -8093,12 +7443,8 @@
           "name": "reading_notes_source_id_sources_id_fk",
           "tableFrom": "reading_notes",
           "tableTo": "sources",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -8286,46 +7632,33 @@
       "indexes": {
         "uq_reading_sessions_external": {
           "name": "uq_reading_sessions_external",
-          "columns": [
-            "external_id"
-          ],
+          "columns": ["external_id"],
           "isUnique": true,
           "where": "\"reading_sessions\".\"external_id\" IS NOT NULL"
         },
         "idx_reading_sessions_source": {
           "name": "idx_reading_sessions_source",
-          "columns": [
-            "source_id"
-          ],
+          "columns": ["source_id"],
           "isUnique": false
         },
         "idx_reading_sessions_status": {
           "name": "idx_reading_sessions_status",
-          "columns": [
-            "status"
-          ],
+          "columns": ["status"],
           "isUnique": false
         },
         "idx_reading_sessions_superseded": {
           "name": "idx_reading_sessions_superseded",
-          "columns": [
-            "superseded_by"
-          ],
+          "columns": ["superseded_by"],
           "isUnique": false
         },
         "idx_reading_sessions_corrects": {
           "name": "idx_reading_sessions_corrects",
-          "columns": [
-            "corrects_id"
-          ],
+          "columns": ["corrects_id"],
           "isUnique": false
         },
         "idx_reading_sessions_material_date": {
           "name": "idx_reading_sessions_material_date",
-          "columns": [
-            "material_id",
-            "date"
-          ],
+          "columns": ["material_id", "date"],
           "isUnique": false
         }
       },
@@ -8334,12 +7667,8 @@
           "name": "reading_sessions_material_id_reading_materials_id_fk",
           "tableFrom": "reading_sessions",
           "tableTo": "reading_materials",
-          "columnsFrom": [
-            "material_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["material_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -8347,12 +7676,8 @@
           "name": "reading_sessions_source_id_sources_id_fk",
           "tableFrom": "reading_sessions",
           "tableTo": "sources",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -8572,83 +7897,58 @@
       "indexes": {
         "uq_time_entries_external": {
           "name": "uq_time_entries_external",
-          "columns": [
-            "external_id"
-          ],
+          "columns": ["external_id"],
           "isUnique": true,
           "where": "\"time_entries\".\"external_id\" IS NOT NULL"
         },
         "idx_time_entries_source": {
           "name": "idx_time_entries_source",
-          "columns": [
-            "source_id"
-          ],
+          "columns": ["source_id"],
           "isUnique": false
         },
         "idx_time_entries_status": {
           "name": "idx_time_entries_status",
-          "columns": [
-            "status"
-          ],
+          "columns": ["status"],
           "isUnique": false
         },
         "idx_time_entries_superseded": {
           "name": "idx_time_entries_superseded",
-          "columns": [
-            "superseded_by"
-          ],
+          "columns": ["superseded_by"],
           "isUnique": false
         },
         "idx_time_entries_corrects": {
           "name": "idx_time_entries_corrects",
-          "columns": [
-            "corrects_id"
-          ],
+          "columns": ["corrects_id"],
           "isUnique": false
         },
         "idx_time_entries_date": {
           "name": "idx_time_entries_date",
-          "columns": [
-            "date"
-          ],
+          "columns": ["date"],
           "isUnique": false
         },
         "idx_time_entries_project_date": {
           "name": "idx_time_entries_project_date",
-          "columns": [
-            "project_id",
-            "date"
-          ],
+          "columns": ["project_id", "date"],
           "isUnique": false
         },
         "idx_time_entries_task_date": {
           "name": "idx_time_entries_task_date",
-          "columns": [
-            "task_id",
-            "date"
-          ],
+          "columns": ["task_id", "date"],
           "isUnique": false
         },
         "idx_time_entries_area_date": {
           "name": "idx_time_entries_area_date",
-          "columns": [
-            "area_id",
-            "date"
-          ],
+          "columns": ["area_id", "date"],
           "isUnique": false
         },
         "idx_time_entries_start": {
           "name": "idx_time_entries_start",
-          "columns": [
-            "start_at"
-          ],
+          "columns": ["start_at"],
           "isUnique": false
         },
         "idx_time_entries_import_batch": {
           "name": "idx_time_entries_import_batch",
-          "columns": [
-            "import_batch_id"
-          ],
+          "columns": ["import_batch_id"],
           "isUnique": false
         }
       },
@@ -8657,12 +7957,8 @@
           "name": "time_entries_import_batch_id_life_import_batches_id_fk",
           "tableFrom": "time_entries",
           "tableTo": "life_import_batches",
-          "columnsFrom": [
-            "import_batch_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["import_batch_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -8670,12 +7966,8 @@
           "name": "time_entries_source_id_sources_id_fk",
           "tableFrom": "time_entries",
           "tableTo": "sources",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -8881,46 +8173,33 @@
       "indexes": {
         "uq_training_sessions_external": {
           "name": "uq_training_sessions_external",
-          "columns": [
-            "external_id"
-          ],
+          "columns": ["external_id"],
           "isUnique": true,
           "where": "\"training_sessions\".\"external_id\" IS NOT NULL"
         },
         "idx_training_sessions_source": {
           "name": "idx_training_sessions_source",
-          "columns": [
-            "source_id"
-          ],
+          "columns": ["source_id"],
           "isUnique": false
         },
         "idx_training_sessions_status": {
           "name": "idx_training_sessions_status",
-          "columns": [
-            "status"
-          ],
+          "columns": ["status"],
           "isUnique": false
         },
         "idx_training_sessions_superseded": {
           "name": "idx_training_sessions_superseded",
-          "columns": [
-            "superseded_by"
-          ],
+          "columns": ["superseded_by"],
           "isUnique": false
         },
         "idx_training_sessions_corrects": {
           "name": "idx_training_sessions_corrects",
-          "columns": [
-            "corrects_id"
-          ],
+          "columns": ["corrects_id"],
           "isUnique": false
         },
         "idx_training_sessions_date_activity": {
           "name": "idx_training_sessions_date_activity",
-          "columns": [
-            "date",
-            "activity_type"
-          ],
+          "columns": ["date", "activity_type"],
           "isUnique": false
         }
       },
@@ -8929,12 +8208,8 @@
           "name": "training_sessions_source_id_sources_id_fk",
           "tableFrom": "training_sessions",
           "tableTo": "sources",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -9080,23 +8355,17 @@
       "indexes": {
         "uq_intelligence_alert_states_alert": {
           "name": "uq_intelligence_alert_states_alert",
-          "columns": [
-            "alert_id"
-          ],
+          "columns": ["alert_id"],
           "isUnique": true
         },
         "idx_intelligence_alert_states_area": {
           "name": "idx_intelligence_alert_states_area",
-          "columns": [
-            "area"
-          ],
+          "columns": ["area"],
           "isUnique": false
         },
         "idx_intelligence_alert_states_source": {
           "name": "idx_intelligence_alert_states_source",
-          "columns": [
-            "source_id"
-          ],
+          "columns": ["source_id"],
           "isUnique": false
         }
       },
@@ -9105,12 +8374,8 @@
           "name": "intelligence_alert_states_source_id_sources_id_fk",
           "tableFrom": "intelligence_alert_states",
           "tableTo": "sources",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -9280,30 +8545,22 @@
       "indexes": {
         "uq_adaptation_decisions_proposal": {
           "name": "uq_adaptation_decisions_proposal",
-          "columns": [
-            "proposal_id"
-          ],
+          "columns": ["proposal_id"],
           "isUnique": true
         },
         "idx_adaptation_decisions_created": {
           "name": "idx_adaptation_decisions_created",
-          "columns": [
-            "created_at"
-          ],
+          "columns": ["created_at"],
           "isUnique": false
         },
         "idx_adaptation_decisions_status": {
           "name": "idx_adaptation_decisions_status",
-          "columns": [
-            "status"
-          ],
+          "columns": ["status"],
           "isUnique": false
         },
         "idx_adaptation_decisions_source": {
           "name": "idx_adaptation_decisions_source",
-          "columns": [
-            "source_id"
-          ],
+          "columns": ["source_id"],
           "isUnique": false
         }
       },
@@ -9312,12 +8569,8 @@
           "name": "adaptation_decisions_source_id_sources_id_fk",
           "tableFrom": "adaptation_decisions",
           "tableTo": "sources",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -9589,82 +8842,57 @@
       "indexes": {
         "idx_personal_obs_date": {
           "name": "idx_personal_obs_date",
-          "columns": [
-            "local_date"
-          ],
+          "columns": ["local_date"],
           "isUnique": false
         },
         "idx_personal_obs_area_date": {
           "name": "idx_personal_obs_area_date",
-          "columns": [
-            "area_id",
-            "local_date"
-          ],
+          "columns": ["area_id", "local_date"],
           "isUnique": false
         },
         "idx_personal_obs_kind_date": {
           "name": "idx_personal_obs_kind_date",
-          "columns": [
-            "kind",
-            "local_date"
-          ],
+          "columns": ["kind", "local_date"],
           "isUnique": false
         },
         "idx_personal_obs_status_date": {
           "name": "idx_personal_obs_status_date",
-          "columns": [
-            "status",
-            "local_date"
-          ],
+          "columns": ["status", "local_date"],
           "isUnique": false
         },
         "idx_personal_obs_source": {
           "name": "idx_personal_obs_source",
-          "columns": [
-            "source_id"
-          ],
+          "columns": ["source_id"],
           "isUnique": false
         },
         "idx_personal_obs_superseded": {
           "name": "idx_personal_obs_superseded",
-          "columns": [
-            "superseded_by"
-          ],
+          "columns": ["superseded_by"],
           "isUnique": false
         },
         "idx_personal_obs_corrects": {
           "name": "idx_personal_obs_corrects",
-          "columns": [
-            "corrects_id"
-          ],
+          "columns": ["corrects_id"],
           "isUnique": false
         },
         "idx_personal_obs_task": {
           "name": "idx_personal_obs_task",
-          "columns": [
-            "related_task_id"
-          ],
+          "columns": ["related_task_id"],
           "isUnique": false
         },
         "idx_personal_obs_project": {
           "name": "idx_personal_obs_project",
-          "columns": [
-            "related_project_id"
-          ],
+          "columns": ["related_project_id"],
           "isUnique": false
         },
         "idx_personal_obs_goal": {
           "name": "idx_personal_obs_goal",
-          "columns": [
-            "related_goal_id"
-          ],
+          "columns": ["related_goal_id"],
           "isUnique": false
         },
         "idx_personal_obs_study_session": {
           "name": "idx_personal_obs_study_session",
-          "columns": [
-            "related_study_session_id"
-          ],
+          "columns": ["related_study_session_id"],
           "isUnique": false
         }
       },
@@ -9673,12 +8901,8 @@
           "name": "personal_observations_source_id_sources_id_fk",
           "tableFrom": "personal_observations",
           "tableTo": "sources",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -9686,12 +8910,8 @@
           "name": "personal_observations_related_task_id_tasks_id_fk",
           "tableFrom": "personal_observations",
           "tableTo": "tasks",
-          "columnsFrom": [
-            "related_task_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["related_task_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -9699,12 +8919,8 @@
           "name": "personal_observations_related_project_id_projects_id_fk",
           "tableFrom": "personal_observations",
           "tableTo": "projects",
-          "columnsFrom": [
-            "related_project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["related_project_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -9712,12 +8928,8 @@
           "name": "personal_observations_related_goal_id_goals_id_fk",
           "tableFrom": "personal_observations",
           "tableTo": "goals",
-          "columnsFrom": [
-            "related_goal_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["related_goal_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -9725,12 +8937,8 @@
           "name": "personal_observations_related_study_session_id_study_sessions_id_fk",
           "tableFrom": "personal_observations",
           "tableTo": "study_sessions",
-          "columnsFrom": [
-            "related_study_session_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["related_study_session_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -9738,12 +8946,8 @@
           "name": "personal_observations_related_course_id_courses_id_fk",
           "tableFrom": "personal_observations",
           "tableTo": "courses",
-          "columnsFrom": [
-            "related_course_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["related_course_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -9751,12 +8955,8 @@
           "name": "personal_observations_superseded_by_personal_observations_id_fk",
           "tableFrom": "personal_observations",
           "tableTo": "personal_observations",
-          "columnsFrom": [
-            "superseded_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["superseded_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -9764,12 +8964,8 @@
           "name": "personal_observations_corrects_id_personal_observations_id_fk",
           "tableFrom": "personal_observations",
           "tableTo": "personal_observations",
-          "columnsFrom": [
-            "corrects_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["corrects_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -9878,25 +9074,17 @@
       "indexes": {
         "uq_weekly_plan_items_task": {
           "name": "uq_weekly_plan_items_task",
-          "columns": [
-            "plan_id",
-            "task_id"
-          ],
+          "columns": ["plan_id", "task_id"],
           "isUnique": true
         },
         "uq_weekly_plan_items_position": {
           "name": "uq_weekly_plan_items_position",
-          "columns": [
-            "plan_id",
-            "position"
-          ],
+          "columns": ["plan_id", "position"],
           "isUnique": true
         },
         "idx_weekly_plan_items_task": {
           "name": "idx_weekly_plan_items_task",
-          "columns": [
-            "task_id"
-          ],
+          "columns": ["task_id"],
           "isUnique": false
         }
       },
@@ -9905,12 +9093,8 @@
           "name": "weekly_plan_items_plan_id_weekly_plans_id_fk",
           "tableFrom": "weekly_plan_items",
           "tableTo": "weekly_plans",
-          "columnsFrom": [
-            "plan_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["plan_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -9918,12 +9102,8 @@
           "name": "weekly_plan_items_task_id_tasks_id_fk",
           "tableFrom": "weekly_plan_items",
           "tableTo": "tasks",
-          "columnsFrom": [
-            "task_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["task_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -10029,16 +9209,12 @@
       "indexes": {
         "uq_weekly_plans_week": {
           "name": "uq_weekly_plans_week",
-          "columns": [
-            "week_start"
-          ],
+          "columns": ["week_start"],
           "isUnique": true
         },
         "idx_weekly_plans_source": {
           "name": "idx_weekly_plans_source",
-          "columns": [
-            "source_id"
-          ],
+          "columns": ["source_id"],
           "isUnique": false
         }
       },
@@ -10047,12 +9223,8 @@
           "name": "weekly_plans_source_id_sources_id_fk",
           "tableFrom": "weekly_plans",
           "tableTo": "sources",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -10163,17 +9335,12 @@
       "indexes": {
         "uq_finance_budgets_category_month": {
           "name": "uq_finance_budgets_category_month",
-          "columns": [
-            "category_id",
-            "effective_from"
-          ],
+          "columns": ["category_id", "effective_from"],
           "isUnique": true
         },
         "idx_finance_budgets_source": {
           "name": "idx_finance_budgets_source",
-          "columns": [
-            "source_id"
-          ],
+          "columns": ["source_id"],
           "isUnique": false
         }
       },
@@ -10182,12 +9349,8 @@
           "name": "finance_budgets_category_id_finance_categories_id_fk",
           "tableFrom": "finance_budgets",
           "tableTo": "finance_categories",
-          "columnsFrom": [
-            "category_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["category_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -10195,12 +9358,8 @@
           "name": "finance_budgets_source_id_sources_id_fk",
           "tableFrom": "finance_budgets",
           "tableTo": "sources",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -10303,18 +9462,12 @@
       "indexes": {
         "uq_personal_records_kind_ref": {
           "name": "uq_personal_records_kind_ref",
-          "columns": [
-            "kind",
-            "ref_id"
-          ],
+          "columns": ["kind", "ref_id"],
           "isUnique": true
         },
         "idx_personal_records_kind_status": {
           "name": "idx_personal_records_kind_status",
-          "columns": [
-            "kind",
-            "status"
-          ],
+          "columns": ["kind", "status"],
           "isUnique": false
         }
       },
