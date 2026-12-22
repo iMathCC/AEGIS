@@ -209,3 +209,8 @@ Nenhuma etapa contrata serviço. Limites a observar no plano Free: D1 (leituras/
 ### 6.20 Décimo sétimo deploy: caderninho para treino e saúde (2026-12-22)
 
 - Commit `85dd041c6dc06a9dc0c5b1aef2f4e8c0eb9cfe40` (PR #64; CI, CodeQL e E2E verdes). **Versão: `dc6149eb-aab6-4c3b-a87c-686a6012e40d`.** Rollback: `02e121a7-d89e-40c9-89ac-309a2e78d897`. Só frontend: sem migration, sem mudança de API ou secrets. Smoke: `/`, `/saude` e `/treinamento` 200, health 200, `auth/me` e `life/health/metrics` 401. Bundle `index-Djk_iDzG.js` igual ao build local.
+
+### 6.21 Décimo oitavo deploy: painéis de treino e saúde (2026-12-22)
+
+- Commit `92244216de4d99b928ecae9baa42ce151ea40d20` (PR #66; CI, CodeQL e E2E verdes). **Versão: `8a5d9a5a-aa48-46e3-a1a9-e4708732b131`.** Rollback: `dc6149eb-aab6-4c3b-a87c-686a6012e40d`. Só frontend: sem migration, sem mudança de API ou secrets. Smoke: `/`, `/saude` e `/treinamento` 200, health 200, `auth/me` 401. Bundle `index-DRiliZtI.js` igual ao build local.
+- **CI instável (registrado, não escondido):** a primeira execução do check obrigatório falhou por `HookTimeoutError` (10 s) no setup de `test/cockpit/daily-cycle.test.ts`, em runner lento; o PR não tocava a API. A reexecução passou. O limite de hooks da API foi elevado para 30 s.
