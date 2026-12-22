@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import type { CreateTaskBody, TaskDto, UpdateTaskBody } from '@personal-os/shared';
 import { EmptyState, ErrorPanel, LoadingPanel } from '@/components/states';
+import { OriginChips } from '@/components/OriginChips';
 import { Button } from '@/components/ui/button';
 import type { AccountSummary } from '@/features/auth/use-session';
 import { formatLocalDate, priorityLabel, taskStatusLabel } from '@/features/projects/format';
@@ -289,7 +290,7 @@ export function TasksPage({ account }: TasksPageProps) {
                           <span className="block text-sm font-medium">{task.title}</span>
                           <span className="mt-1 block text-xs text-muted-foreground">
                             {taskStatusLabel(task.status)} · {priorityLabel(task.priority)} ·{' '}
-                            {formatLocalDate(task.dueDate)} · {task.projectTitle ?? 'Sem projeto'}
+                            {formatLocalDate(task.dueDate)}
                           </span>
                           <span className="mt-1 block text-xs text-muted-foreground">
                             {task.dependencyState === 'blocked'
@@ -300,6 +301,13 @@ export function TasksPage({ account }: TasksPageProps) {
                             {task.overdue ? ' · atrasada' : ''}
                           </span>
                         </button>
+                        <div className="w-full">
+                          <OriginChips
+                            projectId={task.projectId}
+                            projectTitle={task.projectTitle}
+                            goalId={task.goalId}
+                          />
+                        </div>
                         {task.status !== 'completed' && task.status !== 'cancelled' && (
                           <Button
                             type="button"

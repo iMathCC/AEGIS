@@ -39,6 +39,13 @@ test.describe('Navegação v2', () => {
       'true',
     );
 
+    // Mapa meta → projeto → tarefa: estado vazio com próximo passo.
+    await page.goto('/planejar');
+    await page.getByRole('link', { name: /Mapa: meta/ }).click();
+    await expect(page).toHaveURL(/\/planejar\/mapa$/);
+    await expect(page.getByText('Ainda não há nada para mapear')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Criar uma meta' })).toBeVisible();
+
     // Paleta: Ctrl+K, busca sem acento, Enter navega.
     await page.keyboard.press('Control+k');
     const palette = page.getByRole('dialog', { name: 'Paleta de comandos' });
