@@ -23,6 +23,7 @@ import { lifeRoutes } from './modules/life/routes';
 import { planningRoutes } from './modules/planning/routes';
 import { projectsRoutes } from './modules/projects/routes';
 import { studiesRoutes } from './modules/studies/routes';
+import { financeBudgetRoutes } from './modules/finance-budgets/routes';
 import { weeklyPlanRoutes } from './modules/weekly-plan/routes';
 import { tasksRoutes } from './modules/tasks/routes';
 
@@ -75,6 +76,7 @@ export function createApp() {
   app.route('/api/v1/observations', observationsRoutes);
   app.route('/api/v1/export', exportRoutes);
   app.route('/api/v1/weekly-plan', weeklyPlanRoutes);
+  app.route('/api/v1/finance-budgets', financeBudgetRoutes);
 
   app.notFound((c) => {
     return c.json(

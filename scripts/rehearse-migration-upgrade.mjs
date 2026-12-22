@@ -236,9 +236,13 @@ try {
   );
   check(
     'tabelas novas criadas',
-    ['weekly_plans', 'weekly_plan_items', 'personal_observations', 'recovery_code_rotations'].every(
-      (t) => tables(db).includes(t),
-    ),
+    [
+      'weekly_plans',
+      'weekly_plan_items',
+      'personal_observations',
+      'recovery_code_rotations',
+      'finance_budgets',
+    ].every((t) => tables(db).includes(t)),
   );
   check(
     'coluna nova sessions.last_reauthenticated_at nula nas sessões antigas',

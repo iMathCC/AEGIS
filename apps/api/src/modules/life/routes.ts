@@ -17,6 +17,7 @@ import type { IdempotentResult } from '../operations/idempotency';
 import { LIFE_ADAPTERS } from './adapters';
 import {
   commitImport,
+  archiveRecord,
   correctRecord,
   createRecord,
   getDashboard,
@@ -187,6 +188,20 @@ for (const adapter of LIFE_ADAPTERS) {
         adapter.domain,
         c.req.param('id'),
         input,
+        ifMatchVersion(c),
+      ),
+    );
+  });
+
+  lifeRoutes.delete(`/${adapter.path}/:id`, async (c) => {
+    parseQuery(c, lifeEmptyQuerySchema);
+    return idempotentResponse(
+      c,
+      await archiveRecord(
+        await context(c),
+        mutating(c),
+        adapter.domain,
+        c.req.param('id'),
         ifMatchVersion(c),
       ),
     );

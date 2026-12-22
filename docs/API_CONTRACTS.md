@@ -611,6 +611,9 @@ Export retorna `Content-Disposition` e checksum no header `X-Content-SHA256`.
 | --- | --- | --- |
 | GET | `/weekly-plan?weekStart=YYYY-MM-DD` | Semana (default: corrente no fuso da conta; `weekStart` deve ser segunda-feira). Devolve `plan` (ou `null`), `items` com estado derivado, `progress`, `capacity`, até 30 `candidates` ordenadas com motivos e `limitations` |
 | PUT | `/weekly-plan` | `{ weekStart, taskIds[1..5], intention? }`. `Idempotency-Key` obrigatório. Cria (201, sem `If-Match`) ou substitui (200, exige `If-Match` com a versão atual). `409` em versão divergente; `400` para semana encerrada, fora de segunda-feira, 0 ou mais de 5 tarefas, repetidas ou tarefa não aberta; `404` para tarefa inexistente |
+| GET | `/finance-budgets?month=YYYY-MM` | Orçamentos em vigor no mês (linha mais recente com `effectiveFrom <= month` por categoria; limite 0 encerra). Cada item traz `limitCents`, `effectiveFrom`, `version`, `spentCents` (despesas ativas da categoria no mês), `remainingCents`, `ratio`, `level` (`ok` < 80%, `warning` ≥ 80%, `over` > 100%), `projectedCents` (linear, só após 20% do mês) e `atRisk`. Algoritmo `finance-budget-v1` |
+| PUT | `/finance-budgets/:categoryId` | `{ month, limitCents }` (centavos, 0 encerra). `Idempotency-Key` obrigatório. Cria (201, sem `If-Match`) ou atualiza o orçamento do mês (200, exige `If-Match`). `409` em versão divergente; `400` para mês encerrado ou categoria de receita; `404` para categoria inexistente/arquivada |
+| DELETE | `/life/<domínio>/:id` | Arquiva o registro (`status = archived`, versão +1, auditoria `delete`): sai das listagens e resumos, permanece no banco e no histórico. Exige `Idempotency-Key` e `If-Match`. `409` para versão divergente, registro inativo ou conta com lançamentos/patrimônio ativos |
 
 ### 6.1 Exportação implementada (D2 F5)
 

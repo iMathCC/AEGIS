@@ -16,6 +16,7 @@ import adaptationMigration from '../../migrations/0012_chilly_praxagora.sql?raw'
 import observationsMigration from '../../migrations/0013_overrated_nebula.sql?raw';
 import d55AuthRecoveryMigration from '../../migrations/0014_black_thunderbolts.sql?raw';
 import weeklyPlansMigration from '../../migrations/0015_empty_mercury.sql?raw';
+import financeBudgetsMigration from '../../migrations/0016_sparkling_outlaw_kid.sql?raw';
 
 export type Binding = string | number | null | Uint8Array | ArrayBuffer;
 
@@ -33,6 +34,7 @@ export function testDb(): D1Database {
 // Ordem inversa das dependências: filhos antes dos pais, para que o DROP não
 // viole FKs remanescentes. Inclui as tabelas da migração 0003.
 const DROP_ORDER = [
+  'finance_budgets',
   'weekly_plan_items',
   'weekly_plans',
   'personal_observations',
@@ -331,9 +333,20 @@ export async function applyWeeklyPlansSchema(): Promise<void> {
   await applyWeeklyPlansMigration();
 }
 
+/** Apenas a migração 0016, para testes de upgrade a partir da migração 0015. */
+export async function applyFinanceBudgetsMigration(): Promise<void> {
+  await applyMigration(financeBudgetsMigration);
+}
+
+/** Schema completo incluindo orçamentos de finanças. */
+export async function applyFinanceBudgetsSchema(): Promise<void> {
+  await applyWeeklyPlansSchema();
+  await applyFinanceBudgetsMigration();
+}
+
 /** Schema completo até a entrega atual. */
 export async function applyCurrentSchema(): Promise<void> {
-  await applyWeeklyPlansSchema();
+  await applyFinanceBudgetsSchema();
 }
 
 export async function all<T>(sql: string, ...values: Binding[]): Promise<T[]> {

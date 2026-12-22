@@ -44,6 +44,8 @@ import {
 } from './adapters';
 
 const READ_LIMIT = 200;
+/** Resumos agregam em memória; teto maior que o de listagem para não truncar um mês comum. */
+const SUMMARY_LIMIT = 5000;
 const MANUAL_SOURCE_ID = 'src_manual';
 const IMPORT_SOURCE_ID = 'src_import';
 
@@ -491,6 +493,69 @@ export async function correctRecord(
   );
 }
 
+/**
+ * Remove um registro da visão ativa sem apagar nada: o estado vira `archived`, a linha e o
+ * histórico permanecem e a operação é auditada. Conta com lançamentos ou patrimônio ativos
+ * não pode ser arquivada (os valores ficariam órfãos nos cálculos).
+ */
+export async function archiveRecord(
+  ctx: LifeContext,
+  request: MutatingRequest,
+  domain: LifeDomainDto,
+  id: string,
+  expectedVersion?: number,
+): Promise<IdempotentResult> {
+  const adapter = adapterFor(domain);
+  let current: LifeRow | undefined;
+
+  return executeIdempotent(
+    {
+      ...mutationContext(ctx, request),
+      validate: async () => {
+        current = await rowById(ctx, adapter, id);
+        if (expectedVersion === undefined || expectedVersion !== Number(current.version)) {
+          throw conflict('Versão do registro divergente.');
+        }
+        if (current.status !== 'active') throw conflict('Registro não está ativo.');
+        if (domain === 'finance_accounts') {
+          const used = (await ctx.db.all(sql`
+            SELECT
+              (SELECT COUNT(*) FROM finance_transactions WHERE account_id = ${id} AND status = 'active') AS tx,
+              (SELECT COUNT(*) FROM finance_balance_items WHERE account_id = ${id} AND status = 'active') AS bal
+          `)) as Array<{ tx: number; bal: number }>;
+          if (Number(used[0]?.tx ?? 0) + Number(used[0]?.bal ?? 0) > 0) {
+            throw conflict('A conta possui lançamentos ou patrimônio ativos; arquive-os antes.');
+          }
+        }
+      },
+    },
+    ({ opId }) => {
+      if (current === undefined) throw conflict('Registro não disponível para arquivamento.');
+      const version = Number(current.version) + 1;
+      return {
+        status: 200 as const,
+        bodyJson: envelope(
+          ctx.requestId,
+          adapter.toDto({ ...current, status: 'archived', version }),
+        ),
+        statements: [
+          updateStatement(
+            adapter.table,
+            {
+              status: 'archived',
+              version,
+              updated_operation_id: opId,
+              updated_at: ctx.now,
+            },
+            id,
+          ),
+          audit(ctx, adapter.entityType, id, 'delete', { id, version, status: 'archived' }),
+        ],
+      };
+    },
+  );
+}
+
 /* ----------------------------------------------------------- Importação */
 
 function normalizeHeader(value: string): string {
@@ -774,11 +839,11 @@ export async function getFinanceSummary(ctx: LifeContext, query: LifePeriodQuery
   const { from, to } = toPeriod(query);
   const transactions = (await ctx.db.all(sql`
     SELECT kind, amount_cents, date, category_id FROM finance_transactions
-    WHERE date >= ${from} AND date <= ${to} LIMIT ${READ_LIMIT}
+    WHERE status = 'active' AND date >= ${from} AND date <= ${to} LIMIT ${SUMMARY_LIMIT}
   `)) as LifeRow[];
   const balanceItems = (await ctx.db.all(sql`
     SELECT kind, amount_cents, date FROM finance_balance_items
-    WHERE date >= ${from} AND date <= ${to} LIMIT ${READ_LIMIT}
+    WHERE status = 'active' AND date >= ${from} AND date <= ${to} LIMIT ${SUMMARY_LIMIT}
   `)) as LifeRow[];
   const accounts = (await ctx.db.all(sql`
     SELECT id, include_in_patrimony FROM finance_accounts
@@ -804,8 +869,10 @@ export async function getFinanceSummary(ctx: LifeContext, query: LifePeriodQuery
   });
   const limitations = [
     ...result.limitations,
-    ...(transactions.length === READ_LIMIT || balanceItems.length === READ_LIMIT
-      ? ['Consulta limitada a 200 registros por origem; o período pode estar incompleto.']
+    ...(transactions.length === SUMMARY_LIMIT || balanceItems.length === SUMMARY_LIMIT
+      ? [
+          `Consulta limitada a ${SUMMARY_LIMIT} registros por origem; o período pode estar incompleto.`,
+        ]
       : []),
   ];
   return financeSummaryDtoSchema.parse({ ...result, limitations });
@@ -816,7 +883,7 @@ export async function getHealthSummary(ctx: LifeContext, query: LifePeriodQuery)
   const rows = (await ctx.db.all(sql`
     SELECT m.key AS metric_key, o.date AS date, o.value AS value
     FROM health_observations o INNER JOIN health_metrics m ON m.id = o.metric_id
-    WHERE o.date >= ${from} AND o.date <= ${to}
+    WHERE o.status = 'active' AND o.date >= ${from} AND o.date <= ${to}
     ORDER BY o.date DESC LIMIT ${READ_LIMIT}
   `)) as LifeRow[];
   return healthSummaryDtoSchema.parse(
@@ -836,7 +903,7 @@ export async function getTrainingSummary(ctx: LifeContext, query: LifePeriodQuer
   const { from, to } = toPeriod(query);
   const rows = (await ctx.db.all(sql`
     SELECT activity_type, date, duration_minutes, volume, distance_meters, intensity
-    FROM training_sessions WHERE date >= ${from} AND date <= ${to}
+    FROM training_sessions WHERE status = 'active' AND date >= ${from} AND date <= ${to}
     ORDER BY date DESC LIMIT ${READ_LIMIT}
   `)) as LifeRow[];
   const result = computeTrainingSummary(
@@ -868,10 +935,10 @@ export async function getReadingSummary(ctx: LifeContext, query: LifePeriodQuery
   `)) as LifeRow[];
   const sessions = (await ctx.db.all(sql`
     SELECT material_id, date, minutes, pages_read FROM reading_sessions
-    WHERE date >= ${from} AND date <= ${to} LIMIT ${READ_LIMIT}
+    WHERE status = 'active' AND date >= ${from} AND date <= ${to} LIMIT ${READ_LIMIT}
   `)) as LifeRow[];
   const notes = (await ctx.db.all(sql`
-    SELECT id FROM reading_notes WHERE date >= ${from} AND date <= ${to} LIMIT ${READ_LIMIT}
+    SELECT id FROM reading_notes WHERE status = 'active' AND date >= ${from} AND date <= ${to} LIMIT ${READ_LIMIT}
   `)) as LifeRow[];
   const result = computeReadingSummary(
     from,
@@ -896,7 +963,7 @@ export async function getTimeSummary(ctx: LifeContext, query: LifePeriodQuery) {
   const { from, to } = toPeriod(query);
   const entries = (await ctx.db.all(sql`
     SELECT id, date, start_at, end_at, duration_minutes, project_id, task_id, area_id
-    FROM time_entries WHERE date >= ${from} AND date <= ${to}
+    FROM time_entries WHERE status = 'active' AND date >= ${from} AND date <= ${to}
     ORDER BY date DESC LIMIT ${READ_LIMIT}
   `)) as LifeRow[];
   const taskIds = [
