@@ -132,6 +132,11 @@ Executada com `wrangler` autenticado; apenas `SELECT`, `list`, `info`. Nenhum da
 - **Smoke test (sem autenticação):** `/` 200, `/planejar/mapa` 200, `/api/v1/health` 200, `/api/v1/auth/me` 401, `/api/v1/tasks` 401, HSTS e CSP presentes.
 - **Pendente (proprietário):** aceitar a atualização do PWA e conferir o Mapa (Planejar) e os chips de origem na lista de Tarefas.
 
+### 6.11 Oitavo deploy: acabamento (Fase 13) (2026-12-22)
+- Commit `a6506a544755056861b8660e98a9b6d3564728ba` da `main` (CI verde; PR #40). **Versão em produção: `f7479f53-8dca-41c3-9e2c-bff819786fb4`.** Versão anterior (rollback): `0602da0f-a6a2-4ac1-85ba-77fc72ed39b7`. Sem mudança de banco, `RP_ID`, `ORIGIN`, `RP_NAME` ou secrets.
+- **Autorização:** a partir de 2026-12-22 o proprietário autorizou, de forma permanente neste projeto, commits, merge e deploy sem pedido prévio. Migrations remotas, escrita em dados de produção, secrets, DNS/domínio, `RP_ID` e `ORIGIN` continuam exigindo autorização específica.
+- **Smoke test (sem autenticação):** `/` 200, `/planejar/mapa` 200, `/api/v1/health` 200, `/api/v1/auth/me` 401, `/api/v1/tasks` 401, HSTS e CSP presentes.
+
 ## 7. Portas de autorização (todas exigem "sim" explícito do proprietário)
 | Porta | Operação | Natureza |
 |---|---|---|
