@@ -1,15 +1,21 @@
 import type { UserDto } from '@personal-os/shared';
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { NavLink, useLocation } from 'react-router';
+import { Link, NavLink, useLocation } from 'react-router';
 import { AegisMark } from '@/components/brand/AegisMark';
 import { Icon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import {
+  DESTINATIONS,
+  MORE_ITEMS,
+  SETTINGS_ITEM,
+  destinationFor,
+  destinationItems,
   findNavigationItem,
   isCurrentNavigationItem,
-  navigationSections,
   type NavigationItem,
 } from '@/lib/navigation';
+import { BottomBar } from './BottomBar';
+import { CommandPalette } from './CommandPalette';
 import { nextFocusTarget } from './focus-trap';
 
 interface AppShellProps {
@@ -26,75 +32,97 @@ function NavigationLinks({
   firstLinkRef?: RefObject<HTMLAnchorElement | null>;
 }) {
   const location = useLocation();
+  const currentDestination = destinationFor(location.pathname);
+  const currentItem = findNavigationItem(location.pathname);
 
-  const sections = navigationSections();
+  const itemClass = (active: boolean) =>
+    `flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring ${
+      active
+        ? 'bg-primary/10 font-medium text-primary'
+        : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
+    }`;
 
-  const renderItem = (item: NavigationItem) => {
-    const active = isCurrentNavigationItem(location.pathname, item);
-    return (
-      <li key={item.key}>
-        <NavLink
-          to={item.path}
-          end={item.path === '/'}
-          ref={item.key === 'overview' ? firstLinkRef : undefined}
-          onClick={onNavigate}
-          aria-current={active ? 'page' : undefined}
-          className={`flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring ${
-            active
-              ? 'bg-primary/10 font-medium text-primary'
-              : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
-          }`}
-        >
-          <Icon name={item.key} size={18} className="shrink-0" />
-          <span className="truncate">{item.label}</span>
-          {item.availability !== 'available' && (
-            <span
-              className="ml-auto size-1.5 shrink-0 rounded-full bg-muted-foreground/60"
-              title={item.availability === 'planned' ? 'Em preparação' : 'Não configurada'}
-            />
-          )}
-        </NavLink>
-      </li>
-    );
-  };
+  const itemLink = (item: NavigationItem) => (
+    <li key={item.key}>
+      <NavLink
+        to={item.path}
+        end={item.path === '/'}
+        onClick={onNavigate}
+        aria-current={isCurrentNavigationItem(location.pathname, item) ? 'page' : undefined}
+        className={itemClass(isCurrentNavigationItem(location.pathname, item))}
+      >
+        <Icon name={item.key} size={18} className="shrink-0" />
+        <span className="truncate">{item.label}</span>
+        {item.availability !== 'available' && (
+          <span
+            className="ml-auto size-1.5 shrink-0 rounded-full bg-muted-foreground/60"
+            title={item.availability === 'planned' ? 'Em preparação' : 'Não configurada'}
+          />
+        )}
+      </NavLink>
+    </li>
+  );
 
+  const moreHasCurrent =
+    currentItem !== undefined && MORE_ITEMS.some((item) => item.key === currentItem.key);
   const labelClass =
     'px-3 text-[10px] font-semibold tracking-[0.16em] text-muted-foreground/80 uppercase';
 
   return (
     <nav aria-label="Navegação principal" className="space-y-6">
-      {sections.map((section) => {
-        const list = <ul className="mt-2 space-y-1">{section.items.map(renderItem)}</ul>;
-        if (!section.collapsible) {
+      <ul className="space-y-1">
+        {DESTINATIONS.map((destination, index) => {
+          const active = currentDestination?.id === destination.id;
+          const exact = location.pathname === destination.path;
+          // Os itens do destino ativo aparecem logo abaixo: o contexto vem junto.
+          const children = active
+            ? destinationItems(destination).filter((item) => item.path !== destination.path)
+            : [];
           return (
-            <div key={section.id}>
-              <p className={labelClass}>{section.label}</p>
-              {list}
-            </div>
+            <li key={destination.id}>
+              <Link
+                to={destination.path}
+                ref={index === 0 ? firstLinkRef : undefined}
+                onClick={onNavigate}
+                aria-current={exact ? 'page' : active ? 'true' : undefined}
+                className={itemClass(active)}
+              >
+                <Icon name={destination.iconKey} size={18} className="shrink-0" />
+                <span className="truncate">{destination.label}</span>
+              </Link>
+              {children.length > 0 && (
+                <ul className="mt-1 mb-2 ml-5 space-y-0.5 border-l border-border pl-2">
+                  {children.map(itemLink)}
+                </ul>
+              )}
+            </li>
           );
-        }
-        const containsCurrent = section.items.some((item) =>
-          isCurrentNavigationItem(location.pathname, item),
-        );
-        return (
-          // `key` inclui o estado: ao navegar para dentro da seção ela reabre sozinha.
-          <details key={`${section.id}-${containsCurrent}`} open={containsCurrent}>
-            <summary
-              className={`${labelClass} flex min-h-11 cursor-pointer items-center rounded-lg hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring`}
-            >
-              {section.label}
-              <span className="ml-2 font-normal normal-case">({section.items.length})</span>
-            </summary>
-            {list}
-          </details>
-        );
-      })}
+        })}
+      </ul>
+
+      <details key={`more-${moreHasCurrent}`} open={moreHasCurrent}>
+        <summary
+          className={`${labelClass} flex min-h-11 cursor-pointer items-center rounded-lg hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring`}
+        >
+          Mais
+          <span className="ml-2 font-normal normal-case">({MORE_ITEMS.length})</span>
+        </summary>
+        <ul className="mt-1 space-y-1">{MORE_ITEMS.map(itemLink)}</ul>
+      </details>
+
+      {SETTINGS_ITEM !== undefined && (
+        <div>
+          <p className={labelClass}>Sistema</p>
+          <ul className="mt-2 space-y-1">{itemLink(SETTINGS_ITEM)}</ul>
+        </div>
+      )}
     </nav>
   );
 }
 
 export function AppShell({ user, children, onSignOut }: AppShellProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
   const location = useLocation();
@@ -104,6 +132,18 @@ export function AppShell({ user, children, onSignOut }: AppShellProps) {
   const background = useRef<HTMLDivElement>(null);
   const sidebar = useRef<HTMLElement>(null);
   const current = findNavigationItem(location.pathname);
+
+  // Ctrl/Cmd+K abre a paleta de comandos de qualquer tela.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setPaletteOpen((open) => !open);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   const closeMenu = useCallback(() => {
     setMenuOpen(false);
@@ -235,19 +275,40 @@ export function AppShell({ user, children, onSignOut }: AppShellProps) {
           </Button>
           <div className="min-w-0">
             <p className="text-[10px] font-semibold tracking-[0.16em] text-primary uppercase">
-              {current ? 'AEGIS' : 'Navegação'}
+              {current || destinationFor(location.pathname) ? 'AEGIS' : 'Navegação'}
             </p>
             <h1 className="truncate text-sm font-semibold sm:text-base">
-              {current?.label ?? 'Página não encontrada'}
+              {current?.label ??
+                destinationFor(location.pathname)?.label ??
+                'Página não encontrada'}
             </h1>
           </div>
-          <span className="ml-auto hidden text-xs text-muted-foreground sm:block">pt-BR</span>
+          <Button
+            type="button"
+            variant="outline"
+            className="ml-auto min-h-11 gap-2 text-muted-foreground"
+            aria-label="Buscar página ou ação"
+            aria-keyshortcuts="Control+K Meta+K"
+            onClick={() => setPaletteOpen(true)}
+          >
+            <Icon name="search" size={16} />
+            <span className="hidden sm:inline">Buscar</span>
+            <kbd className="hidden rounded border border-border px-1.5 text-[10px] sm:inline">
+              Ctrl K
+            </kbd>
+          </Button>
         </header>
 
-        <main id="main-content" className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+        <main
+          id="main-content"
+          className="mx-auto w-full max-w-6xl px-4 pt-6 pb-28 sm:px-6 sm:pt-8 lg:pb-8"
+        >
           {children}
         </main>
+        <BottomBar moreOpen={menuOpen} onOpenMore={() => setMenuOpen(true)} />
       </div>
+
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
 
       {menuOpen && (
         <div className="fixed inset-0 z-40 lg:hidden">

@@ -3,7 +3,10 @@ import {
   availabilityLabel,
   findNavigationItem,
   isPathActive,
-  navigationSections,
+  DESTINATIONS,
+  MORE_ITEMS,
+  SETTINGS_ITEM,
+  destinationFor,
   NAVIGATION_GROUPS,
   NAVIGATION_ITEMS,
 } from '@/lib/navigation';
@@ -28,7 +31,7 @@ describe('navegação principal', () => {
 
   it('apresenta o Cockpit como home e mantém um único item de operação diária', () => {
     const cockpit = findNavigationItem('/');
-    expect(cockpit).toMatchObject({ key: 'overview', label: 'Cockpit', path: '/' });
+    expect(cockpit).toMatchObject({ key: 'overview', label: 'Hoje', path: '/' });
     expect(NAVIGATION_ITEMS.some((item) => item.key === 'today')).toBe(false);
     expect(NAVIGATION_ITEMS.some((item) => item.path === '/hoje')).toBe(false);
     expect(findNavigationItem('/visao-geral')).toBeUndefined();
@@ -48,28 +51,25 @@ describe('navegação principal', () => {
     expect(availabilityLabel('planned')).toBe('Em preparação');
   });
 
-  it('separa a rotina diária das áreas de análise sem perder nem duplicar itens', () => {
-    const sections = navigationSections();
-    expect(sections.map((section) => section.id)).toEqual(['daily', 'analysis', 'life', 'system']);
-    const keys = sections.flatMap((section) => section.items.map((item) => item.key));
+  it('organiza tudo em cinco destinos + Mais + Configurações, sem perder nem duplicar itens', () => {
+    expect(DESTINATIONS.map((d) => d.id)).toEqual(['today', 'week', 'plan', 'review', 'life']);
+    const keys = [
+      ...DESTINATIONS.flatMap((d) => d.keys),
+      ...MORE_ITEMS.map((item) => item.key),
+      ...(SETTINGS_ITEM ? [SETTINGS_ITEM.key] : []),
+    ];
     expect(new Set(keys).size).toBe(keys.length);
     expect([...keys].sort()).toEqual(NAVIGATION_ITEMS.map((item) => item.key).sort());
-    const daily = sections[0]?.items.map((item) => item.key);
-    expect(daily).toEqual([
-      'overview',
-      'tasks',
-      'weeklyPlan',
-      'dailyReview',
-      'review',
-      'observations',
-      'goals',
-      'projects',
-      'execution',
-    ]);
-    expect(sections[0]?.collapsible).toBe(false);
-    expect(sections.filter((section) => section.collapsible).map((s) => s.id)).toEqual([
-      'analysis',
-      'life',
-    ]);
+  });
+
+  it('resolve o destino pela rota, inclusive páginas-índice', () => {
+    expect(destinationFor('/')?.id).toBe('today');
+    expect(destinationFor('/planejamento/semana')?.id).toBe('week');
+    expect(destinationFor('/objetivos')?.id).toBe('plan');
+    expect(destinationFor('/planejar')?.id).toBe('plan');
+    expect(destinationFor('/revisao-diaria')?.id).toBe('review');
+    expect(destinationFor('/estudos')?.id).toBe('life');
+    expect(destinationFor('/vida')?.id).toBe('life');
+    expect(destinationFor('/inexistente')).toBeUndefined();
   });
 });

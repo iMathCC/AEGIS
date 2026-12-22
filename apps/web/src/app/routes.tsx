@@ -43,7 +43,8 @@ import { TasksPage } from '@/features/tasks/TasksPage';
 import { DailyReviewPage, TodayPage } from '@/features/today';
 import { ObservationsPage } from '@/features/observations/ObservationsPage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
-import { NAVIGATION_ITEMS, type NavigationItem } from '@/lib/navigation';
+import { HubPage } from '@/features/hubs/HubPage';
+import { DESTINATIONS, NAVIGATION_ITEMS, type NavigationItem } from '@/lib/navigation';
 
 interface AppRoutesProps {
   account: AccountSummary;
@@ -79,6 +80,13 @@ export function AppRoutes({ account, onSignOut, onAccountRefresh }: AppRoutesPro
     <Routes>
       <Route path="/" element={<TodayPage timezone={account.user.timezone} />} />
       <Route path="/hoje" element={<Navigate to="/" replace />} />
+      {DESTINATIONS.filter((destination) => destination.hub).map((destination) => (
+        <Route
+          key={destination.id}
+          path={destination.path}
+          element={<HubPage destination={destination} />}
+        />
+      ))}
       <Route path="/visao-geral" element={<DashboardPage account={account} />} />
       <Route
         path="/revisao-diaria"

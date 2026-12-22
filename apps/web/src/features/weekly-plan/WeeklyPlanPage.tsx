@@ -33,6 +33,8 @@ export function WeeklyPlanPage() {
   const [offsetWeek, setOffsetWeek] = useState<string | undefined>(undefined);
   const [currentWeek, setCurrentWeek] = useState<string | null>(null);
   const state = useWeeklyPlan(offsetWeek);
+  // O aviso de "salvo" vive aqui: o editor é remontado quando a versão do plano muda.
+  const [notice, setNotice] = useState<string | null>(null);
 
   // A primeira resposta sem `weekStart` define a semana corrente do fuso da conta
   // (ajuste de estado durante a renderização, sem efeito).
@@ -79,6 +81,8 @@ export function WeeklyPlanPage() {
         key={`${data.weekStart}:${data.plan?.version ?? 0}`}
         data={data}
         editable={editable}
+        notice={notice}
+        onNotice={setNotice}
         onSaved={state.reload}
       />
     </div>
@@ -88,16 +92,20 @@ export function WeeklyPlanPage() {
 function WeekEditor({
   data,
   editable,
+  notice,
+  onNotice,
   onSaved,
 }: {
   data: WeeklyPlanDto;
   editable: boolean;
+  notice: string | null;
+  onNotice: (text: string | null) => void;
   onSaved: () => void;
 }) {
   const [draft, setDraft] = useState<DraftItem[]>(() => draftFromItems(data.items));
   const [intention, setIntention] = useState(data.plan?.intention ?? '');
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  const [message, setMessage] = useState<{ kind: 'error'; text: string } | null>(null);
 
   const dirty = isDirty(draft, data.items, intention, data.plan?.intention ?? null);
   const totals = plannedMinutes(draft);
@@ -107,6 +115,7 @@ function WeekEditor({
   async function save(): Promise<void> {
     setBusy(true);
     setMessage(null);
+    onNotice(null);
     try {
       await saveWeeklyPlan(
         {
@@ -116,7 +125,7 @@ function WeekEditor({
         },
         data.plan?.version,
       );
-      setMessage({ kind: 'ok', text: 'Plano da semana salvo.' });
+      onNotice('Plano da semana salvo.');
       onSaved();
     } catch (error) {
       setMessage({ kind: 'error', text: weeklyPlanError(error) });
@@ -231,7 +240,7 @@ function WeekEditor({
           </div>
         ) : null}
         <p role="status" aria-live="polite" className="mt-3 text-sm">
-          {message?.kind === 'ok' ? message.text : null}
+          {notice}
         </p>
         {message?.kind === 'error' ? (
           <p role="alert" className="mt-3 text-sm text-destructive">
