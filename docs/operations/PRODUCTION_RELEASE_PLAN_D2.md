@@ -185,3 +185,7 @@ Nenhuma etapa contrata serviço. Limites a observar no plano Free: D1 (leituras/
 3. Passkeys de produção e as de validação local são credenciais diferentes (hostnames distintos); a validação física local **não** valida o hostname de produção.
 4. Decisão do proprietário sobre F4/Google pendente; ela define a numeração final e o escopo do deploy.
 5. Limpeza futura (sem urgência, não executada): branches antigas (`delivery/d55-*`, `release/d35-d40-curated-*`, `fix/d55-5-*`, `preserve/*`, `baseline/*`) e 3 worktrees `/tmp/opencode/*` já inexistentes (`git worktree prune`). **Preservar até decisão explícita.**
+
+### 6.16 Décimo terceiro deploy: ciclo de cobertura e `performance-pattern-v2` (2026-12-22)
+
+- Commit `3cf68da72e13ad5f31bf7aeddcf4a40114cb9446` (PR #56; CI, CodeQL e E2E verdes). **Versão: `ac043df1-f179-4768-878a-9c9fe7100074`.** Rollback: `0aac55bf-6bf1-44a8-84d4-1072a38d0fad`. Sem mudança de banco ou secrets. Mudança de produto: séries alternadas deixam de ser classificadas como declínio. Smoke: `/` 200, `/planejar/mapa` 200, health 200, `auth/me` e `tasks` 401. Bundle `index-DL6_iYh8.js` igual ao build local.
