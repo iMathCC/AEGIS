@@ -223,3 +223,7 @@ Nenhuma etapa contrata serviço. Limites a observar no plano Free: D1 (leituras/
 
 - Commit `3a33555449c8da2ffa1bb7b7a0213f8cd8156c93` (PR #70; CI, CodeQL e E2E verdes). **Versão: `e775d6a0-0e13-4cb0-9af4-96ecaad867b0`.** Rollback: `a2a42f56-209b-4c6e-b0f8-c6228f1edf77`. Sem migration e sem mudança de secrets. Mudança de API: ao corrigir um registro de vida, os filhos ativos passam a apontar para a nova versão; corrigir métrica de saúde e registros com identificador externo deixa de dar 409. Smoke: `/` e `/conhecimento` 200, health 200, `auth/me` e `life/reading/materials` 401. Bundle `index-De9pabYs.js` igual ao build local.
 - Produção tinha 0 registros de vida no momento do deploy (contagens da migration 0016), então nenhum dado existente foi afetado pelo comportamento antigo de correção.
+
+### 6.24 Vigésimo primeiro deploy: módulo de carreira (2026-12-22)
+
+- Commit `f7f661b` (PR #72; CI, CodeQL e E2E verdes). **Versão: `65e99ecc-31c0-4cbb-97fc-cf58eda9ce50`.** Rollback: `e775d6a0-0e13-4cb0-9af4-96ecaad867b0`. Só frontend: sem migration, sem mudança de API ou secrets. Smoke: `/` e `/carreira` 200, health 200, `auth/me` 401. Bundle `index-DH4lpHEu.js` igual ao build local.
