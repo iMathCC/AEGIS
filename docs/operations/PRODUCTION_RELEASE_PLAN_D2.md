@@ -189,3 +189,7 @@ Nenhuma etapa contrata serviço. Limites a observar no plano Free: D1 (leituras/
 ### 6.16 Décimo terceiro deploy: ciclo de cobertura e `performance-pattern-v2` (2026-12-22)
 
 - Commit `3cf68da72e13ad5f31bf7aeddcf4a40114cb9446` (PR #56; CI, CodeQL e E2E verdes). **Versão: `ac043df1-f179-4768-878a-9c9fe7100074`.** Rollback: `0aac55bf-6bf1-44a8-84d4-1072a38d0fad`. Sem mudança de banco ou secrets. Mudança de produto: séries alternadas deixam de ser classificadas como declínio. Smoke: `/` 200, `/planejar/mapa` 200, health 200, `auth/me` e `tasks` 401. Bundle `index-DL6_iYh8.js` igual ao build local.
+
+### 6.17 Décimo quarto deploy: atualizações patch de dependências (2026-12-22)
+
+- Commit `f6ad8af0238e0d4fc57c2c213f589e33b247dc4b` (PR #58; CI, CodeQL e E2E verdes). **Versão: `2108ea99-efc0-4629-aff2-093d9e3e609f`.** Rollback: `ac043df1-f179-4768-878a-9c9fe7100074`. Hono 5.0.5, wrangler 4.177.0, vite 8.4.5 e outros patches. Sem mudança de banco ou secrets. Smoke: `/` e `/planejar/mapa` 200, health 200, `auth/me` e `tasks` 401. Bundle `index-DL6_iYh8.js` igual ao build local.
