@@ -214,3 +214,7 @@ Nenhuma etapa contrata serviço. Limites a observar no plano Free: D1 (leituras/
 
 - Commit `92244216de4d99b928ecae9baa42ce151ea40d20` (PR #66; CI, CodeQL e E2E verdes). **Versão: `8a5d9a5a-aa48-46e3-a1a9-e4708732b131`.** Rollback: `dc6149eb-aab6-4c3b-a87c-686a6012e40d`. Só frontend: sem migration, sem mudança de API ou secrets. Smoke: `/`, `/saude` e `/treinamento` 200, health 200, `auth/me` 401. Bundle `index-DRiliZtI.js` igual ao build local.
 - **CI instável (registrado, não escondido):** a primeira execução do check obrigatório falhou por `HookTimeoutError` (10 s) no setup de `test/cockpit/daily-cycle.test.ts`, em runner lento; o PR não tocava a API. A reexecução passou. O limite de hooks da API foi elevado para 30 s.
+
+### 6.22 Décimo nono deploy: revisão semanal integrada às áreas da vida (2026-12-22)
+
+- Commit `35ea178e90a601537f4019b91232dcb11fee7365` (PR #68; CI, CodeQL e E2E verdes). **Versão: `a2a42f56-209b-4c6e-b0f8-c6228f1edf77`.** Rollback: `8a5d9a5a-aa48-46e3-a1a9-e4708732b131`. Só frontend: sem migration, sem mudança de API ou secrets. Smoke: `/`, `/revisao` 200, health 200, `auth/me` 401. Bundle `index-CEzWqYKB.js` igual ao build local.
