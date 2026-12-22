@@ -112,6 +112,11 @@ Executada com `wrangler` autenticado; apenas `SELECT`, `list`, `info`. Nenhum da
 - **Smoke test (sem autenticação):** `/api/v1/health` 200, `/` 200, `/theme-init.js` 200, `/manifest.webmanifest` 200 com `name` AEGIS, `/api/v1/weekly-plan` 401, HSTS e CSP presentes.
 - **Pendente (proprietário):** abrir o app, aceitar a atualização do PWA, conferir login com a passkey existente e a troca de tema em Configurações.
 
+### 6.7 Quarto deploy: logotipo AEGIS e clareza de acesso (2026-12-22)
+- Commit `0094725cba198e0d43c17d1f06f0bcde58a6fdc6` da `main` (CI verde; PR #32). **Versão em produção: `5629e691-23c9-4907-b284-122b9e853421`.** Versão anterior (rollback): `0ef074c4-2a96-4fd1-be1c-baee979c8c91`. Sem mudança de banco, `RP_ID`, `ORIGIN`, `RP_NAME` ou secrets.
+- **Smoke test (sem autenticação):** `/api/v1/health` 200, `/` 200, `/icon-512.png` 200, `/favicon.svg` 200 (AEGIS), `/api/v1/weekly-plan` 401, manifest `AEGIS`, HSTS e CSP presentes.
+- **Pendente (proprietário):** aceitar a atualização do PWA e conferir o logotipo; o ícone da tela inicial pode demorar a trocar (reinstalar o app resolve).
+
 ## 7. Portas de autorização (todas exigem "sim" explícito do proprietário)
 | Porta | Operação | Natureza |
 |---|---|---|
