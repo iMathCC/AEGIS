@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { lifeApi } from '@/lib/api';
+import { Shelf } from '@/features/reading/Shelf';
 import {
   LifeRecordPanel,
   Limitations,
@@ -74,7 +75,7 @@ const commonColumns: readonly ColumnDef[] = [
 
 export function ReadingPage() {
   const [period, setPeriod] = useDefaultPeriod();
-  const [tab, setTab] = useState<'summary' | 'materials' | 'sessions' | 'notes'>('summary');
+  const [tab, setTab] = useState<'shelf' | 'summary' | 'materials' | 'sessions' | 'notes'>('shelf');
   const summary = useLifeResource(
     (signal) => lifeApi.readingSummary(period, signal),
     [period.from, period.to],
@@ -91,6 +92,7 @@ export function ReadingPage() {
       <div className="flex flex-wrap gap-2">
         {(
           [
+            ['shelf', 'Estante'],
             ['summary', 'Resumo'],
             ['materials', 'Materiais'],
             ['sessions', 'Sessões'],
@@ -107,6 +109,8 @@ export function ReadingPage() {
           </Button>
         ))}
       </div>
+
+      {tab === 'shelf' && <Shelf onChanged={summary.reload} />}
 
       {tab === 'summary' && (
         <SummaryView state={summary}>

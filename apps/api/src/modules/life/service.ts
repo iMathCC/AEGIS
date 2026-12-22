@@ -416,6 +416,44 @@ export async function createRecord(
   );
 }
 
+/**
+ * Uma correção cria uma nova linha (novo id) e deixa a anterior como `superseded`. Registros
+ * filhos ativos que apontavam para a versão antiga passam a apontar para a nova, na mesma
+ * operação atômica; sem isso, corrigir um livro, conta, categoria ou métrica "perderia" os
+ * lançamentos, sessões, notas e orçamentos ligados a ele. Versões antigas dos filhos
+ * (`superseded`) continuam ligadas à versão antiga do pai, preservando o histórico.
+ */
+const CHILD_REFERENCES: Partial<
+  Record<LifeDomainDto, ReadonlyArray<{ table: string; column: string; activeOnly: boolean }>>
+> = {
+  finance_accounts: [
+    { table: 'finance_transactions', column: 'account_id', activeOnly: true },
+    { table: 'finance_balance_items', column: 'account_id', activeOnly: true },
+  ],
+  finance_categories: [
+    { table: 'finance_transactions', column: 'category_id', activeOnly: true },
+    { table: 'finance_budgets', column: 'category_id', activeOnly: false },
+  ],
+  finance_transactions: [
+    { table: 'finance_transactions', column: 'transfer_pair_id', activeOnly: true },
+  ],
+  health_metrics: [{ table: 'health_observations', column: 'metric_id', activeOnly: true }],
+  reading_materials: [
+    { table: 'reading_sessions', column: 'material_id', activeOnly: true },
+    { table: 'reading_notes', column: 'material_id', activeOnly: true },
+  ],
+};
+
+function repointStatements(domain: LifeDomainDto, oldId: string, newId: string): SQL[] {
+  return (CHILD_REFERENCES[domain] ?? []).map(({ table, column, activeOnly }) =>
+    activeOnly
+      ? sql`UPDATE ${identifier(table)} SET ${identifier(column)} = ${newId}
+          WHERE ${identifier(column)} = ${oldId} AND ${identifier('status')} = 'active'`
+      : sql`UPDATE ${identifier(table)} SET ${identifier(column)} = ${newId}
+          WHERE ${identifier(column)} = ${oldId}`,
+  );
+}
+
 export async function correctRecord(
   ctx: LifeContext,
   request: MutatingRequest,
@@ -453,6 +491,12 @@ export async function correctRecord(
         status: 'active',
         superseded_by: null,
         corrects_id: id,
+        // O identificador externo é único em todas as versões: a antiga o mantém (reimportar o
+        // mesmo dado continua sendo detectado) e a corrigida só tem um se o usuário informar outro.
+        external_id:
+          'external_id' in changes && changes.external_id !== previous.external_id
+            ? (changes.external_id ?? null)
+            : null,
         source_id: MANUAL_SOURCE_ID,
         origin_kind: 'corrected',
         confidence: null,
@@ -474,7 +518,8 @@ export async function correctRecord(
         status: 201 as const,
         bodyJson: envelope(ctx.requestId, adapter.toDto(corrected)),
         statements: [
-          insertStatement(adapter.table, corrected),
+          // Primeiro a antiga deixa de ser ativa: índices únicos parciais (ex.: chave da métrica
+          // de saúde) só admitem uma linha ativa por vez.
           updateStatement(
             adapter.table,
             {
@@ -485,6 +530,8 @@ export async function correctRecord(
             },
             id,
           ),
+          insertStatement(adapter.table, corrected),
+          ...repointStatements(domain, id, correctedId),
           audit(ctx, adapter.entityType, correctedId, 'create', auditMeta),
           audit(ctx, adapter.entityType, id, 'update', { id, supersededBy: correctedId }),
         ],
