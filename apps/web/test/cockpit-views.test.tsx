@@ -16,7 +16,8 @@ describe('Cockpit operacional diário', () => {
 
     expect(html).toContain('Cockpit pessoal');
     expect(html).toContain('Visão geral do dia');
-    expect(html).toContain('Próxima ação recomendada');
+    expect(html).toContain('Atenção');
+    expect(html).toContain('Agora: próxima ação recomendada');
     expect(html).toContain('Tarefas do dia e próximas');
     expect(html).toContain('Objetivos e projetos ativos');
     expect(html).toContain('Planejamento e capacidade');

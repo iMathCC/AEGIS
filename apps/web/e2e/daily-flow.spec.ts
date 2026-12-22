@@ -22,14 +22,16 @@ test.describe('D36 fluxo diário (ambiente isolado)', () => {
 
     await page.goto('/');
     await expect(page.getByRole('heading', { name: /Bom dia|Boa tarde|Boa noite/ })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Próxima ação recomendada' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Agora: próxima ação recomendada' }),
+    ).toBeVisible();
 
     const taskForm = page.getByRole('form', { name: 'Registrar tarefa rápida' });
     await taskForm.getByLabel('Título da tarefa').fill('Tarefa D36 concluir');
     await taskForm.getByRole('button', { name: 'Registrar tarefa' }).click();
     await expect(page.getByText('Tarefa registrada com a data local da conta.')).toBeVisible();
 
-    const nextAction = page.getByRole('region', { name: 'Próxima ação recomendada' });
+    const nextAction = page.getByRole('region', { name: 'Agora: próxima ação recomendada' });
 
     await page.goto('/');
     await expect(nextAction.getByText('Tarefa D36 concluir')).toBeVisible();

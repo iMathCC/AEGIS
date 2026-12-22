@@ -68,7 +68,14 @@ test.describe('Cockpit — validação E2E do ciclo diário', () => {
     await expect(
       page.getByText(new RegExp(`${formattedTodayPt(TIMEZONE)}.*fuso ${TIMEZONE}`)),
     ).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Próxima ação recomendada' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Agora: próxima ação recomendada' }),
+    ).toBeVisible();
+    // Atenção e Semana em um olhar: sem plano, a semana pede planejamento (com atalho).
+    const attention = page.getByRole('region', { name: 'Atenção' });
+    await expect(attention.getByText('Semana sem plano')).toBeVisible();
+    await expect(attention.getByRole('link', { name: 'Planejar a semana' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Semana em um olhar' })).toBeVisible();
     await expect(page.getByText('Nenhuma tarefa registrada')).toBeVisible();
     await expect(page.getByText(/Nenhuma observação registrada hoje/)).toBeVisible();
     const taskForm = page.getByRole('form', { name: 'Registrar tarefa rápida' });
@@ -304,7 +311,9 @@ test.describe('Cockpit — validação E2E do ciclo diário', () => {
     const tasksError = page.getByRole('alert').filter({ hasText: 'Tarefas indisponíveis' });
     await expect(tasksError).toBeVisible();
     await expect(tasksError).toContainText('Falha simulada ao carregar tarefas.');
-    await expect(page.getByRole('heading', { name: 'Próxima ação recomendada' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Agora: próxima ação recomendada' }),
+    ).toBeVisible();
     await page.unroute(faultRoute);
     await tasksError.getByRole('button', { name: 'Tentar novamente' }).click();
     await expect(tasksError).toBeHidden();
