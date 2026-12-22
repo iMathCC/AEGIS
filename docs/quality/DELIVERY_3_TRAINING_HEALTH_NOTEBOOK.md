@@ -23,3 +23,9 @@ Sem foto/OCR ainda; sem validação em celular real; um valor de saúde por mét
 
 ## Estado de produção
 Ver o plano de release.
+
+## Fase 2 — painéis de treino e saúde (`training-health-insights-v1`)
+- **Treino:** esta semana vs. semana passada (sessões, minutos, dias ativos), sequência de semanas seguidas com treino (a semana corrente ainda vazia não zera a sequência) e barras de minutos das últimas 8 semanas. "Sem registro" é dito como ausência de anotação, não de treino.
+- **Saúde:** últimos 30 dias por métrica (último valor legível, mini-gráfico SVG acessível, tendência da média dos últimos 7 dias contra os 7 anteriores) e quantos dos últimos 7 dias têm registro. Tendência só aparece com pelo menos 3 registros em cada janela; senão informa "registros insuficientes". Sem causalidade, diagnóstico ou recomendação.
+- Agregações determinísticas no cliente (`features/insights/insights.ts`), sem mudança de API ou schema. Carregador de páginas compartilhado (`features/life/load-all.ts`), também usado por Finanças.
+- Testes: `insights.test.ts` (11); E2E do caderninho estendido para os dois painéis; E2E de Finanças reexecutado após a refatoração.

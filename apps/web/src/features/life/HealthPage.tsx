@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { lifeApi } from '@/lib/api';
+import { HealthInsights } from '@/features/insights/HealthInsights';
 import { NotebookImport } from '@/features/notebook/NotebookImport';
 import { formatHealthValue, healthLabel } from '@/features/notebook/health-metrics';
 import {
@@ -50,6 +51,7 @@ const commonColumns: readonly ColumnDef[] = [
 
 export function HealthPage() {
   const [period, setPeriod] = useDefaultPeriod();
+  const [refresh, setRefresh] = useState(0);
   const [tab, setTab] = useState<'summary' | 'metrics' | 'observations'>('summary');
   const summary = useLifeResource(
     (signal) => lifeApi.healthSummary(period, signal),
@@ -63,7 +65,14 @@ export function HealthPage() {
         title="Saúde observada"
         description="Registros informados por você, sem diagnóstico, interpretação clínica ou recomendação automática. Sensibilidade reforçada e ausência de valor permanece desconhecida."
       />
-      <NotebookImport scope="health" onSaved={summary.reload} />
+      <NotebookImport
+        scope="health"
+        onSaved={() => {
+          summary.reload();
+          setRefresh((n) => n + 1);
+        }}
+      />
+      <HealthInsights refreshKey={refresh} />
       <PeriodControls period={period} onChange={setPeriod} />
       <div className="flex flex-wrap gap-2">
         {(

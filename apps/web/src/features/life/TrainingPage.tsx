@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { lifeApi } from '@/lib/api';
+import { TrainingInsights } from '@/features/insights/TrainingInsights';
 import { NotebookImport } from '@/features/notebook/NotebookImport';
 import {
   LifeRecordPanel,
@@ -33,6 +35,7 @@ const columns: readonly ColumnDef[] = [
 
 export function TrainingPage() {
   const [period, setPeriod] = useDefaultPeriod();
+  const [refresh, setRefresh] = useState(0);
   const summary = useLifeResource(
     (signal) => lifeApi.trainingSummary(period, signal),
     [period.from, period.to],
@@ -45,7 +48,14 @@ export function TrainingPage() {
         title="Treinamento registrado"
         description="Sessões observadas, sem prescrição de treino nem recomendação médica. Volume e distância ausentes ficam fora da soma."
       />
-      <NotebookImport scope="training" onSaved={summary.reload} />
+      <NotebookImport
+        scope="training"
+        onSaved={() => {
+          summary.reload();
+          setRefresh((n) => n + 1);
+        }}
+      />
+      <TrainingInsights refreshKey={refresh} />
       <PeriodControls period={period} onChange={setPeriod} />
       <SummaryView state={summary}>
         {(data) => (

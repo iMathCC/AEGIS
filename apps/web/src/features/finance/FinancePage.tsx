@@ -15,7 +15,8 @@ import {
   idempotencyKeyFor,
   useLifeResource,
 } from '@/features/life/shared-helpers';
-import { financeBudgetsApi, lifeApi, type LifePeriod } from '@/lib/api';
+import { financeBudgetsApi, lifeApi } from '@/lib/api';
+import { ALL_TIME, loadAllRecords as loadAll } from '@/features/life/load-all';
 import { BudgetSection } from './BudgetSection';
 import { TransactionRow } from './TransactionRow';
 import {
@@ -30,25 +31,6 @@ import {
   savingsRate,
   shiftMonth,
 } from './money';
-
-const MAX_PAGES = 20;
-
-async function loadAll<
-  D extends 'finance_accounts' | 'finance_categories' | 'finance_transactions',
->(domain: D, period: LifePeriod, signal: AbortSignal) {
-  const items = [];
-  let cursor: string | undefined;
-  for (let page = 0; page < MAX_PAGES; page += 1) {
-    const result = await lifeApi.list(domain, period, cursor, signal);
-    items.push(...result.items);
-    if (result.nextCursor === undefined) break;
-    cursor = result.nextCursor;
-  }
-  return items;
-}
-
-/** Contas e categorias não dependem do mês; usa uma janela ampla para listá-las. */
-const ALL_TIME: LifePeriod = { from: '1970-01-01', to: '2999-12-31' };
 
 export function FinancePage() {
   const [view, setView] = useState<'month' | 'advanced'>('month');
