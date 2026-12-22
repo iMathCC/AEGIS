@@ -3,6 +3,7 @@ import { mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
   BACKUP_TABLES,
+  PENDING_TABLES,
   EXCLUDED_TABLES,
   appliedMigrations,
   countDrift,
@@ -17,13 +18,14 @@ import {
 } from './lib/d1-ops.mjs';
 
 function parseArgs(argv) {
-  const args = { mode: 'local', out: null, config: null, allowRemote: false };
+  const args = { mode: 'local', out: null, config: null, allowRemote: false, preMigration: false };
   for (let index = 0; index < argv.length; index += 1) {
     const value = argv[index];
     if (value === '--mode') args.mode = argv[++index];
     else if (value === '--out') args.out = argv[++index];
     else if (value === '--config') args.config = argv[++index];
     else if (value === '--allow-remote') args.allowRemote = true;
+    else if (value === '--pre-migration') args.preMigration = true;
     else throw new Error(`Argumento desconhecido: ${value}`);
   }
   if (args.mode !== 'local' && args.mode !== 'remote')
@@ -44,12 +46,28 @@ requireFile(configPath, 'Configuração do Wrangler');
 
 // O allowlist precisa cobrir exatamente o schema atual antes de qualquer export.
 const actualTables = userTables({ configPath, mode: args.mode });
-const coverage = tableSetDifferences(actualTables);
+const pending = args.preMigration ? PENDING_TABLES : [];
+const tables = BACKUP_TABLES.filter((name) => !pending.includes(name));
+const coverage = tableSetDifferences(actualTables, {
+  backupTables: tables,
+  excludedTables: EXCLUDED_TABLES.filter((name) => !pending.includes(name)),
+});
+if (args.preMigration) {
+  const present = pending.filter((name) => actualTables.includes(name));
+  assert(
+    present.length === 0,
+    `--pre-migration, mas o banco já tem: ${present.join(', ')}. Faça o backup sem a flag.`,
+  );
+}
 assert(
   coverage.missing.length === 0 && coverage.unknown.length === 0,
   `Allowlist incompleto: tabelas ausentes no banco: ${coverage.missing.join(', ') || 'nenhuma'}; tabelas desconhecidas no banco: ${coverage.unknown.join(', ') || 'nenhuma'}.`,
 );
-const countsBefore = tableCounts({ configPath, mode: args.mode });
+const countsBefore = tableCounts({
+  configPath,
+  mode: args.mode,
+  tables: [...tables, ...EXCLUDED_TABLES.filter((n) => !pending.includes(n))],
+});
 
 const stamp = new Date().toISOString().replace(/[:.]/g, '-');
 const outputDir = resolve(process.cwd(), args.out ?? `backups/d1-${stamp}`);
@@ -64,7 +82,7 @@ wrangler(
     'export',
     'DB',
     '--no-schema',
-    ...BACKUP_TABLES.flatMap((table) => ['--table', table]),
+    ...tables.flatMap((table) => ['--table', table]),
     '--output',
     dataPath,
   ],
@@ -76,8 +94,12 @@ wrangler(['d1', 'export', 'DB', '--no-data', '--output', schemaPath], {
   confirmFlag: '--skip-confirmation',
 });
 
-const countsAfter = tableCounts({ configPath, mode: args.mode });
-const drift = countDrift(countsBefore, countsAfter, BACKUP_TABLES);
+const countsAfter = tableCounts({
+  configPath,
+  mode: args.mode,
+  tables: [...tables, ...EXCLUDED_TABLES.filter((n) => !pending.includes(n))],
+});
+const drift = countDrift(countsBefore, countsAfter, tables);
 assert(
   drift.length === 0,
   `Drift de contagens durante a exportação: ${drift.map(({ table, before, after }) => `${table} (${before} → ${after})`).join(', ')}.`,
@@ -93,11 +115,12 @@ assert(
 
 const manifest = {
   backupVersion: 1,
+  preMigration: args.preMigration,
   generatedAt: new Date().toISOString(),
   database: 'DB',
   mode: args.mode,
   config: args.config ?? 'apps/api/wrangler.local.toml',
-  tables: BACKUP_TABLES.map((name) => ({ name, rows: countsAfter[name] })),
+  tables: tables.map((name) => ({ name, rows: countsAfter[name] })),
   rowCounts: { before: countsBefore, after: countsAfter },
   userTables: coverage.actual,
   excludedTables: EXCLUDED_TABLES,
@@ -127,7 +150,7 @@ assert(
 
 const total = Object.values(countsAfter).reduce((sum, value) => sum + value, 0);
 console.log(`Backup criado em ${outputDir}`);
-console.log(`Tabelas: ${BACKUP_TABLES.length} | linhas: ${total}`);
+console.log(`Tabelas: ${tables.length} | linhas: ${total}`);
 console.log(`Migrations: ${manifest.appliedMigrations.join(', ') || 'nenhuma'}`);
 console.log(`SHA-256 data.sql: ${manifest.files['data.sql'].sha256}`);
 console.log(`Excluídas por política: ${EXCLUDED_TABLES.join(', ')}`);

@@ -88,6 +88,13 @@ Executada com `wrangler` autenticado; apenas `SELECT`, `list`, `info`. Nenhum da
 - **Time Travel:** habilitado; bookmark atual obtido (não registrado aqui). A janela de retenção não foi confirmada por este comando.
 - **Não verificado:** quotas no painel; `d1_migrations` além dos nomes; integridade fina dos dados reais.
 
+### 6.2 Backup remoto (G2) e teste de restauração (2026-12-21)
+- **Backup:** `node scripts/backup-d1.mjs --mode remote --allow-remote --pre-migration --config <wrangler.production.toml> --out <pasta fora do Git>`. Leitura apenas. 46 tabelas, 105 linhas, migrations 0000–0013. SHA-256 do `data.sql`: `82c70bf0c4e3a63d2f7a9d79fe43d8ad8e776f22ecb1454e57fb45314e33db4b` (repetir o backup deu o mesmo SHA). Local: `~/Projects/personal-os-preservation/prod-backup-20261221/` (**fora do repositório; contém dados privados; nunca versionar**).
+- **Política do backup (já existente):** sessões, códigos e tokens de recuperação, challenges, chaves de idempotência e rate limits **não** entram no backup por serem credenciais/efêmeros. Passkeys (chave pública) e `audit_log` entram.
+- **Restauração testada** em banco local vazio já no schema final (0000–0015): contagens idênticas, `audit_log` 26, passkeys 1, 0 violações de FK, 13/13 triggers, nenhuma tabela sensível restaurada, conteúdo reexportado igual (comparado como conjunto de linhas).
+- **Ajustes nos scripts (necessários para produção em 0013):** flag `--pre-migration` (tolera só a ausência de `recovery_code_rotations`, `weekly_plans`, `weekly_plan_items`); tabelas internas `_cf_*` da Cloudflare ignoradas (o D1 remoto nega `pragma_table_info` nelas). `backup:drill` segue passando.
+- **Limite:** como sessões e códigos de recuperação não entram no backup, uma restauração em produção **não** traria sessões/códigos; Time Travel é o mecanismo que preserva o estado completo e deve ser o primeiro recurso de rollback.
+
 ## 7. Portas de autorização (todas exigem "sim" explícito do proprietário)
 | Porta | Operação | Natureza |
 |---|---|---|
