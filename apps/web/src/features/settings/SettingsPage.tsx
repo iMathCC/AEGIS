@@ -7,6 +7,7 @@ import type { AccountSummary } from '@/features/auth/use-session';
 import { useSessions } from '@/features/auth/use-sessions';
 import { formatClock } from '@/features/dashboard/format';
 import { Button } from '@/components/ui/button';
+import { AppearanceSection } from './AppearanceSection';
 import { ExportSection } from './ExportSection';
 import type { PasskeyDto, RecoveryStatusDto } from '@personal-os/shared';
 
@@ -561,6 +562,8 @@ export function SettingsPage({ account, onSignOut, onAccountRefresh }: SettingsP
           </div>
         )}
       </section>
+
+      <AppearanceSection />
 
       <ExportSection />
 

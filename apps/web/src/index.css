@@ -1,22 +1,56 @@
 @import 'tailwindcss';
+@import '@fontsource/fraunces/latin-600.css';
+@import '@fontsource/fraunces/latin-700.css';
+@import '@fontsource/cormorant-garamond/latin-600.css';
+@import '@fontsource/cormorant-garamond/latin-700.css';
 
 @custom-variant dark (&:is(.dark *));
 
+/* Dois temas sobre os mesmos tokens semânticos (decisão do proprietário):
+   claro = "Mármore e verde profundo" (:root); escuro = "Gabinete de Leonardo" (.dark).
+   Componentes só usam tokens; a classe `dark` fica em <html> (ver lib/theme.ts). */
 :root {
-  /* Tokens semânticos compartilhados. A futura identidade visual altera
-     estes valores (e os metadados estáticos da PWA), sem tocar nos componentes. */
-  --background: #0b0f12;
-  --foreground: #e7eef4;
-  --card: #11181d;
-  --card-foreground: #e7eef4;
-  --primary: #5eead4;
-  --primary-foreground: #04221d;
-  --secondary: #182127;
-  --secondary-foreground: #cbd5e1;
-  --muted: #141c21;
-  --muted-foreground: #8fa3b3;
-  --accent: #14322f;
-  --accent-foreground: #a7f3e5;
+  --background: #f1f3f0;
+  --foreground: #14231c;
+  --card: #ffffff;
+  --card-foreground: #14231c;
+  --primary: #1f5a46;
+  --primary-foreground: #ffffff;
+  --secondary: #e4e8e3;
+  --secondary-foreground: #2c3d34;
+  --muted: #e9ece8;
+  --muted-foreground: #53625a;
+  --accent: #dbe8e1;
+  --accent-foreground: #174737;
+  --destructive: #b42318;
+  --destructive-foreground: #ffffff;
+  --warning: #8a5a00;
+  --warning-foreground: #ffffff;
+  --success: #1d6b4a;
+  --success-foreground: #ffffff;
+  --overlay: rgb(20 35 28 / 0.5);
+  --border: #d5dbd6;
+  --input: #c4ccc6;
+  --ring: #1f5a46;
+  --chart-2: #8a6a2f;
+  --chart-3: #4b6a72;
+  --font-display-family: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --radius: 0.75rem;
+}
+
+:root.dark {
+  --background: #14161a;
+  --foreground: #ece8df;
+  --card: #1c1f25;
+  --card-foreground: #ece8df;
+  --primary: #c9a15f;
+  --primary-foreground: #1a1407;
+  --secondary: #232830;
+  --secondary-foreground: #d4d0c7;
+  --muted: #1a1d22;
+  --muted-foreground: #a7adb6;
+  --accent: #2b2618;
+  --accent-foreground: #e3c58f;
   --destructive: #f87171;
   --destructive-foreground: #2a0d0d;
   --warning: #fcd34d;
@@ -24,10 +58,12 @@
   --success: #6ee7b7;
   --success-foreground: #04221d;
   --overlay: rgb(0 0 0 / 0.7);
-  --border: #27333b;
-  --input: #27333b;
-  --ring: #5eead4;
-  --radius: 0.75rem;
+  --border: #313741;
+  --input: #313741;
+  --ring: #c9a15f;
+  --chart-2: #6f8f86;
+  --chart-3: #d4d0c7;
+  --font-display-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
 }
 
 @theme inline {
@@ -65,7 +101,17 @@
   }
 
   html {
+    color-scheme: light;
+  }
+
+  html.dark {
     color-scheme: dark;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display-family);
   }
 
   body {
