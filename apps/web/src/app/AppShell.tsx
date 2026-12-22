@@ -132,6 +132,19 @@ export function AppShell({ user, children, onSignOut }: AppShellProps) {
   const background = useRef<HTMLDivElement>(null);
   const sidebar = useRef<HTMLElement>(null);
   const current = findNavigationItem(location.pathname);
+  const pageLabel = current?.label ?? destinationFor(location.pathname)?.label ?? null;
+  const firstRender = useRef(true);
+
+  // Troca de página numa SPA: atualiza o título da aba e leva o foco ao conteúdo, para que
+  // leitor de tela e teclado percebam a mudança. Não age na primeira carga.
+  useEffect(() => {
+    document.title = pageLabel === null ? 'AEGIS' : `${pageLabel} · AEGIS`;
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    document.getElementById('main-content')?.focus({ preventScroll: true });
+  }, [location.pathname, pageLabel]);
 
   // Ctrl/Cmd+K abre a paleta de comandos de qualquer tela.
   useEffect(() => {
@@ -301,6 +314,7 @@ export function AppShell({ user, children, onSignOut }: AppShellProps) {
 
         <main
           id="main-content"
+          tabIndex={-1}
           className="mx-auto w-full max-w-6xl px-4 pt-6 pb-28 sm:px-6 sm:pt-8 lg:pb-8"
         >
           {children}

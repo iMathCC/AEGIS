@@ -306,9 +306,8 @@ export function TodayPage({ timezone }: TodayPageProps) {
 
       <OnboardingGuide
         hasGoals={goals.length > 0}
-        hasProjects={projects.length > 0}
         hasTasks={taskItems.length > 0}
-        hasActivity={(today.execution.data?.signals.completedTasksToday ?? 0) > 0}
+        hasWeeklyPlan={weekly.data?.plan != null}
       />
 
       {today.strategy.message !== null && (

@@ -141,4 +141,20 @@
   a {
     -webkit-tap-highlight-color: transparent;
   }
+
+  #main-content:focus {
+    outline: none;
+  }
+
+  /* Quem pede menos movimento no sistema não recebe transições nem animações. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 }
