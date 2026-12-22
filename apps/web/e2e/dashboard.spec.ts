@@ -1,7 +1,7 @@
-import { execFileSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { injectApiFault } from './helpers/fault-injection';
+import { execFileSyncRetry } from './helpers/browser-env';
 
 const SETUP_TOKEN = 'browser-setup-token';
 const BROWSER_ENV_DIR = '/tmp/opencode/browser-env';
@@ -34,7 +34,7 @@ async function enableVirtualAuthenticator(context: BrowserContext, page: Page): 
 }
 
 function d1Json<T>(sql: string): T[] {
-  const out = execFileSync(
+  const out = execFileSyncRetry(
     process.execPath,
     [
       WRANGLER,
@@ -92,7 +92,7 @@ async function ensureAuthenticated(context: BrowserContext, page: Page): Promise
     const sql =
       `INSERT INTO sessions (id, user_id, token_hash, created_at, last_seen_at, expires_at, revoked_at, user_agent_hash, ip_hash) ` +
       `VALUES ('${sessionId}','${userId}','${tokenHash}','${now}','${now}','${expiresAt}',NULL,NULL,NULL);`;
-    execFileSync(
+    execFileSyncRetry(
       process.execPath,
       [
         WRANGLER,
