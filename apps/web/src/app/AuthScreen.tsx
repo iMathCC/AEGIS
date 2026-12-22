@@ -68,6 +68,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
         timezone,
         passkeyName,
       });
+      setSetupToken('');
       setCodes(result.recoveryCodes);
       setCodesConfirmed(false);
       setStage('recovery-codes');
@@ -89,6 +90,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
     void run(async () => {
       const result = await authApi.recoveryVerify(recoveryCode);
       setRecoveryToken(result.recoveryToken);
+      setRecoveryCode('');
       setStage('recovery-register');
       setNotice('Sessões encerradas. Cadastre uma nova passkey para continuar.');
     });

@@ -253,6 +253,14 @@ const backupOutput = runNode(
 process.stdout.write(backupOutput);
 const manifest = readJson(join(backupDir, 'manifest.json'));
 assert(manifest.tables.length === BACKUP_TABLES.length, 'Manifest incompleto.');
+// Privacidade: o backup não pode ser legível por outros usuários da máquina.
+for (const file of ['', ...BACKUP_FILES]) {
+  const mode = statSync(join(backupDir, file)).mode & 0o077;
+  assert(
+    mode === 0,
+    `Permissões frouxas em ${file || 'diretório do backup'} (grupo/outros têm acesso).`,
+  );
+}
 assert(
   manifest.rowCounts?.before && manifest.rowCounts?.after,
   'Manifest sem contagens antes/depois.',

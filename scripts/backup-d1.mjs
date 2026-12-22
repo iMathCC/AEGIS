@@ -17,6 +17,9 @@ import {
   wrangler,
 } from './lib/d1-ops.mjs';
 
+// Backups contêm dados privados: tudo o que o script (e o wrangler filho) criar fica só do dono.
+process.umask(0o077);
+
 function parseArgs(argv) {
   const args = { mode: 'local', out: null, config: null, allowRemote: false, preMigration: false };
   for (let index = 0; index < argv.length; index += 1) {
@@ -71,7 +74,7 @@ const countsBefore = tableCounts({
 
 const stamp = new Date().toISOString().replace(/[:.]/g, '-');
 const outputDir = resolve(process.cwd(), args.out ?? `backups/d1-${stamp}`);
-mkdirSync(outputDir, { recursive: true });
+mkdirSync(outputDir, { recursive: true, mode: 0o700 });
 
 const dataPath = resolve(outputDir, 'data.sql');
 const schemaPath = resolve(outputDir, 'schema.sql');
