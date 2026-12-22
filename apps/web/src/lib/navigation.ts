@@ -286,8 +286,8 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
         label: 'Carreira',
         path: '/carreira',
         group: 'life',
-        availability: 'planned',
-        description: 'Competências e projetos profissionais rastreáveis.',
+        availability: 'available',
+        description: 'Diário de conquistas e texto para currículo.',
       },
       {
         key: 'finance',
