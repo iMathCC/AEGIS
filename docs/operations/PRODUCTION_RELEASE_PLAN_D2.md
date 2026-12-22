@@ -105,6 +105,13 @@ Executada com `wrangler` autenticado; apenas `SELECT`, `list`, `info`. Nenhum da
 - **Smoke test (sem autenticação):** `/api/v1/health` 200, `/` 200, `/api/v1/weekly-plan` 401.
 - **Não verificado em produção:** a aparência da nova navegação (validação do proprietário no app).
 
+### 6.6 Terceiro deploy: temas, endurecimento de segurança e nome AEGIS (2026-12-22)
+- Commit `4381c96a008bb288583c3dacdb7ebba5233c621d` da `main` (CI verde; PRs #27, #29, #30), `deploy:check` e dry-run ok antes. **Versão em produção: `0ef074c4-2a96-4fd1-be1c-baee979c8c91`.** Versão anterior (rollback): `f77d0af4-cb1a-4630-b1ed-03189b6fd254`.
+- **Configuração:** só `RP_NAME` mudou, de "Personal OS" para "AEGIS" (texto exibido no pedido de passkey). `RP_ID`, `ORIGIN`, secrets e banco inalterados. O arquivo local `wrangler.production.toml` (fora do Git) também foi atualizado.
+- **Contém:** temas claro/escuro, correção S1 da auditoria (requisição anônima não grava no D1), nome AEGIS na interface e no manifest, formato de exportação `aegis-export`.
+- **Smoke test (sem autenticação):** `/api/v1/health` 200, `/` 200, `/theme-init.js` 200, `/manifest.webmanifest` 200 com `name` AEGIS, `/api/v1/weekly-plan` 401, HSTS e CSP presentes.
+- **Pendente (proprietário):** abrir o app, aceitar a atualização do PWA, conferir login com a passkey existente e a troca de tema em Configurações.
+
 ## 7. Portas de autorização (todas exigem "sim" explícito do proprietário)
 | Porta | Operação | Natureza |
 |---|---|---|
