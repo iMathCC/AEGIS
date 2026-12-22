@@ -214,3 +214,28 @@ describe('rate limit central', () => {
     expect(regen.status).toBe(429);
   });
 });
+
+describe('rate limit: falha fechada quando o D1 não responde', () => {
+  it('não libera a requisição se o limite não pôde ser registrado (503, nunca 200)', async () => {
+    const client = await newClient();
+    const db = testDb();
+    const original = db.batch.bind(db);
+    let broken = true;
+    db.batch = (async (...args: Parameters<typeof db.batch>) => {
+      if (broken) throw new Error('D1_ERROR: segredo-interno-do-driver');
+      return original(...args);
+    }) as typeof db.batch;
+    try {
+      const response = await client.request('/auth/login/options', { method: 'POST', json: {} });
+      expect(response.status).toBe(503);
+      const text = await response.text();
+      expect(text).not.toContain('segredo-interno-do-driver');
+      expect(text).toContain('DEPENDENCY_UNAVAILABLE');
+    } finally {
+      broken = false;
+      db.batch = original as typeof db.batch;
+    }
+    const recovered = await client.request('/auth/login/options', { method: 'POST', json: {} });
+    expect(recovered.status).toBe(200);
+  });
+});

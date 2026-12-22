@@ -35,7 +35,8 @@ import {
 export const PERFORMANCE_ALGORITHMS = Object.freeze({
   period: 'performance-period-v1',
   evolution: 'performance-evolution-v1',
-  pattern: 'performance-pattern-v1',
+  // v2: série que alterna subidas e descidas em igual número é oscilação, não queda.
+  pattern: 'performance-pattern-v2',
   association: 'performance-association-v1',
   projection: 'performance-projection-v1',
   execution: 'performance-execution-v1',
@@ -447,7 +448,9 @@ export function detectRecurringPatterns(input: PerformancePatternInput): Perform
   const shape: PerformancePattern['shape'] =
     values.length < 2
       ? 'unknown'
-      : downSteps > 0 && upSteps > 0 && downSteps < threshold && upSteps < threshold
+      : downSteps > 0 &&
+          upSteps > 0 &&
+          ((downSteps < threshold && upSteps < threshold) || downSteps === upSteps)
         ? 'oscillation'
         : downSteps >= threshold
           ? 'decline'
