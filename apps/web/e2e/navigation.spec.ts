@@ -70,6 +70,7 @@ test.describe('Navegação v2', () => {
 
     // Paleta: captura rápida leva ao campo de tarefa.
     await page.keyboard.press('Control+k');
+    await expect(page.getByRole('option', { name: /Nova tarefa/ })).toBeVisible();
     await page.getByRole('combobox', { name: 'Buscar página ou ação' }).press('Enter');
     await expect(page).toHaveURL(/\/$/);
     await expect(

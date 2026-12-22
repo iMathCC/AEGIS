@@ -42,5 +42,17 @@ jobs:
       - name: Preparar ambiente isolado
         run: npm run test:e2e:env
 
+      - name: Subir o Worker local
+        run: |
+          cd /tmp/opencode/browser-env
+          nohup node "$GITHUB_WORKSPACE/node_modules/wrangler/bin/wrangler.js" dev \
+            --config wrangler.browser.toml --port 8788 --local --local-protocol https \
+            --https-key-path localhost.key --https-cert-path localhost.crt > /tmp/worker.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -ksf https://localhost:8788/api/v1/health >/dev/null; then echo "Worker pronto"; exit 0; fi
+            sleep 2
+          done
+          cat /tmp/worker.log; exit 1
+
       - name: E2E
         run: npx playwright test --project=chromium

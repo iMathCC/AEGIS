@@ -30,8 +30,11 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
       setActive(0);
       element.showModal();
       input.current?.focus();
-    } else if (!open && element.open) {
-      element.close();
+    } else if (!open) {
+      if (element.open) element.close();
+      // Zera a busca ao fechar: na próxima abertura não sobra resultado da busca anterior.
+      setQuery('');
+      setActive(0);
     }
   }, [open]);
 
