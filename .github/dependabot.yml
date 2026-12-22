@@ -1,0 +1,16 @@
+# Atualizações automáticas (gratuitas) de dependências e do próprio CI.
+# Agrupadas e semanais para gerar pouco ruído; cada PR passa pelo CI obrigatório.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

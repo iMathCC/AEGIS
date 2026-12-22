@@ -65,5 +65,11 @@
     "esbuild@0.28.2": true,
     "workerd@1.20260815.1": true,
     "workerd@1.20261119.1": true
+  },
+  "overrides": {
+    "minimatch": "^11.0.21",
+    "@esbuild-kit/core-utils": {
+      "esbuild": "0.28.2"
+    }
   }
 }
