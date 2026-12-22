@@ -76,6 +76,16 @@ export const EXCLUDED_TABLES = Object.freeze([
 /** Tabela de controle criada pelo Wrangler; não é dado de domínio nem segredo. */
 export const MANAGED_TABLES = Object.freeze(['d1_migrations']);
 
+/**
+ * Tabelas criadas pelas migrations 0014/0015. Um banco ainda em 0013 não as tem; só com
+ * --pre-migration o backup tolera a ausência delas (e de nenhuma outra).
+ */
+export const PENDING_TABLES = Object.freeze([
+  'recovery_code_rotations',
+  'weekly_plan_items',
+  'weekly_plans',
+]);
+
 export const EXPECTED_TRIGGERS = Object.freeze([
   'audit_log_no_update',
   'audit_log_no_delete',
@@ -155,7 +165,7 @@ export function userTables({ configPath, mode }) {
       'DB',
       '--json',
       '--command',
-      "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name;",
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND substr(name, 1, 4) != '_cf_' ORDER BY name;",
     ],
     { configPath, mode },
   );
@@ -270,7 +280,7 @@ export function integrityReport({ configPath, mode }) {
     "SELECT 'fk' AS kind, count(*) AS n FROM pragma_foreign_key_check();",
     "SELECT 'trigger' AS kind, name FROM sqlite_master WHERE type = 'trigger' AND name NOT LIKE 'sqlite_%' ORDER BY name;",
     "SELECT 'object' AS kind, type, name, tbl_name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name;",
-    "SELECT 'column' AS kind, t.name AS tbl, c.cid AS cid, c.name AS name, c.type AS type, c.[notnull] AS required, c.dflt_value AS dflt_value, c.pk AS pk FROM (SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name) t JOIN pragma_table_info(t.name) c ORDER BY t.name, c.cid;",
+    "SELECT 'column' AS kind, t.name AS tbl, c.cid AS cid, c.name AS name, c.type AS type, c.[notnull] AS required, c.dflt_value AS dflt_value, c.pk AS pk FROM (SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND substr(name, 1, 4) != '_cf_' ORDER BY name) t JOIN pragma_table_info(t.name) c ORDER BY t.name, c.cid;",
     "SELECT 'index' AS kind, name, tbl_name, sql FROM sqlite_master WHERE type = 'index' AND name NOT LIKE 'sqlite_%' ORDER BY name;",
     "SELECT 'index_column' AS kind, il.name AS idx, ii.seqno AS seqno, ii.name AS col FROM (SELECT name FROM sqlite_master WHERE type = 'index' AND name NOT LIKE 'sqlite_%' ORDER BY name) il JOIN pragma_index_info(il.name) ii ORDER BY il.name, ii.seqno;",
   ].join('\n');

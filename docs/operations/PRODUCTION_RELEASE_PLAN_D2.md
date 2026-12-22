@@ -77,6 +77,29 @@ Executar com a configuração de produção (`apps/api/wrangler.production.toml`
 7. Quotas no painel (requisições, leituras/escritas D1, CPU).
 Saída: relatório com números e nomes, sem dados pessoais, sem secrets.
 
+### 6.1 Resultado da verificação G1 (2026-12-21, somente leitura)
+Executada com `wrangler` autenticado; apenas `SELECT`, `list`, `info`. Nenhum dado pessoal foi copiado; só números e nomes.
+- **Migrations aplicadas em produção: `0000`–`0013`** (14 de 16). **Pendentes: `0014` e `0015`.** (A documentação anterior dizia `0000`–`0003`; estava desatualizada.)
+- **Worker:** 3 deployments registrados; o mais recente em 2026-11-28 (`8cdcb523-c0cc-4dde-be16-9cacfdb0965c`). `GET /api/v1/health` → 200. O código implantado em cada versão não foi comparado com um commit.
+- **Secrets (apenas nomes):** `CSRF_SECRET`, `IP_HASH_SALT`, `SETUP_TOKEN`.
+- **Contagens:** users 1, passkeys 1, recovery_codes 10, sessions 4, audit_log 26.
+- **Compatibilidade com a `0014`:** ações presentes em `audit_log`: create, login, logout, passkey_add, session_revoke, setup, update; `actor_type`: system, user; propósitos em `auth_challenges`: login, setup. Todos pertencem às listas antigas e, portanto, às novas (superconjuntos): **nenhuma linha real será rejeitada**.
+- **13 triggers:** presentes os de audit_log (3), idempotency_key_reservations (3), operation_results (3), metric_observations (2), `sessions_active_limit`, `study_sessions_delete_once`.
+- **Time Travel:** habilitado; bookmark atual obtido (não registrado aqui). A janela de retenção não foi confirmada por este comando.
+- **Não verificado:** quotas no painel; `d1_migrations` além dos nomes; integridade fina dos dados reais.
+
+### 6.2 Backup remoto (G2) e teste de restauração (2026-12-21)
+- **Backup:** `node scripts/backup-d1.mjs --mode remote --allow-remote --pre-migration --config <wrangler.production.toml> --out <pasta fora do Git>`. Leitura apenas. 46 tabelas, 105 linhas, migrations 0000–0013. SHA-256 do `data.sql`: `82c70bf0c4e3a63d2f7a9d79fe43d8ad8e776f22ecb1454e57fb45314e33db4b` (repetir o backup deu o mesmo SHA). Local: `~/Projects/personal-os-preservation/prod-backup-20261221/` (**fora do repositório; contém dados privados; nunca versionar**).
+- **Política do backup (já existente):** sessões, códigos e tokens de recuperação, challenges, chaves de idempotência e rate limits **não** entram no backup por serem credenciais/efêmeros. Passkeys (chave pública) e `audit_log` entram.
+- **Restauração testada** em banco local vazio já no schema final (0000–0015): contagens idênticas, `audit_log` 26, passkeys 1, 0 violações de FK, 13/13 triggers, nenhuma tabela sensível restaurada, conteúdo reexportado igual (comparado como conjunto de linhas).
+- **Ajustes nos scripts (necessários para produção em 0013):** flag `--pre-migration` (tolera só a ausência de `recovery_code_rotations`, `weekly_plans`, `weekly_plan_items`); tabelas internas `_cf_*` da Cloudflare ignoradas (o D1 remoto nega `pragma_table_info` nelas). `backup:drill` segue passando.
+- **Limite:** como sessões e códigos de recuperação não entram no backup, uma restauração em produção **não** traria sessões/códigos; Time Travel é o mecanismo que preserva o estado completo e deve ser o primeiro recurso de rollback.
+
+### 6.3 G3 executado: migrations 0014 e 0015 aplicadas em produção (2026-12-21)
+- Bookmark de Time Travel anterior à operação guardado fora do repositório (`timetravel-before-0014.txt` na pasta do backup). Pendentes antes: exatamente `0014` e `0015`; aplicadas sem erro.
+- **Depois:** 16 migrations registradas (última `0015`); users 1, passkeys 1, recovery_codes 10, sessions 4, audit_log 26 (todas iguais às de antes); `auth_challenges` 15 (linhas mantidas); 13 triggers; tabelas `recovery_code_rotations`, `weekly_plans`, `weekly_plan_items` criadas; `foreign_key_check` vazio; `quick_check` ok; `last_reauthenticated_at` nula nas 4 sessões antigas; `GET /api/v1/health` → 200.
+- **O Worker em produção continua com o código antigo (deploy G4 não executado).** O schema novo é aditivo e compatível, mas a compatibilidade do Worker antigo com ele só foi analisada, não testada com tráfego real autenticado.
+
 ## 7. Portas de autorização (todas exigem "sim" explícito do proprietário)
 | Porta | Operação | Natureza |
 |---|---|---|

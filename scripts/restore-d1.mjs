@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import {
   BACKUP_TABLES,
+  PENDING_TABLES,
   EXCLUDED_TABLES,
   EXPECTED_TRIGGERS,
   appliedMigrations,
@@ -67,8 +68,11 @@ assert(dataChecksumValid, 'Checksum do backup diverge; não restaurar.');
 const schemaChecksumValid = sha256(schemaPath) === manifest.files?.['schema.sql']?.sha256;
 assert(schemaChecksumValid, 'Checksum de schema.sql diverge; não restaurar.');
 const manifestTables = (manifest.tables ?? []).map((table) => table.name).sort();
+const restoreTables = BACKUP_TABLES.filter(
+  (name) => manifest.preMigration !== true || !PENDING_TABLES.includes(name),
+);
 assert(
-  JSON.stringify(manifestTables) === JSON.stringify([...BACKUP_TABLES].sort()),
+  JSON.stringify(manifestTables) === JSON.stringify([...restoreTables].sort()),
   'Lista de tabelas do manifest não corresponde ao allowlist.',
 );
 
@@ -140,13 +144,24 @@ try {
       'export',
       'DB',
       '--no-schema',
-      ...BACKUP_TABLES.flatMap((table) => ['--table', table]),
+      ...restoreTables.flatMap((table) => ['--table', table]),
       '--output',
       roundtripPath,
     ],
     { configPath, mode: args.mode, confirmFlag: '--skip-confirmation' },
   );
-  const roundtripMatches = sha256(roundtripPath) === manifest.files['data.sql'].sha256;
+  // Em backup pré-migração a ordem das tabelas no dump pode mudar (tabelas reconstruídas
+  // por migrations); o conteúdo é comparado como conjunto de linhas, nunca de forma frouxa.
+  const sortedLines = (path) =>
+    readFileSync(path, 'utf8')
+      .split('\n')
+      .filter((line) => line.trim() !== '')
+      .sort()
+      .join('\n');
+  const roundtripMatches =
+    manifest.preMigration === true
+      ? sortedLines(roundtripPath) === sortedLines(dataPath)
+      : sha256(roundtripPath) === manifest.files['data.sql'].sha256;
 
   const targetCountsAfter = tableCounts({ configPath, mode: args.mode });
   const excludedAfter = tableCounts({ configPath, mode: args.mode, tables: EXCLUDED_TABLES });
@@ -219,7 +234,7 @@ if (args.report !== null) {
 }
 
 console.log(ok ? 'Restauração verificada com sucesso.' : 'Restauração FALHOU na verificação.');
-console.log(`Tabelas restauradas: ${BACKUP_TABLES.length}`);
+console.log(`Tabelas restauradas: ${restoreTables.length}`);
 console.log(
   `Violações de FK: ${verification.integrity.violationsAfter} | triggers: ${verification.triggers.found}/${EXPECTED_TRIGGERS.length}`,
 );
