@@ -137,6 +137,15 @@ Executada com `wrangler` autenticado; apenas `SELECT`, `list`, `info`. Nenhum da
 - **Autorização:** a partir de 2026-12-22 o proprietário autorizou, de forma permanente neste projeto, commits, merge e deploy sem pedido prévio. Migrations remotas, escrita em dados de produção, secrets, DNS/domínio, `RP_ID` e `ORIGIN` continuam exigindo autorização específica.
 - **Smoke test (sem autenticação):** `/` 200, `/planejar/mapa` 200, `/api/v1/health` 200, `/api/v1/auth/me` 401, `/api/v1/tasks` 401, HSTS e CSP presentes.
 
+### 6.12 Nono deploy: auditoria ciclo 2 (2026-12-22)
+- Commit `526ae7419ea88da1889d6c01793e348c8b79b4eb` (PR #50; CI verde). **Versão: `ff149011-5af8-4efa-8b79-975afac951f0`.** Rollback: `f7479f53-8dca-41c3-9e2c-bff819786fb4`. Sem mudança de banco, `RP_ID`, `ORIGIN` ou secrets.
+- **Smoke test:** `/` 200, `/planejar/mapa` 200, health 200, rotas protegidas 401, setup sem token 403, cookie malformado 200, Permissions-Policy ampliada.
+
+### 6.13 Décimo deploy: dependências (Hono 5, vitest 5, minor/patch) (2026-12-22)
+- Commit `9d976dcff3609cd000a4459a002c8fc0dbbad1eb` (PRs #43–#47 do Dependabot; CI verde e 20/20 E2E Chromium locais). **Versão: `b14f2f85-3865-4dd7-9e7d-7d5255eaf07c`.** Rollback: `ff149011-5af8-4efa-8b79-975afac951f0`. Sem mudança de banco ou secrets.
+- **Smoke test:** igual ao 6.12 (health 200, protegidas 401, setup sem token 403, cookie malformado 200, cabeçalhos de segurança presentes).
+- Recusados: TypeScript 7 (typecheck falha) e `@types/node` 26 (runtime é Node 24).
+
 ## 7. Portas de autorização (todas exigem "sim" explícito do proprietário)
 | Porta | Operação | Natureza |
 |---|---|---|
