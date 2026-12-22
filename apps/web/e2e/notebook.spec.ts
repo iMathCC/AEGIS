@@ -46,6 +46,10 @@ test.describe('Caderninho — treino e saúde', () => {
     await expect(health.getByText('Já estava registrado; nada foi duplicado.')).toHaveCount(4);
 
     // Resumo mostra valores legíveis e persiste.
+    const healthPanel = page.getByRole('region', { name: 'Painel de saúde' });
+    await expect(healthPanel).toContainText('72,5 kg');
+    await expect(healthPanel).toContainText('Você registrou algo em 1 dos últimos 7 dias.');
+    await expect(healthPanel).toContainText('tendência: registros insuficientes');
     await page.reload();
     await expect(page.getByRole('cell', { name: '72,5 kg' })).toBeVisible();
     await expect(page.getByRole('cell', { name: '7h30' })).toBeVisible();
@@ -64,9 +68,13 @@ test.describe('Caderninho — treino e saúde', () => {
     await expect(training.getByRole('button', { name: 'Salvar 2 registro(s)' })).toBeVisible();
     await training.getByRole('button', { name: 'Salvar 2 registro(s)' }).click();
     await expect(training.getByText('Salvo.')).toHaveCount(2);
+    const panel = page.getByRole('region', { name: 'Painel de treino' });
+    await expect(panel).toContainText('2 sessão(ões)');
+    await expect(panel).toContainText('Sequência');
 
     await page.reload();
-    await expect(page.getByText('Sessões').first()).toBeVisible();
-    await expect(page.getByText('2').first()).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Painel de treino' })).toContainText(
+      '2 sessão(ões)',
+    );
   });
 });
