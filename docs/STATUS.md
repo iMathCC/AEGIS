@@ -4,7 +4,7 @@ Documento vivo: é a fonte de verdade do "onde estamos". Os documentos de entreg
 
 ## Produção (verificado por smoke test; sem escrita de dados)
 - URL: `https://personal-os.imathscc.workers.dev` (Worker `personal-os`; a URL é o `RP_ID` das passkeys e não muda).
-- Versão: `65e99ecc-31c0-4cbb-97fc-cf58eda9ce50` (commit `f7f661b`). Histórico e rollback de cada versão: `docs/operations/PRODUCTION_RELEASE_PLAN_D2.md` §6.
+- Versão: `12564d1a-3c46-40f6-87f0-156ba5517cc2` (commit `92f1e62`). Histórico e rollback de cada versão: `docs/operations/PRODUCTION_RELEASE_PLAN_D2.md` §6.
 - Banco: migrations 0000–0016. Nenhuma migration pendente.
 - Custo recorrente: **R$ 0** (somente plano gratuito da Cloudflare; GitHub gratuito, repositório público).
 
