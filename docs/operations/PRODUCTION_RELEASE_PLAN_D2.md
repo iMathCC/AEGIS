@@ -193,3 +193,7 @@ Nenhuma etapa contrata serviço. Limites a observar no plano Free: D1 (leituras/
 ### 6.17 Décimo quarto deploy: atualizações patch de dependências (2026-12-22)
 
 - Commit `f6ad8af0238e0d4fc57c2c213f589e33b247dc4b` (PR #58; CI, CodeQL e E2E verdes). **Versão: `2108ea99-efc0-4629-aff2-093d9e3e609f`.** Rollback: `ac043df1-f179-4768-878a-9c9fe7100074`. Hono 5.0.5, wrangler 4.177.0, vite 8.4.5 e outros patches. Sem mudança de banco ou secrets. Smoke: `/` e `/planejar/mapa` 200, health 200, `auth/me` e `tasks` 401. Bundle `index-DL6_iYh8.js` igual ao build local.
+
+### 6.18 Décimo quinto deploy: Finanças v2 (2026-12-22)
+
+- Commit `d0c3d342c8567ff4d4339a2c703cf79fdf0baf52` (PR #60; CI, CodeQL e E2E verdes). **Versão: `cc505338-c4a5-4fae-81c7-c4d3981cd817`.** Rollback: `2108ea99-efc0-4629-aff2-093d9e3e609f`. Só frontend: sem migration, sem mudança de API ou secrets. Smoke: `/` e `/financas` 200, health 200, `auth/me` e `life/finance/accounts` 401. Bundle `index-BMrjegEh.js` igual ao build local (a primeira checagem ainda mostrou o hash antigo por propagação; confirmado cerca de 1 minuto depois).
