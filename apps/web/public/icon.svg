@@ -1,5 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="AEGIS">
-  <rect width="512" height="512" rx="112" fill="#0f172a"/>
-  <path d="M160 128h112c70 0 120 46 120 112s-50 112-120 112h-48v48h-64V128zm64 56v112h48c34 0 56-22 56-56s-22-56-56-56h-48z" fill="#5eead4"/>
-  <circle cx="392" cy="136" r="20" fill="#5eead4"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="AEGIS"><rect width="512" height="512" rx="112" fill="#14161a"/><g transform="translate(256 256) scale(1) translate(-256 -256)" fill="none" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M256 56 L440 120 V248 C440 360 364 440 256 480 C148 440 72 360 72 248 V120 Z" stroke="#c9a15f" stroke-width="22"/>
+    <rect x="176" y="168" width="160" height="160" stroke="#ece8df" stroke-width="8"/>
+    <circle cx="256" cy="248" r="80" stroke="#ece8df" stroke-width="8"/>
+    <path d="M256 168V328M176 248H336" stroke="#c9a15f" stroke-width="5" opacity=".8"/>
+  </g></svg>

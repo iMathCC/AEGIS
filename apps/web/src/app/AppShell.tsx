@@ -1,6 +1,7 @@
 import type { UserDto } from '@personal-os/shared';
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { NavLink, useLocation } from 'react-router';
+import { AegisMark } from '@/components/brand/AegisMark';
 import { Icon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import {
@@ -185,7 +186,7 @@ export function AppShell({ user, children, onSignOut }: AppShellProps) {
             aria-hidden="true"
             className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/25"
           >
-            <Icon name="shield" size={20} />
+            <AegisMark size={20} />
           </div>
           <div>
             <p className="text-sm font-semibold tracking-tight">AEGIS</p>
@@ -270,7 +271,7 @@ export function AppShell({ user, children, onSignOut }: AppShellProps) {
                   aria-hidden="true"
                   className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/25"
                 >
-                  <Icon name="shield" size={20} />
+                  <AegisMark size={20} />
                 </div>
                 <div>
                   <p className="text-sm font-semibold">AEGIS</p>

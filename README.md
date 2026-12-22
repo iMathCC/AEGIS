@@ -1,5 +1,7 @@
 # AEGIS
 
+> **Acesso:** abra `https://personal-os.imathscc.workers.dev` de qualquer lugar; o app roda na nuvem (Cloudflare, R$ 0) e **não depende do seu computador**. Detalhes em `docs/operations/ACESSO_E_DISPONIBILIDADE.md`.
+
 Sistema pessoal de gestão e inteligência orientado por dados: objetivos, projetos, atividades, métricas, finanças, estudos, carreira, leituras, treino e bem-estar em um único lugar.
 
 > Anteriormente chamado **Personal OS** (nome oficial atual: **AEGIS**, desde 2026-12-21). Documentos históricos (`docs/quality/DELIVERY_*`, ADRs antigos) mantêm o nome da época. Identificadores técnicos de produção (Worker `personal-os`, URL `personal-os.imathscc.workers.dev`, banco D1, cookies) **não mudam** porque a URL é o `RP_ID` das passkeys; ver `docs/product/AEGIS_RENAME_AND_REDESIGN_PLAN.md`.
