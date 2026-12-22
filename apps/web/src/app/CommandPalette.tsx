@@ -12,28 +12,39 @@ interface CommandPaletteProps {
 /**
  * Paleta de comandos (Ctrl/Cmd+K). Usa `<dialog>` modal: o navegador cuida do foco preso,
  * do Esc e de tornar o resto da página inerte. Padrão ARIA combobox + listbox.
+ * O conteúdo só existe enquanto aberta: a busca nasce zerada a cada abertura.
  */
 export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const input = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const element = dialog.current;
+    if (element === null) return;
+    if (open && !element.open) element.showModal();
+    else if (!open && element.open) element.close();
+  }, [open]);
+
+  return (
+    <dialog
+      ref={dialog}
+      aria-label="Paleta de comandos"
+      onClose={onClose}
+      onClick={(event) => {
+        if (event.target === dialog.current) onClose();
+      }}
+      className="m-auto mt-[12vh] w-[min(92vw,34rem)] rounded-xl border border-border bg-card p-0 text-foreground shadow-2xl backdrop:bg-overlay"
+    >
+      {open ? <PaletteBody onClose={onClose} /> : null}
+    </dialog>
+  );
+}
+
+function PaletteBody({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const all = useMemo(() => buildCommands(), []);
   const results = useMemo(() => filterCommands(all, query), [all, query]);
-
-  useEffect(() => {
-    const element = dialog.current;
-    if (element === null) return;
-    if (open && !element.open) {
-      setQuery('');
-      setActive(0);
-      element.showModal();
-      input.current?.focus();
-    } else if (!open && element.open) {
-      element.close();
-    }
-  }, [open]);
 
   function run(command: Command) {
     onClose();
@@ -60,19 +71,10 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   }
 
   return (
-    <dialog
-      ref={dialog}
-      aria-label="Paleta de comandos"
-      onClose={onClose}
-      onClick={(event) => {
-        if (event.target === dialog.current) onClose();
-      }}
-      className="m-auto mt-[12vh] w-[min(92vw,34rem)] rounded-xl border border-border bg-card p-0 text-foreground shadow-2xl backdrop:bg-overlay"
-    >
+    <>
       <div className="flex items-center gap-2 border-b border-border px-4">
         <Icon name="search" size={18} className="shrink-0 text-muted-foreground" />
         <input
-          ref={input}
           role="combobox"
           aria-expanded="true"
           aria-controls="command-list"
@@ -122,6 +124,6 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
       <p className="border-t border-border px-4 py-2 text-[11px] text-muted-foreground">
         ↑ ↓ para escolher · Enter para abrir · Esc para fechar
       </p>
-    </dialog>
+    </>
   );
 }
