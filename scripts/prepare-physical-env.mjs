@@ -13,16 +13,16 @@ import {
 } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { trustLocalCa } from './trust-local-ca.mjs';
+import { ENV_DIR } from './lib/physical-env-dir.mjs';
 
 /**
  * Prepara o ambiente físico isolado da Fase 2.3:
- * - D1 local próprio em /tmp/opencode/d2p3-physical-env (não reutiliza o browser-env);
+ * - D1 local próprio em ~/.local/share/personal-os/physical-env (PHYSICAL_ENV_DIR) (não reutiliza o browser-env);
  * - HTTPS com CA local para um hostname acessível no computador e no celular pela
  *   mesma rede (IP da LAN via <ip-com-hifens>.nip.io);
  * - RP_ID/Origin coerentes com o hostname, sem qualquer alteração de produção.
  */
 const ROOT = resolve(import.meta.dirname, '..');
-const ENV_DIR = '/tmp/opencode/d2p3-physical-env';
 const PORT = 8790;
 const PORTAL_PORT = 8791;
 const WRANGLER = resolve(ROOT, 'node_modules/wrangler/bin/wrangler.js');

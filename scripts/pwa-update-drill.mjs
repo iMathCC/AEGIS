@@ -2,6 +2,7 @@
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { ENV_DIR } from './lib/physical-env-dir.mjs';
 
 /**
  * Prepara duas versões locais da PWA para validar a atualização sem publicar nada:
@@ -10,7 +11,6 @@ import { join, resolve } from 'node:path';
  * `activate v2` troca a cópia isolada em env/assets; reinicie o Worker local.
  */
 const ROOT = resolve(import.meta.dirname, '..');
-const ENV_DIR = '/tmp/opencode/d2p3-physical-env';
 const WEB_DIR = resolve(ROOT, 'apps/web');
 const DIST_DIR = resolve(WEB_DIR, 'dist');
 const INDEX_HTML = resolve(WEB_DIR, 'index.html');

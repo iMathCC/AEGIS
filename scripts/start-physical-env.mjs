@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from 'no
 import { get as httpsGet } from 'node:https';
 import { createServer } from 'node:http';
 import { join, resolve } from 'node:path';
+import { ENV_DIR } from './lib/physical-env-dir.mjs';
 
 /**
  * Inicia/para o Worker + D1 isolados da validação física e o portal HTTP que
@@ -11,7 +12,6 @@ import { join, resolve } from 'node:path';
  * Nenhum recurso remoto é tocado.
  */
 const ROOT = resolve(import.meta.dirname, '..');
-const ENV_DIR = '/tmp/opencode/d2p3-physical-env';
 const WRANGLER = resolve(ROOT, 'node_modules/wrangler/bin/wrangler.js');
 const PORTAL_MODE = process.argv.includes('--portal');
 
