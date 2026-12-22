@@ -395,3 +395,53 @@ export function availabilityLabel(availability: ModuleAvailability): string {
   if (availability === 'not-configured') return 'Não configurada';
   return 'Em preparação';
 }
+
+/** Rotina do dia a dia: sempre visível. A ordem aqui é a ordem exibida. */
+export const DAILY_NAVIGATION_KEYS: readonly NavigationKey[] = [
+  'overview',
+  'tasks',
+  'weeklyPlan',
+  'dailyReview',
+  'review',
+  'observations',
+  'goals',
+  'projects',
+  'execution',
+];
+
+export type NavigationSectionId = 'daily' | 'analysis' | 'life' | 'system';
+
+export interface NavigationSection {
+  readonly id: NavigationSectionId;
+  readonly label: string;
+  /** Seções recolhíveis abrem sozinhas quando a rota atual está dentro delas. */
+  readonly collapsible: boolean;
+  readonly items: readonly NavigationItem[];
+}
+
+/**
+ * Reorganiza os itens para uso diário sem alterar rotas nem disponibilidade:
+ * rotina em destaque; análise, estratégia e áreas da vida recolhidas.
+ */
+export function navigationSections(): readonly NavigationSection[] {
+  const core = NAVIGATION_GROUPS.find((group) => group.id === 'core')?.items ?? [];
+  const byKey = new Map(core.map((item) => [item.key, item]));
+  const daily = DAILY_NAVIGATION_KEYS.flatMap((key) => {
+    const item = byKey.get(key);
+    return item === undefined ? [] : [item];
+  });
+  const dailyKeys = new Set(daily.map((item) => item.key));
+  const find = (id: NavigationGroupId) =>
+    NAVIGATION_GROUPS.find((group) => group.id === id)?.items ?? [];
+  return [
+    { id: 'daily', label: 'Dia a dia', collapsible: false, items: daily },
+    {
+      id: 'analysis',
+      label: 'Análise e estratégia',
+      collapsible: true,
+      items: core.filter((item) => !dailyKeys.has(item.key)),
+    },
+    { id: 'life', label: 'Áreas da vida', collapsible: true, items: find('life') },
+    { id: 'system', label: 'Sistema', collapsible: false, items: find('system') },
+  ];
+}

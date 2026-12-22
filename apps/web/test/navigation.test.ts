@@ -3,6 +3,7 @@ import {
   availabilityLabel,
   findNavigationItem,
   isPathActive,
+  navigationSections,
   NAVIGATION_GROUPS,
   NAVIGATION_ITEMS,
 } from '@/lib/navigation';
@@ -45,5 +46,30 @@ describe('navegação principal', () => {
     expect(availabilityLabel('available')).toBe('Disponível');
     expect(availabilityLabel('not-configured')).toBe('Não configurada');
     expect(availabilityLabel('planned')).toBe('Em preparação');
+  });
+
+  it('separa a rotina diária das áreas de análise sem perder nem duplicar itens', () => {
+    const sections = navigationSections();
+    expect(sections.map((section) => section.id)).toEqual(['daily', 'analysis', 'life', 'system']);
+    const keys = sections.flatMap((section) => section.items.map((item) => item.key));
+    expect(new Set(keys).size).toBe(keys.length);
+    expect([...keys].sort()).toEqual(NAVIGATION_ITEMS.map((item) => item.key).sort());
+    const daily = sections[0]?.items.map((item) => item.key);
+    expect(daily).toEqual([
+      'overview',
+      'tasks',
+      'weeklyPlan',
+      'dailyReview',
+      'review',
+      'observations',
+      'goals',
+      'projects',
+      'execution',
+    ]);
+    expect(sections[0]?.collapsible).toBe(false);
+    expect(sections.filter((section) => section.collapsible).map((s) => s.id)).toEqual([
+      'analysis',
+      'life',
+    ]);
   });
 });
