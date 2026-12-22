@@ -1,5 +1,7 @@
 # Current State — Autonomous System
 
+> **Histórico (novembro/2026).** O estado atual do projeto está em [`docs/STATUS.md`](../STATUS.md).
+
 ## Snapshot
 - Data: 2026-11-27
 - Branch/candidato: worktree detached `/tmp/opencode/d38-candidate` a partir de `9794b82` (`origin/main`); worktree principal preservado.

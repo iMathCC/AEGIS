@@ -1,0 +1,33 @@
+# AEGIS — estado atual (2026-12-22)
+
+Documento vivo: é a fonte de verdade do "onde estamos". Os documentos de entrega antigos (`docs/quality/DELIVERY_*`, `docs/autonomous/*`) são históricos e mantêm o contexto da época.
+
+## Produção (verificado por smoke test; sem escrita de dados)
+- URL: `https://personal-os.imathscc.workers.dev` (Worker `personal-os`; a URL é o `RP_ID` das passkeys e não muda).
+- Versão: `b14f2f85-3865-4dd7-9e7d-7d5255eaf07c` (commit `9d976dc`). Histórico e rollback de cada versão: `docs/operations/PRODUCTION_RELEASE_PLAN_D2.md` §6.
+- Banco: migrations 0000–0015. Nenhuma migration pendente.
+- Custo recorrente: **R$ 0** (somente plano gratuito da Cloudflare; GitHub gratuito, repositório público).
+
+## O que o produto faz hoje
+- **Hoje** (cockpit): próxima ação ("Agora"), prioridades, **Atenção** (atrasos, semana sem plano, capacidade, bloqueios, projetos parados), **Semana em um olhar**, captura rápida, observações, revisão diária, guia de primeira execução (meta → tarefa → semana).
+- **Semana**: plano semanal de 1–5 prioridades com capacidade e acompanhamento.
+- **Planejar**: metas, projetos, tarefas, execução, planejamento e o **Mapa meta → projeto → tarefa** (com chips de origem nas tarefas).
+- **Revisar** e **Vida**: revisões, observações e as áreas de vida (estudos, finanças, saúde etc., conforme disponibilidade).
+- Navegação em cinco destinos, paleta de comandos (Ctrl/Cmd+K), barra inferior no celular, temas claro/escuro, movimento reduzido, exportação de dados, PWA com shell offline e **sem cache de dados privados**.
+- Autenticação por passkeys com códigos de recuperação, sessões revogáveis e auditoria append-only.
+
+## Qualidade e segurança (CI obrigatório na `main`)
+- CI: format, lint, typecheck, testes (unitários + API), build, **precache da PWA (`verify:pwa`)** e `npm audit --audit-level=high`. CodeQL (security-extended) e Dependabot semanal ativos e gratuitos.
+- E2E Chromium (passkey virtual): 20/20 (não roda no CI; roda localmente antes de deploy).
+- Auditorias: `docs/quality/SECURITY_AUDIT_20261222.md` e `..._CYCLE2.md`. `npm audit`: 4 moderadas, apenas no build da PWA (`glob`/`minimatch` em `workbox-build`). CodeQL: 0 alertas abertos (5 descartados, scripts de desenvolvimento).
+
+## Pendências conhecidas
+- **Validação física**: login entre computador e celular via QR/passkey híbrida não foi concluído; barra inferior e paleta não foram testadas em celular real.
+- Captura unificada (um campo que vira tarefa/observação/nota): depende de decisão de produto.
+- Painel de contexto e linha do tempo: exigem endpoint novo.
+- Modo offline com dados: decisão de privacidade do proprietário (hoje o app não guarda dados privados offline).
+- Opcional: prefixo `__Host-` nos cookies `pos_csrf`/`pos_vid`; renomear pacotes `@personal-os/*` para `@aegis/*`; limpeza de branches antigas (preservar até decisão explícita).
+- Decisões de produto registradas como aceitas: contador de passkey em anomalia só audita; Google/QR/e-mail de login descartados (PR #17 fechado, branch preservada).
+
+## Autorizações vigentes (proprietário)
+Commits, merge e deploy neste projeto sem pedido prévio. Continuam exigindo autorização específica: migrations remotas, escrita/alteração de dados de produção, secrets, DNS/domínio, `RP_ID`/Origin. Custo sempre R$ 0.
