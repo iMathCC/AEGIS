@@ -197,3 +197,11 @@ Nenhuma etapa contrata serviço. Limites a observar no plano Free: D1 (leituras/
 ### 6.18 Décimo quinto deploy: Finanças v2 (2026-12-22)
 
 - Commit `d0c3d342c8567ff4d4339a2c703cf79fdf0baf52` (PR #60; CI, CodeQL e E2E verdes). **Versão: `cc505338-c4a5-4fae-81c7-c4d3981cd817`.** Rollback: `2108ea99-efc0-4629-aff2-093d9e3e609f`. Só frontend: sem migration, sem mudança de API ou secrets. Smoke: `/` e `/financas` 200, health 200, `auth/me` e `life/finance/accounts` 401. Bundle `index-BMrjegEh.js` igual ao build local (a primeira checagem ainda mostrou o hash antigo por propagação; confirmado cerca de 1 minuto depois).
+
+### 6.19 Migration 0016 e décimo sexto deploy: Finanças completa (2026-12-22)
+
+- **Autorização:** "sim" explícito do proprietário para backup, migration remota 0016 e deploy.
+- **Backup (somente leitura):** `backup-d1.mjs --mode remote --allow-remote --pre-migration`; 48 tabelas, 140 linhas, migrations 0000–0015; SHA-256 do `data.sql` `bc9c21ee7befc6ece1f0bd3cc6b962bf35c06d92e2d15e4383cd327de6ba42e1`. Guardado fora do Git (`~/Projects/personal-os-preservation/prod-backup-20261222-pre0016/`, permissões 700/600) junto do bookmark de Time Travel anterior. O script foi corrigido: `PENDING_TABLES` agora lista só `finance_budgets` (as tabelas da 0014/0015 já existem em produção).
+- **Migration:** `wrangler d1 migrations apply DB --remote`; pendente exatamente `0016` (1 `CREATE TABLE` e 2 índices, aditiva). Aplicada sem erro.
+- **Depois:** users 1, passkeys 1, recovery_codes 10, sessions 7, audit_log 39 (todas iguais às de antes), `finance_budgets` 0; `foreign_key_check` vazio; `quick_check` ok; 13 triggers; última migration `0016`.
+- **Deploy:** commit `863a06c36468ed56080416fc46839d045e7ecf56` (PR #62; CI, CodeQL e E2E verdes). **Versão: `02e121a7-d89e-40c9-89ac-309a2e78d897`.** Rollback de código: `cc505338-c4a5-4fae-81c7-c4d3981cd817` (a tabela nova é inofensiva para o código anterior). Smoke: `/` e `/financas` 200, health 200, `auth/me`, `finance-budgets` e `life/finance/accounts` 401. Bundle `index-BHERuLTL.js` igual ao build local.
