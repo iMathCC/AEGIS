@@ -77,6 +77,17 @@ Executar com a configuração de produção (`apps/api/wrangler.production.toml`
 7. Quotas no painel (requisições, leituras/escritas D1, CPU).
 Saída: relatório com números e nomes, sem dados pessoais, sem secrets.
 
+### 6.1 Resultado da verificação G1 (2026-12-21, somente leitura)
+Executada com `wrangler` autenticado; apenas `SELECT`, `list`, `info`. Nenhum dado pessoal foi copiado; só números e nomes.
+- **Migrations aplicadas em produção: `0000`–`0013`** (14 de 16). **Pendentes: `0014` e `0015`.** (A documentação anterior dizia `0000`–`0003`; estava desatualizada.)
+- **Worker:** 3 deployments registrados; o mais recente em 2026-11-28 (`8cdcb523-c0cc-4dde-be16-9cacfdb0965c`). `GET /api/v1/health` → 200. O código implantado em cada versão não foi comparado com um commit.
+- **Secrets (apenas nomes):** `CSRF_SECRET`, `IP_HASH_SALT`, `SETUP_TOKEN`.
+- **Contagens:** users 1, passkeys 1, recovery_codes 10, sessions 4, audit_log 26.
+- **Compatibilidade com a `0014`:** ações presentes em `audit_log`: create, login, logout, passkey_add, session_revoke, setup, update; `actor_type`: system, user; propósitos em `auth_challenges`: login, setup. Todos pertencem às listas antigas e, portanto, às novas (superconjuntos): **nenhuma linha real será rejeitada**.
+- **13 triggers:** presentes os de audit_log (3), idempotency_key_reservations (3), operation_results (3), metric_observations (2), `sessions_active_limit`, `study_sessions_delete_once`.
+- **Time Travel:** habilitado; bookmark atual obtido (não registrado aqui). A janela de retenção não foi confirmada por este comando.
+- **Não verificado:** quotas no painel; `d1_migrations` além dos nomes; integridade fina dos dados reais.
+
 ## 7. Portas de autorização (todas exigem "sim" explícito do proprietário)
 | Porta | Operação | Natureza |
 |---|---|---|
