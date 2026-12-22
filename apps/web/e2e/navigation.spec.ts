@@ -39,6 +39,19 @@ test.describe('Navegação v2', () => {
       'true',
     );
 
+    // Acessibilidade na troca de página: título da aba e foco no conteúdo.
+    await nav.getByRole('link', { name: 'Semana', exact: true }).click();
+    await expect(page).toHaveTitle('Semana · AEGIS');
+    await expect(page.locator('#main-content')).toBeFocused();
+
+    // Movimento reduzido: transições ficam praticamente instantâneas.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const duration = await nav
+      .getByRole('link', { name: 'Hoje', exact: true })
+      .evaluate((element) => getComputedStyle(element).transitionDuration);
+    expect(parseFloat(duration)).toBeLessThan(0.01);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+
     // Mapa meta → projeto → tarefa: estado vazio com próximo passo.
     await page.goto('/planejar');
     await page.getByRole('link', { name: /Mapa: meta/ }).click();

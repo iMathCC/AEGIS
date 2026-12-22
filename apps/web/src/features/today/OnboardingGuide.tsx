@@ -5,9 +5,8 @@ import { Icon } from '@/components/icons';
 
 interface OnboardingGuideProps {
   readonly hasGoals: boolean;
-  readonly hasProjects: boolean;
   readonly hasTasks: boolean;
-  readonly hasActivity: boolean;
+  readonly hasWeeklyPlan: boolean;
 }
 
 interface Step {
@@ -38,51 +37,37 @@ function saveDismissed(value: boolean): void {
   }
 }
 
-export function OnboardingGuide({
-  hasGoals,
-  hasProjects,
-  hasTasks,
-  hasActivity,
-}: OnboardingGuideProps) {
+export function OnboardingGuide({ hasGoals, hasTasks, hasWeeklyPlan }: OnboardingGuideProps) {
   const [dismissed, setDismissed] = useState(loadDismissed);
 
   const steps = useMemo<Step[]>(
     () => [
       {
         id: 'goal',
-        title: 'Defina um objetivo',
-        description: 'Dá direção ao que você registra e ajuda a priorizar o que importa.',
+        title: 'Defina uma meta',
+        description: 'Dá direção ao que você faz e ajuda a decidir o que priorizar.',
         href: '/objetivos',
-        action: 'Criar objetivo',
+        action: 'Criar meta',
         done: hasGoals,
       },
       {
-        id: 'project',
-        title: 'Organize uma iniciativa',
-        description: 'Projetos agrupam tarefas e conectam esforço a um resultado concreto.',
-        href: '/projetos',
-        action: 'Criar projeto',
-        done: hasProjects,
-      },
-      {
         id: 'task',
-        title: 'Crie uma primeira tarefa',
-        description: 'Tarefas tornam o próximo passo visível e executável no dia a dia.',
-        href: '/tarefas',
-        action: 'Criar tarefa',
+        title: 'Crie uma tarefa',
+        description: 'Torna o próximo passo concreto. Ela aparece aqui em "Hoje".',
+        href: '/',
+        action: 'Capturar tarefa',
         done: hasTasks,
       },
       {
-        id: 'activity',
-        title: 'Registre uma atividade',
-        description:
-          'Registrar execução ou estudo ajuda a revisão diária a refletir o que aconteceu.',
-        href: '/estudos',
-        action: 'Registrar atividade',
-        done: hasActivity,
+        id: 'week',
+        title: 'Planeje a semana',
+        description: 'Escolha de 1 a 5 prioridades; o AEGIS acompanha o que foi feito.',
+        href: '/planejamento/semana',
+        action: 'Planejar a semana',
+        done: hasWeeklyPlan,
       },
     ],
-    [hasGoals, hasProjects, hasTasks, hasActivity],
+    [hasGoals, hasTasks, hasWeeklyPlan],
   );
 
   const completed = steps.filter((s) => s.done).length;
