@@ -7,6 +7,8 @@ import { localDateString } from '@/features/finance/money';
 import { ALL_TIME, loadAllRecords } from '@/features/life/load-all';
 import { failureMessage, formatMinutes, useLifeResource } from '@/features/life/shared-helpers';
 import { lifeApi } from '@/lib/api';
+import { ReviewAndGoal } from './ReviewAndGoal';
+import { loadReviewData } from './review-data';
 import {
   estimatedFinish,
   materialProgress,
@@ -33,7 +35,8 @@ export function Shelf({ onChanged }: { readonly onChanged: () => void }) {
       loadAllRecords('reading_sessions', ALL_TIME, signal),
       loadAllRecords('reading_notes', ALL_TIME, signal),
     ]);
-    return { materials, sessions, notes };
+    const review = await loadReviewData(signal);
+    return { materials, sessions, notes, review };
   }, []);
 
   if (state.data === null) {
@@ -47,7 +50,7 @@ export function Shelf({ onChanged }: { readonly onChanged: () => void }) {
       );
     return <LoadingPanel label="Carregando a estante…" />;
   }
-  const { materials, sessions, notes } = state.data;
+  const { materials, sessions, notes, review } = state.data;
   const refresh = () => {
     state.reload();
     onChanged();
@@ -58,6 +61,13 @@ export function Shelf({ onChanged }: { readonly onChanged: () => void }) {
 
   return (
     <div className="space-y-6">
+      <ReviewAndGoal
+        notes={notes}
+        sessions={sessions}
+        review={review}
+        today={today}
+        onChanged={refresh}
+      />
       <AddMaterial onSaved={refresh} />
       {materials.length === 0 ? (
         <EmptyState

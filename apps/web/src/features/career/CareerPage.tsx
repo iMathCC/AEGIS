@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Opportunities } from './Opportunities';
 import type { AccountSummary } from '@/features/auth/use-session';
 import type { PersonalObservationDto } from '@personal-os/shared';
 import { EmptyState, ErrorPanel, LoadingPanel } from '@/components/states';
@@ -103,6 +104,8 @@ export function CareerPage({ account }: { readonly account: AccountSummary }) {
             ? 'Última conquista registrada hoje.'
             : `Última conquista registrada há ${since} dia(s). Anotar enquanto está fresco facilita o currículo e a avaliação anual.`}
       </p>
+
+      <Opportunities />
 
       {items.length === 0 ? (
         <EmptyState

@@ -17,3 +17,4 @@ export * from './adaptation';
 export * from './observations';
 export * from './weekly-plan';
 export * from './finance-budgets';
+export * from './personal-records';
