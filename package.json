@@ -48,18 +48,18 @@
     "verify:pwa": "node scripts/check-precache.mjs"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "5.20261120.1",
+    "@cloudflare/workers-types": "5.20261217.1",
     "@eslint/js": "10.0.1",
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.66.1",
     "@types/node": "24.19.2",
-    "concurrently": "10.0.7",
-    "eslint": "10.15.0",
+    "concurrently": "10.1.0",
+    "eslint": "10.17.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "eslint-plugin-react-refresh": "0.5.8",
-    "globals": "17.14.0",
-    "prettier": "3.10.1",
+    "globals": "17.15.0",
+    "prettier": "3.10.3",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.73.0"
+    "typescript-eslint": "8.76.0"
   },
   "allowScripts": {
     "esbuild@0.28.1": true,
