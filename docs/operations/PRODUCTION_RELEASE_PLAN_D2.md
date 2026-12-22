@@ -149,6 +149,9 @@ Executada com `wrangler` autenticado; apenas `SELECT`, `list`, `info`. Nenhum da
 ### 6.14 Décimo primeiro deploy: auditoria ciclo 3 (2026-12-22)
 - Commit `dee6c5e1946f151f15d029b1f27b33672224da5d` (PR #53; CI verde). **Versão: `a26e4776-51a3-4294-be0d-c06518c87ea0`.** Rollback: `b14f2f85-3865-4dd7-9e7d-7d5255eaf07c`. Sem mudança de banco ou secrets. Hashes de bundle de produção (`index-BpPhu5ED.js`) iguais ao build local da `main`.
 
+### 6.15 Décimo segundo deploy: paleta sem estado residual + E2E no CI (2026-12-22)
+- Commit `0dc3fa4ee40e1ed4df7d72f4350bd675c9ed3101` (PR #54; CI e E2E verdes). **Versão: `0aac55bf-6bf1-44a8-84d4-1072a38d0fad`.** Rollback: `a26e4776-51a3-4294-be0d-c06518c87ea0`. Sem mudança de banco ou secrets. Hash do bundle de produção (`index-DL6_iYh8.js`) igual ao build local.
+
 ## 7. Portas de autorização (todas exigem "sim" explícito do proprietário)
 | Porta | Operação | Natureza |
 |---|---|---|
