@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import {
   findNavigationItem,
   isCurrentNavigationItem,
-  NAVIGATION_GROUPS,
+  navigationSections,
   type NavigationItem,
 } from '@/lib/navigation';
 import { nextFocusTarget } from './focus-trap';
@@ -26,47 +26,68 @@ function NavigationLinks({
 }) {
   const location = useLocation();
 
+  const sections = navigationSections();
+
+  const renderItem = (item: NavigationItem) => {
+    const active = isCurrentNavigationItem(location.pathname, item);
+    return (
+      <li key={item.key}>
+        <NavLink
+          to={item.path}
+          end={item.path === '/'}
+          ref={item.key === 'overview' ? firstLinkRef : undefined}
+          onClick={onNavigate}
+          aria-current={active ? 'page' : undefined}
+          className={`flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring ${
+            active
+              ? 'bg-primary/10 font-medium text-primary'
+              : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
+          }`}
+        >
+          <Icon name={item.key} size={18} className="shrink-0" />
+          <span className="truncate">{item.label}</span>
+          {item.availability !== 'available' && (
+            <span
+              className="ml-auto size-1.5 shrink-0 rounded-full bg-muted-foreground/60"
+              title={item.availability === 'planned' ? 'Em preparação' : 'Não configurada'}
+            />
+          )}
+        </NavLink>
+      </li>
+    );
+  };
+
+  const labelClass =
+    'px-3 text-[10px] font-semibold tracking-[0.16em] text-muted-foreground/80 uppercase';
+
   return (
     <nav aria-label="Navegação principal" className="space-y-6">
-      {NAVIGATION_GROUPS.map((group) => (
-        <div key={group.id}>
-          <p className="px-3 text-[10px] font-semibold tracking-[0.16em] text-muted-foreground/80 uppercase">
-            {group.label}
-          </p>
-          <ul className="mt-2 space-y-1">
-            {group.items.map((item: NavigationItem) => {
-              const active = isCurrentNavigationItem(location.pathname, item);
-              return (
-                <li key={item.key}>
-                  <NavLink
-                    to={item.path}
-                    end={item.path === '/'}
-                    ref={item.key === 'overview' ? firstLinkRef : undefined}
-                    onClick={onNavigate}
-                    aria-current={active ? 'page' : undefined}
-                    className={`flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring ${
-                      active
-                        ? 'bg-primary/10 font-medium text-primary'
-                        : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
-                    }`}
-                  >
-                    <Icon name={item.key} size={18} className="shrink-0" />
-                    <span className="truncate">{item.label}</span>
-                    {item.availability !== 'available' && (
-                      <span
-                        className="ml-auto size-1.5 shrink-0 rounded-full bg-muted-foreground/60"
-                        title={
-                          item.availability === 'planned' ? 'Em preparação' : 'Não configurada'
-                        }
-                      />
-                    )}
-                  </NavLink>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ))}
+      {sections.map((section) => {
+        const list = <ul className="mt-2 space-y-1">{section.items.map(renderItem)}</ul>;
+        if (!section.collapsible) {
+          return (
+            <div key={section.id}>
+              <p className={labelClass}>{section.label}</p>
+              {list}
+            </div>
+          );
+        }
+        const containsCurrent = section.items.some((item) =>
+          isCurrentNavigationItem(location.pathname, item),
+        );
+        return (
+          // `key` inclui o estado: ao navegar para dentro da seção ela reabre sozinha.
+          <details key={`${section.id}-${containsCurrent}`} open={containsCurrent}>
+            <summary
+              className={`${labelClass} flex min-h-11 cursor-pointer items-center rounded-lg hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring`}
+            >
+              {section.label}
+              <span className="ml-2 font-normal normal-case">({section.items.length})</span>
+            </summary>
+            {list}
+          </details>
+        );
+      })}
     </nav>
   );
 }
