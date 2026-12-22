@@ -117,8 +117,8 @@ test.describe('autenticação real com passkey', () => {
     expect(sessionCookie).toMatchObject({ secure: true, httpOnly: true, sameSite: 'Lax' });
 
     const nav = page.getByRole('navigation', { name: 'Navegação principal' });
-    // "Estudos" fica na seção recolhida "Áreas da vida" da navegação.
-    await nav.getByText('Áreas da vida').click();
+    // "Estudos" aparece sob o destino "Vida" depois de abri-lo.
+    await nav.getByRole('link', { name: 'Vida', exact: true }).click();
     await nav.getByRole('link', { name: 'Estudos', exact: true }).click();
     await expect(
       page.getByRole('main').getByRole('heading', { name: 'Estudos', exact: true }),

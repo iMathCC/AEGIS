@@ -1,9 +1,17 @@
 import type { ReactNode, SVGProps } from 'react';
 import type { NavigationKey } from '@/lib/navigation';
 
-export type IconName = NavigationKey | 'menu' | 'close' | 'arrow' | 'refresh' | 'shield' | 'clock';
+export type IconName =
+  NavigationKey | 'menu' | 'close' | 'arrow' | 'refresh' | 'shield' | 'clock' | 'plus' | 'search';
 
 const paths: Record<IconName, ReactNode> = {
+  plus: <path d="M12 5v14M5 12h14" />,
+  search: (
+    <>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" />
+    </>
+  ),
   overview: (
     <>
       <rect x="3" y="3" width="7" height="7" rx="1.5" />

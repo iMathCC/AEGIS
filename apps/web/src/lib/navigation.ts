@@ -65,7 +65,7 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
     items: [
       {
         key: 'overview',
-        label: 'Cockpit',
+        label: 'Hoje',
         path: '/',
         group: 'core',
         availability: 'available',
@@ -396,52 +396,120 @@ export function availabilityLabel(availability: ModuleAvailability): string {
   return 'Em preparação';
 }
 
-/** Rotina do dia a dia: sempre visível. A ordem aqui é a ordem exibida. */
-export const DAILY_NAVIGATION_KEYS: readonly NavigationKey[] = [
-  'overview',
-  'tasks',
-  'weeklyPlan',
-  'dailyReview',
-  'review',
-  'observations',
-  'goals',
-  'projects',
-  'execution',
-];
+export type DestinationId = 'today' | 'week' | 'plan' | 'review' | 'life';
 
-export type NavigationSectionId = 'daily' | 'analysis' | 'life' | 'system';
-
-export interface NavigationSection {
-  readonly id: NavigationSectionId;
+export interface Destination {
+  readonly id: DestinationId;
   readonly label: string;
-  /** Seções recolhíveis abrem sozinhas quando a rota atual está dentro delas. */
-  readonly collapsible: boolean;
-  readonly items: readonly NavigationItem[];
+  /** Rota própria (Hoje, Semana) ou página-índice (Planejar, Revisar, Vida). */
+  readonly path: string;
+  readonly iconKey: NavigationKey;
+  readonly description: string;
+  /** Itens que pertencem ao destino; aparecem abaixo dele quando ativo e na página-índice. */
+  readonly keys: readonly NavigationKey[];
+  /** Página-índice própria, sem item de navegação equivalente. */
+  readonly hub: boolean;
 }
 
 /**
- * Reorganiza os itens para uso diário sem alterar rotas nem disponibilidade:
- * rotina em destaque; análise, estratégia e áreas da vida recolhidas.
+ * Cinco destinos cobrem o uso diário. Cada um responde a uma pergunta do produto;
+ * o que não cabe neles fica em "Mais". Nenhuma rota existente muda.
  */
-export function navigationSections(): readonly NavigationSection[] {
-  const core = NAVIGATION_GROUPS.find((group) => group.id === 'core')?.items ?? [];
-  const byKey = new Map(core.map((item) => [item.key, item]));
-  const daily = DAILY_NAVIGATION_KEYS.flatMap((key) => {
+export const DESTINATIONS: readonly Destination[] = [
+  {
+    id: 'today',
+    label: 'Hoje',
+    path: '/',
+    iconKey: 'overview',
+    description: 'O que fazer agora.',
+    keys: ['overview'],
+    hub: false,
+  },
+  {
+    id: 'week',
+    label: 'Semana',
+    path: '/planejamento/semana',
+    iconKey: 'weeklyPlan',
+    description: 'Para onde estou indo nesta semana.',
+    keys: ['weeklyPlan', 'capacity'],
+    hub: false,
+  },
+  {
+    id: 'plan',
+    label: 'Planejar',
+    path: '/planejar',
+    iconKey: 'goals',
+    description: 'O que estou construindo: objetivos, projetos e tarefas.',
+    keys: [
+      'goals',
+      'projects',
+      'tasks',
+      'execution',
+      'planning',
+      'cycles',
+      'strategy',
+      'scenarios',
+    ],
+    hub: true,
+  },
+  {
+    id: 'review',
+    label: 'Revisar',
+    path: '/revisar',
+    iconKey: 'review',
+    description: 'Como cheguei aqui: revisões, observações e histórico.',
+    keys: ['dailyReview', 'review', 'observations'],
+    hub: true,
+  },
+  {
+    id: 'life',
+    label: 'Vida',
+    path: '/vida',
+    iconKey: 'studies',
+    description: 'Como estou em cada área da vida.',
+    keys: [
+      'studies',
+      'career',
+      'finance',
+      'health',
+      'training',
+      'knowledge',
+      'time',
+      'imports',
+      'integration',
+    ],
+    hub: true,
+  },
+];
+
+const DESTINATION_KEYS = new Set<NavigationKey>(DESTINATIONS.flatMap((d) => d.keys));
+
+/** Tudo que não pertence a um destino (análise avançada e sistema), na ordem original. */
+export const MORE_ITEMS: readonly NavigationItem[] = NAVIGATION_ITEMS.filter(
+  (item) => !DESTINATION_KEYS.has(item.key) && item.key !== 'settings',
+);
+
+export const SETTINGS_ITEM: NavigationItem | undefined = NAVIGATION_ITEMS.find(
+  (item) => item.key === 'settings',
+);
+
+export function destinationItems(destination: Destination): readonly NavigationItem[] {
+  const byKey = new Map(NAVIGATION_ITEMS.map((item) => [item.key, item]));
+  return destination.keys.flatMap((key) => {
     const item = byKey.get(key);
     return item === undefined ? [] : [item];
   });
-  const dailyKeys = new Set(daily.map((item) => item.key));
-  const find = (id: NavigationGroupId) =>
-    NAVIGATION_GROUPS.find((group) => group.id === id)?.items ?? [];
-  return [
-    { id: 'daily', label: 'Dia a dia', collapsible: false, items: daily },
-    {
-      id: 'analysis',
-      label: 'Análise e estratégia',
-      collapsible: true,
-      items: core.filter((item) => !dailyKeys.has(item.key)),
-    },
-    { id: 'life', label: 'Áreas da vida', collapsible: true, items: find('life') },
-    { id: 'system', label: 'Sistema', collapsible: false, items: find('system') },
-  ];
+}
+
+/** Destino da rota atual: pelo item correspondente ou pela página-índice. */
+export function destinationFor(pathname: string): Destination | undefined {
+  const hub = DESTINATIONS.find((d) => d.hub && isPathActive(pathname, d.path));
+  if (hub !== undefined) return hub;
+  const item = findNavigationItem(pathname);
+  if (item === undefined) return undefined;
+  return DESTINATIONS.find((d) => d.keys.includes(item.key));
+}
+
+export function isMoreItem(item: NavigationItem): boolean {
+  return !DESTINATION_KEYS.has(item.key);
 }

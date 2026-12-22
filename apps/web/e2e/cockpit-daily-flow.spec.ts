@@ -121,7 +121,7 @@ test.describe('Cockpit — validação E2E do ciclo diário', () => {
     // 10. Atualização da execução ao voltar ao Cockpit por navegação.
     await page
       .getByRole('navigation', { name: 'Navegação principal' })
-      .getByRole('link', { name: 'Cockpit', exact: true })
+      .getByRole('link', { name: 'Hoje', exact: true })
       .click();
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole('heading', { name: 'Tarefas concluídas hoje (1)' })).toBeVisible();
@@ -171,7 +171,7 @@ test.describe('Cockpit — validação E2E do ciclo diário', () => {
     // 13. Abrir a revisão diária.
     await page
       .getByRole('navigation', { name: 'Navegação principal' })
-      .getByRole('link', { name: 'Cockpit', exact: true })
+      .getByRole('link', { name: 'Hoje', exact: true })
       .click();
     await page.getByRole('link', { name: 'Encerrar o dia' }).click();
     await expect(page).toHaveURL(/\/revisao-diaria$/);
@@ -434,7 +434,7 @@ test.describe('Cockpit — validação E2E do ciclo diário', () => {
     await page.keyboard.press('Enter');
     const dialog = page.getByRole('dialog', { name: 'Navegação' });
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole('link', { name: 'Cockpit', exact: true })).toBeFocused();
+    await expect(dialog.getByRole('link', { name: 'Hoje', exact: true })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     await expect(menuButton).toBeFocused();
@@ -533,7 +533,7 @@ test.describe('Cockpit — validação E2E do ciclo diário', () => {
         .getByRole('button', { name: 'Abrir navegação' })
         .isVisible();
       expect(mobileMenuVisible).toBe(viewport.width < 1024);
-      const sidebarLink = page.locator('aside').getByRole('link', { name: 'Cockpit', exact: true });
+      const sidebarLink = page.locator('aside').getByRole('link', { name: 'Hoje', exact: true });
       expect(await sidebarLink.isVisible()).toBe(viewport.width >= 1024);
 
       await page.screenshot({
