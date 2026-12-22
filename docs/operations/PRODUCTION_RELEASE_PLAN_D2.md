@@ -100,6 +100,11 @@ Executada com `wrangler` autenticado; apenas `SELECT`, `list`, `info`. Nenhum da
 - **Depois:** 16 migrations registradas (última `0015`); users 1, passkeys 1, recovery_codes 10, sessions 4, audit_log 26 (todas iguais às de antes); `auth_challenges` 15 (linhas mantidas); 13 triggers; tabelas `recovery_code_rotations`, `weekly_plans`, `weekly_plan_items` criadas; `foreign_key_check` vazio; `quick_check` ok; `last_reauthenticated_at` nula nas 4 sessões antigas; `GET /api/v1/health` → 200.
 - **O Worker em produção continua com o código antigo (deploy G4 não executado).** O schema novo é aditivo e compatível, mas a compatibilidade do Worker antigo com ele só foi analisada, não testada com tráfego real autenticado.
 
+### 6.5 Segundo deploy: navegação "Dia a dia" (2026-12-21)
+- Commit `3e887074b3bb258dc284ea4648ee5d9db389780e` da `main` (CI verde; PR #25), `deploy:check` e dry-run ok antes. **Versão em produção: `f77d0af4-cb1a-4630-b1ed-03189b6fd254`.** Versão anterior (rollback): `d0fac021-fae5-444e-a1a1-de391ef15bfc`. Sem alteração de banco, `RP_ID`, `ORIGIN` ou secrets.
+- **Smoke test (sem autenticação):** `/api/v1/health` 200, `/` 200, `/api/v1/weekly-plan` 401.
+- **Não verificado em produção:** a aparência da nova navegação (validação do proprietário no app).
+
 ## 7. Portas de autorização (todas exigem "sim" explícito do proprietário)
 | Porta | Operação | Natureza |
 |---|---|---|
