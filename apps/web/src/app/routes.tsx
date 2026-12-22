@@ -41,6 +41,7 @@ import { ProjectsPage } from '@/features/projects/ProjectsPage';
 import { StudiesPage } from '@/features/studies/StudiesPage';
 import { TasksPage } from '@/features/tasks/TasksPage';
 import { DailyReviewPage, TodayPage } from '@/features/today';
+import { CareerPage } from '@/features/career/CareerPage';
 import { ObservationsPage } from '@/features/observations/ObservationsPage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
 import { MapPage } from '@/features/map/MapPage';
@@ -94,6 +95,7 @@ export function AppRoutes({ account, onSignOut, onAccountRefresh }: AppRoutesPro
         path="/revisao-diaria"
         element={<DailyReviewPage timezone={account.user.timezone} />}
       />
+      <Route path="/carreira" element={<CareerPage account={account} />} />
       <Route path="/observacoes" element={<ObservationsPage account={account} />} />
       <Route path="/estudos" element={<StudiesPage account={account} />} />
       <Route path="/objetivos" element={<GoalsPage account={account} />} />
