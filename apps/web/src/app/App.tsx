@@ -1,4 +1,5 @@
 import { BrowserRouter } from 'react-router';
+import { connectionHint } from '@/lib/connection';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/icons';
 import { AuthScreen } from './AuthScreen';
@@ -31,6 +32,9 @@ function BootError({ message, onRetry }: BootErrorProps) {
       >
         <h1 className="text-base font-semibold text-destructive">Não foi possível iniciar</h1>
         <p className="mt-2 text-sm text-muted-foreground">{message}</p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {connectionHint({ online: navigator.onLine, host: window.location.host })}
+        </p>
         <Button type="button" className="mt-4 min-h-11" onClick={onRetry}>
           Tentar novamente
         </Button>

@@ -1,7 +1,7 @@
 import { startAuthentication, startRegistration } from '@simplewebauthn/browser';
 import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
-import { Icon } from '@/components/icons';
+import { AegisMark } from '@/components/brand/AegisMark';
 import { ApiError, authApi } from '@/lib/api';
 
 type Stage = 'login' | 'setup' | 'recovery' | 'recovery-register' | 'recovery-codes';
@@ -120,7 +120,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
             aria-hidden="true"
             className="grid size-11 place-items-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/25"
           >
-            <Icon name="shield" size={22} />
+            <AegisMark size={22} />
           </div>
           <div>
             <p className="text-sm font-semibold tracking-tight text-foreground">AEGIS</p>
