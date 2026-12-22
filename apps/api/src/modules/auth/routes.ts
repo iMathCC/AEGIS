@@ -21,7 +21,13 @@ import { Hono } from 'hono';
 import type { AppEnv } from '../../env';
 import { authRequired } from '../../middleware/csrf';
 import { jsonOk, parseBody } from './http';
-import { clearSessionCookie, constantTimeEqual, csrfCookie, sessionCookie } from './security';
+import {
+  clearSessionCookie,
+  constantTimeEqual,
+  csrfCookie,
+  isSetupTokenUsable,
+  sessionCookie,
+} from './security';
 import { AuthService, type RequestContext } from './service';
 
 function serviceContext(c: Parameters<typeof jsonOk>[0]): RequestContext {
@@ -43,6 +49,9 @@ function service(c: Parameters<typeof jsonOk>[0]): AuthService {
 
 /** Bootstrap de uma única conta: segredo fora do corpo e comparação constante. */
 function requireSetupToken(c: Parameters<typeof jsonOk>[0]): void {
+  if (!isSetupTokenUsable(c.env.SETUP_TOKEN)) {
+    throw forbidden('Setup indisponível: segredo não configurado.');
+  }
   const provided = c.req.header('X-Setup-Token') ?? '';
   if (!constantTimeEqual(provided, c.env.SETUP_TOKEN)) {
     throw forbidden('Token de setup inválido.');
