@@ -117,6 +117,11 @@ Executada com `wrangler` autenticado; apenas `SELECT`, `list`, `info`. Nenhum da
 - **Smoke test (sem autenticação):** `/api/v1/health` 200, `/` 200, `/icon-512.png` 200, `/favicon.svg` 200 (AEGIS), `/api/v1/weekly-plan` 401, manifest `AEGIS`, HSTS e CSP presentes.
 - **Pendente (proprietário):** aceitar a atualização do PWA e conferir o logotipo; o ícone da tela inicial pode demorar a trocar (reinstalar o app resolve).
 
+### 6.8 Quinto deploy: navegação v2 (2026-12-22)
+- Commit `a86c3d1f0af06f428d64a9f44589c34ebc0482b0` da `main` (CI verde; PRs #33 e #34). **Versão em produção: `8b130cb4-163e-48df-9558-ee44eb2f21a2`.** Versão anterior (rollback): `5629e691-23c9-4907-b284-122b9e853421`. Sem mudança de banco, `RP_ID`, `ORIGIN`, `RP_NAME` ou secrets.
+- **Smoke test (sem autenticação):** `/` 200, `/planejar` 200, `/api/v1/health` 200, `/api/v1/auth/me` 401, `/api/v1/tasks` 401, HSTS e CSP presentes.
+- **Pendente (proprietário):** aceitar a atualização do PWA e conferir Hoje/Semana/Planejar/Revisar/Vida, a barra inferior no celular e a paleta (Ctrl/Cmd+K).
+
 ## 7. Portas de autorização (todas exigem "sim" explícito do proprietário)
 | Porta | Operação | Natureza |
 |---|---|---|
