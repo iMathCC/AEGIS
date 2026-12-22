@@ -29,6 +29,7 @@ import { WeeklyPrioritiesView } from '@/features/weekly-plan/WeeklyPriorities';
 import { useWeeklyPlan } from '@/features/weekly-plan/use-weekly-plan';
 import { AttentionCard } from './AttentionCard';
 import { deriveAttention, isoWeekdayOf } from './attention';
+import { LifeToday } from './LifeToday';
 import { QuickCapture } from './QuickCapture';
 import { OnboardingGuide } from './OnboardingGuide';
 import { currentCycleFrom, useQuickTaskActions, useToday } from './use-today';
@@ -1052,6 +1053,8 @@ export function TodayPage({ timezone }: TodayPageProps) {
           </div>
         </div>
       </section>
+
+      <LifeToday />
 
       <section aria-labelledby="today-context-title">
         <h3 id="today-context-title" className="text-base font-semibold">
