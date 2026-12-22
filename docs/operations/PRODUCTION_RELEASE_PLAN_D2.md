@@ -122,6 +122,11 @@ Executada com `wrangler` autenticado; apenas `SELECT`, `list`, `info`. Nenhum da
 - **Smoke test (sem autenticação):** `/` 200, `/planejar` 200, `/api/v1/health` 200, `/api/v1/auth/me` 401, `/api/v1/tasks` 401, HSTS e CSP presentes.
 - **Pendente (proprietário):** aceitar a atualização do PWA e conferir Hoje/Semana/Planejar/Revisar/Vida, a barra inferior no celular e a paleta (Ctrl/Cmd+K).
 
+### 6.9 Sexto deploy: Cockpit v2 (2026-12-22)
+- Commit `414f46e546cc35d3ccc6f314e060697eb41ee0ed` da `main` (CI verde; PR #36). **Versão em produção: `ae95200c-a6a6-4894-850d-6c59e0c9c5ae`.** Versão anterior (rollback): `8b130cb4-163e-48df-9558-ee44eb2f21a2`. Sem mudança de banco, `RP_ID`, `ORIGIN`, `RP_NAME` ou secrets.
+- **Smoke test (sem autenticação):** `/` 200, `/planejar` 200, `/api/v1/health` 200, `/api/v1/auth/me` 401, `/api/v1/weekly-plan` 401, HSTS e CSP presentes.
+- **Pendente (proprietário):** aceitar a atualização do PWA e conferir os blocos Atenção e Semana em um olhar na tela Hoje.
+
 ## 7. Portas de autorização (todas exigem "sim" explícito do proprietário)
 | Porta | Operação | Natureza |
 |---|---|---|
