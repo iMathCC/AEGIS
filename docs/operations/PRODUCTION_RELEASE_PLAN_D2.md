@@ -95,6 +95,11 @@ Executada com `wrangler` autenticado; apenas `SELECT`, `list`, `info`. Nenhum da
 - **Ajustes nos scripts (necessários para produção em 0013):** flag `--pre-migration` (tolera só a ausência de `recovery_code_rotations`, `weekly_plans`, `weekly_plan_items`); tabelas internas `_cf_*` da Cloudflare ignoradas (o D1 remoto nega `pragma_table_info` nelas). `backup:drill` segue passando.
 - **Limite:** como sessões e códigos de recuperação não entram no backup, uma restauração em produção **não** traria sessões/códigos; Time Travel é o mecanismo que preserva o estado completo e deve ser o primeiro recurso de rollback.
 
+### 6.3 G3 executado: migrations 0014 e 0015 aplicadas em produção (2026-12-21)
+- Bookmark de Time Travel anterior à operação guardado fora do repositório (`timetravel-before-0014.txt` na pasta do backup). Pendentes antes: exatamente `0014` e `0015`; aplicadas sem erro.
+- **Depois:** 16 migrations registradas (última `0015`); users 1, passkeys 1, recovery_codes 10, sessions 4, audit_log 26 (todas iguais às de antes); `auth_challenges` 15 (linhas mantidas); 13 triggers; tabelas `recovery_code_rotations`, `weekly_plans`, `weekly_plan_items` criadas; `foreign_key_check` vazio; `quick_check` ok; `last_reauthenticated_at` nula nas 4 sessões antigas; `GET /api/v1/health` → 200.
+- **O Worker em produção continua com o código antigo (deploy G4 não executado).** O schema novo é aditivo e compatível, mas a compatibilidade do Worker antigo com ele só foi analisada, não testada com tráfego real autenticado.
+
 ## 7. Portas de autorização (todas exigem "sim" explícito do proprietário)
 | Porta | Operação | Natureza |
 |---|---|---|
