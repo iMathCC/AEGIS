@@ -3,6 +3,8 @@ import {
   ApiError,
   authApi,
   clearPrivateCaches,
+  financeBudgetsApi,
+  lifeApi,
   setCsrfToken,
   subscribeToUnauthorized,
   tasksApi,
@@ -81,6 +83,35 @@ describe('cliente HTTP: requisições', () => {
     await clearPrivateCaches();
     await authApi.setupOptions('t');
     expect(calls.filter((call) => call.url.endsWith('/auth/csrf'))).toHaveLength(2);
+  });
+
+  it('arquivar envia DELETE com JSON, CSRF, chave de idempotência e versão (servidor exige JSON)', async () => {
+    respond = (call) =>
+      call.url.endsWith('/auth/csrf')
+        ? json({ data: { csrfToken: 'csrf-1' }, meta: {} })
+        : json({ data: { id: 'tx' }, meta: {} });
+    await lifeApi.archive('finance_transactions', 'tx 1', 'idem-1', 4);
+    const call = calls.find((item) => item.init.method === 'DELETE');
+    expect(call?.url).toBe('/api/v1/life/finance/transactions/tx%201');
+    expect(header(call, 'Content-Type')).toBe('application/json');
+    expect(header(call, 'X-CSRF-Token')).toBe('csrf-1');
+    expect(header(call, 'Idempotency-Key')).toBe('idem-1');
+    expect(header(call, 'If-Match')).toBe('4');
+    expect(call?.init.body).toBe('{}');
+  });
+
+  it('orçamento: PUT com versão só quando atualiza um orçamento existente', async () => {
+    respond = (call) =>
+      call.url.endsWith('/auth/csrf')
+        ? json({ data: { csrfToken: 'csrf-1' }, meta: {} })
+        : json({ data: {}, meta: {} });
+    await financeBudgetsApi.save('cat', { month: '2026-12', limitCents: 100 }, 'k1');
+    await financeBudgetsApi.save('cat', { month: '2026-12', limitCents: 200 }, 'k2', 3);
+    const puts = calls.filter((item) => item.init.method === 'PUT');
+    expect(puts).toHaveLength(2);
+    expect(header(puts[0], 'If-Match')).toBeUndefined();
+    expect(header(puts[1], 'If-Match')).toBe('3');
+    expect(puts[1]?.init.body).toBe('{"month":"2026-12","limitCents":200}');
   });
 
   it('paginação preserva cursor e sinaliza truncamento', async () => {

@@ -158,6 +158,8 @@ import {
   type UserDto,
   type SaveWeeklyPlanRequest,
   type WeeklyPlanDto,
+  type FinanceBudgetsDto,
+  type SaveFinanceBudgetRequest,
   healthResponseSchema,
   type HealthResponse,
 } from '@personal-os/shared';
@@ -304,7 +306,7 @@ async function mutate<T>(
   path: string,
   body: unknown,
   headers: Record<string, string> = {},
-  method: 'POST' | 'PATCH' | 'PUT' = 'POST',
+  method: 'POST' | 'PATCH' | 'PUT' | 'DELETE' = 'POST',
 ): Promise<T> {
   const token = await ensureCsrf();
   const response = await fetch(`/api/v1${path}`, {
@@ -312,11 +314,12 @@ async function mutate<T>(
     credentials: 'include',
     headers: {
       Accept: 'application/json',
+      // O servidor exige JSON em toda mutação (defesa em camadas); sem corpo, envia `{}`.
       'Content-Type': 'application/json',
       'X-CSRF-Token': token,
       ...headers,
     },
-    body: JSON.stringify(body),
+    body: JSON.stringify(body ?? {}),
   });
   if (!response.ok) {
     const error = await toApiError(response);
@@ -576,6 +579,27 @@ export const weeklyPlanApi = {
       {
         'Idempotency-Key': idempotencyKey,
         ...(ifMatch === undefined ? {} : { 'If-Match': `"${ifMatch}"` }),
+      },
+      'PUT',
+    ),
+};
+
+/** Orçamento mensal por categoria: leitura do mês e definição do limite (idempotente, com versão). */
+export const financeBudgetsApi = {
+  get: (month: string, signal?: AbortSignal) =>
+    read<FinanceBudgetsDto>(`/finance-budgets?month=${encodeURIComponent(month)}`, signal),
+  save: (
+    categoryId: string,
+    input: SaveFinanceBudgetRequest,
+    idempotencyKey: string,
+    ifMatch?: number,
+  ) =>
+    mutate<{ categoryId: string; month: string; limitCents: number; version: number }>(
+      `/finance-budgets/${encodeURIComponent(categoryId)}`,
+      input,
+      {
+        'Idempotency-Key': idempotencyKey,
+        ...(ifMatch === undefined ? {} : { 'If-Match': String(ifMatch) }),
       },
       'PUT',
     ),
@@ -1230,6 +1254,20 @@ export const lifeApi = {
       body,
       { 'Idempotency-Key': idempotencyKey, 'If-Match': String(version) },
       'PATCH',
+    ),
+
+  /** Arquiva (exclusão reversível e auditada): o registro sai das telas e resumos, não do banco. */
+  archive: <D extends LifeDomainDto>(
+    domain: D,
+    id: string,
+    idempotencyKey: string,
+    version: number,
+  ) =>
+    mutate<LifeRecordMap[D]>(
+      `/life/${LIFE_PATHS[domain]}/${encodeURIComponent(id)}`,
+      undefined,
+      { 'Idempotency-Key': idempotencyKey, 'If-Match': String(version) },
+      'DELETE',
     ),
 
   previewImport: (body: { domain: LifeDomainDto; format: 'csv' | 'json'; content: string }) =>

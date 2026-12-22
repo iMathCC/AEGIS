@@ -59,9 +59,37 @@ test.describe('Finanças — fluxo de uso diário', () => {
     // Saldo = 1.000 + 3.000 − 25,90 = 3.974,10
     await expect(page.getByText('R$ 3.974,10')).toBeVisible();
 
+    // Orçamento: 100,00 em "Alimentação fora" com 25,90 gastos.
+    const budget = page.getByRole('region', { name: 'Orçamento do mês' });
+    await budget.getByLabel('Adicionar orçamento').selectOption({ label: 'Alimentação fora' });
+    await budget.getByRole('textbox', { name: /Limite mensal de Alimentação fora/ }).fill('100,00');
+    await budget.getByRole('button', { name: 'Salvar limite' }).click();
+    await expect(budget).toContainText('R$ 25,90 de R$ 100,00');
+    await expect(budget).toContainText('Dentro do orçamento');
+
+    // Corrigir o lançamento para 120,00 estoura o orçamento e preserva histórico.
+    await page.getByRole('button', { name: 'Corrigir Almoço E2E' }).click();
+    const fix = page.getByRole('form', { name: 'Corrigir Almoço E2E' });
+    await fix.getByLabel('Valor (R$)').fill('120,00');
+    await fix.getByRole('button', { name: 'Salvar correção' }).click();
+    await expect(budget).toContainText('Orçamento estourado');
+    await expect(budget).toContainText('R$ 120,00 de R$ 100,00');
+    await expect(summary).toContainText('R$ 120,00');
+    await expect(summary).not.toContainText('R$ 25,90');
+
+    // Excluir a receita (com confirmação) tira do total, mas não do histórico.
+    await page.getByRole('button', { name: 'Excluir Salário E2E' }).click();
+    await page.getByRole('button', { name: 'Confirmar exclusão' }).click();
+    await expect(page.getByText('Salário E2E')).toHaveCount(0);
+    // Saldo = 1.000 − 120 = 880,00
+    await expect(page.getByText('R$ 880,00')).toBeVisible();
+
     await page.reload();
     await expect(page.getByText('Almoço E2E')).toBeVisible();
-    await expect(page.getByText('Salário E2E')).toBeVisible();
-    await expect(page.getByText('R$ 3.974,10')).toBeVisible();
+    await expect(page.getByText('Salário E2E')).toHaveCount(0);
+    await expect(page.getByText('R$ 880,00')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Orçamento do mês' })).toContainText(
+      'Orçamento estourado',
+    );
   });
 });

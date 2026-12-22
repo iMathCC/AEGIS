@@ -15,7 +15,9 @@ import {
   idempotencyKeyFor,
   useLifeResource,
 } from '@/features/life/shared-helpers';
-import { lifeApi, type LifePeriod } from '@/lib/api';
+import { financeBudgetsApi, lifeApi, type LifePeriod } from '@/lib/api';
+import { BudgetSection } from './BudgetSection';
+import { TransactionRow } from './TransactionRow';
 import {
   DEFAULT_CATEGORIES,
   accountBalances,
@@ -92,13 +94,14 @@ function MonthView() {
   }, []);
   const data = useLifeResource(
     async (signal) => {
-      const [summary, before, transactions, allTx] = await Promise.all([
+      const [summary, before, transactions, allTx, budgets] = await Promise.all([
         lifeApi.financeSummary(period, signal),
         lifeApi.financeSummary(previous, signal),
         loadAll('finance_transactions', period, signal),
         loadAll('finance_transactions', ALL_TIME, signal),
+        financeBudgetsApi.get(month, signal),
       ]);
-      return { summary, before, transactions, allTx };
+      return { summary, before, transactions, allTx, budgets };
     },
     [month],
   );
@@ -160,6 +163,9 @@ function MonthView() {
           before={data.data.before}
           transactions={data.data.transactions}
           allTransactions={data.data.allTx}
+          budgets={data.data.budgets}
+          month={month}
+          onChanged={data.reload}
         />
       )}
     </div>
@@ -173,6 +179,9 @@ function MonthBody({
   before,
   transactions,
   allTransactions,
+  budgets,
+  month,
+  onChanged,
 }: {
   readonly accounts: readonly FinanceAccountDto[];
   readonly categories: readonly FinanceCategoryDto[];
@@ -180,6 +189,9 @@ function MonthBody({
   readonly before: Awaited<ReturnType<typeof lifeApi.financeSummary>>;
   readonly transactions: readonly FinanceTransactionDto[];
   readonly allTransactions: readonly FinanceTransactionDto[];
+  readonly budgets: Awaited<ReturnType<typeof financeBudgetsApi.get>>;
+  readonly month: string;
+  readonly onChanged: () => void;
 }) {
   const rate = savingsRate(summary.incomeCents, summary.expenseCents);
   const breakdown = expenseBreakdown(summary, categories);
@@ -213,6 +225,13 @@ function MonthBody({
           }
         />
       </section>
+
+      <BudgetSection
+        month={month}
+        budgets={budgets}
+        categories={categories}
+        onChanged={onChanged}
+      />
 
       <section className="rounded-xl border border-border bg-card p-5">
         <h3 className="font-semibold">Para onde foi o dinheiro</h3>
@@ -265,32 +284,25 @@ function MonthBody({
         ) : (
           <ul className="mt-3 divide-y divide-border">
             {recent.map((tx) => (
-              <li key={tx.id} className="flex items-start justify-between gap-3 py-2 text-sm">
-                <div className="min-w-0">
-                  <p className="truncate">{tx.description}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {tx.date.split('-').reverse().join('/')} ·{' '}
-                    {tx.categoryId === null
-                      ? tx.kind === 'transfer'
-                        ? 'Transferência'
-                        : 'Sem categoria'
-                      : (categoryName.get(tx.categoryId) ?? 'Categoria removida')}{' '}
-                    · {accountName.get(tx.accountId) ?? 'Conta'}
-                  </p>
-                </div>
-                <span
-                  className={`tabular-nums ${tx.kind === 'income' ? 'text-primary' : ''}`}
-                  aria-label={`${tx.kind === 'income' ? 'Receita' : tx.kind === 'expense' ? 'Despesa' : 'Transferência'} de ${formatCents(tx.amountCents)}`}
-                >
-                  {tx.kind === 'income' ? '+' : tx.kind === 'expense' ? '−' : ''}
-                  {formatCents(tx.amountCents)}
-                </span>
-              </li>
+              <TransactionRow
+                key={tx.id}
+                tx={tx}
+                categories={categories}
+                categoryLabel={
+                  tx.categoryId === null
+                    ? tx.kind === 'transfer'
+                      ? 'Transferência'
+                      : 'Sem categoria'
+                    : (categoryName.get(tx.categoryId) ?? 'Categoria arquivada')
+                }
+                accountLabel={accountName.get(tx.accountId) ?? 'Conta'}
+                onChanged={onChanged}
+              />
             ))}
           </ul>
         )}
         <p className="mt-3 text-xs text-muted-foreground">
-          Para corrigir ou ver o histórico de um lançamento, use “Dados avançados”.
+          O histórico completo de correções fica em “Dados avançados”.
         </p>
       </section>
     </div>

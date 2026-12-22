@@ -927,6 +927,8 @@ Token temporário para registro de nova passkey durante recuperação.
 
 `weekly_plans(id, week_start UNIQUE, week_end, timezone, intention ≤500, source_id, version, created/updated_operation_id, created_at, updated_at)` e `weekly_plan_items(plan_id → weekly_plans ON DELETE CASCADE, task_id → tasks ON DELETE RESTRICT, position 1..5, task_title, created_at)` com unicidade `(plan_id, task_id)` e `(plan_id, position)`. Progresso derivado do estado das tarefas; nada de progresso é persistido. Incluídas no backup lógico e na exportação pela UI. Ver ADR-0026.
 
+`finance_budgets(id, category_id → finance_categories ON DELETE RESTRICT, effective_from AAAA-MM, limit_cents 0..10¹³, source_id, version, created/updated_operation_id, created_at, updated_at)` com unicidade `(category_id, effective_from)` (migration 0016, aditiva). É intenção do proprietário, não observação: fora da proveniência de `life`. Vale a partir de `effective_from` até haver linha mais recente; `limit_cents = 0` encerra. Meses encerrados não são alterados (o planejado fica como histórico). Incluída no backup lógico e na exportação pela UI.
+
 ## 8. Campos de check-in (proposta a validar)
 
 Conforme Q-05 da [PRODUCT_SPEC](PRODUCT_SPEC.md), o check-in diário terá:
