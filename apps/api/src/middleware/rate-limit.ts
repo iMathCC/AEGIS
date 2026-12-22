@@ -2,6 +2,7 @@ import { claimRateLimitSlot, recordRateLimitFailure } from '@personal-os/db';
 import {
   dependencyUnavailable,
   RATE_LIMIT_RULES,
+  unauthenticated,
   windowStartFor,
   type RateLimitOperation,
 } from '@personal-os/domain';
@@ -18,6 +19,38 @@ interface MiddlewarePlan {
 }
 
 const middlewareCache = new Map<string, MiddlewareHandler<AppEnv>>();
+
+/**
+ * Chaves já negadas nesta janela (memória do isolate). Dentro da mesma janela fixa uma
+ * chave negada continua negada; responder 429 daqui evita uma escrita no D1 por requisição
+ * durante uma inundação (a cota gratuita de escritas é compartilhada com o uso legítimo).
+ * É uma otimização por isolate: nunca concede nada, só recusa mais cedo.
+ */
+const deniedUntil = new Map<string, number>();
+const DENIED_CACHE_MAX = 500;
+
+/** Uso exclusivo de testes: o banco é reiniciado entre testes, a memória do isolate não. */
+export function resetRateLimitMemory(): void {
+  deniedUntil.clear();
+}
+
+function isKnownDenied(key: string, now: number): boolean {
+  const until = deniedUntil.get(key);
+  if (until === undefined) return false;
+  if (now >= until) {
+    deniedUntil.delete(key);
+    return false;
+  }
+  return true;
+}
+
+function rememberDenied(key: string, until: number, now: number): void {
+  if (deniedUntil.size >= DENIED_CACHE_MAX) {
+    for (const [stored, expires] of deniedUntil) if (now >= expires) deniedUntil.delete(stored);
+    if (deniedUntil.size >= DENIED_CACHE_MAX) deniedUntil.clear();
+  }
+  deniedUntil.set(key, until);
+}
 
 /** Prefixos registrados no `app.route`: rotas fora deles devem chegar ao 404. */
 const LIMITED_PATH_PREFIXES = [
@@ -106,6 +139,13 @@ export function rateLimitForRequest() {
       return;
     }
 
+    // Sem sessão, toda rota fora de /auth responde 401 de qualquer forma. Recusar aqui evita
+    // uma escrita no D1 (contador) por requisição anônima: inundação anônima não pode
+    // esgotar a cota gratuita de escritas e travar o próprio dono.
+    if (c.get('session') === null && !path.startsWith('/api/v1/auth/')) {
+      throw unauthenticated();
+    }
+
     const plan =
       authPlan(path, c.req.method) ??
       ({
@@ -153,6 +193,14 @@ function middlewareFor(operation: RateLimitOperation, scope: Scope): MiddlewareH
     const expiresAt = new Date(windowStartMs + rule.windowMs).toISOString();
     const retryAfterSeconds = Math.max(1, Math.ceil((windowStartMs + rule.windowMs - now) / 1000));
 
+    const tooMany = () => {
+      const response = new Response(null, {
+        headers: { 'Retry-After': String(retryAfterSeconds) },
+      });
+      return new HTTPException(429, { message: 'Limite de requisições excedido.', res: response });
+    };
+    if (isKnownDenied(key, now)) throw tooMany();
+
     let allowed: boolean;
     try {
       allowed = await claimRateLimitSlot(c.get('db'), {
@@ -168,13 +216,8 @@ function middlewareFor(operation: RateLimitOperation, scope: Scope): MiddlewareH
     }
 
     if (!allowed) {
-      const response = new Response(null, {
-        headers: { 'Retry-After': String(retryAfterSeconds) },
-      });
-      throw new HTTPException(429, {
-        message: 'Limite de requisições excedido.',
-        res: response,
-      });
+      rememberDenied(key, windowStartMs + rule.windowMs, now);
+      throw tooMany();
     }
 
     await next();

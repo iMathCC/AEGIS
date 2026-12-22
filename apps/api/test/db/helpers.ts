@@ -1,4 +1,5 @@
 import { env } from 'cloudflare:workers';
+import { resetRateLimitMemory } from '../../src/middleware/rate-limit';
 import initMigration from '../../migrations/0000_init.sql?raw';
 import integrityMigration from '../../migrations/0001_audit_append_only.sql?raw';
 import replaceGuardMigration from '../../migrations/0002_audit_no_replace.sql?raw';
@@ -90,6 +91,7 @@ const DROP_ORDER = [
 ];
 
 export async function resetDatabase(): Promise<void> {
+  resetRateLimitMemory();
   const database = testDb();
   await database.exec('PRAGMA foreign_keys = OFF');
 

@@ -21,7 +21,7 @@ function productionEnv(): Env {
 
 async function probe(env: Env, headers: Record<string, string> = {}): Promise<Response> {
   return app.request(
-    'https://personal-os.test/api/v1/goals/dashboard',
+    'https://personal-os.test/api/v1/auth/me',
     { headers: { Origin: ORIGIN, ...headers } },
     env,
   );

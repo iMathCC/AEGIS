@@ -88,7 +88,9 @@ export function createIdempotencyKey(): string {
   if (runtimeCrypto !== undefined && typeof runtimeCrypto.randomUUID === 'function') {
     return runtimeCrypto.randomUUID();
   }
-  return `decision-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  // Sem `randomUUID`: bytes aleatórios do próprio navegador (nunca `Math.random`).
+  const bytes = runtimeCrypto.getRandomValues(new Uint8Array(16));
+  return `decision-${Date.now()}-${Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')}`;
 }
 
 export function formatNumber(value: number | null): string {
