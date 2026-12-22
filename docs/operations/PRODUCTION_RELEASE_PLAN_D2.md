@@ -127,6 +127,11 @@ Executada com `wrangler` autenticado; apenas `SELECT`, `list`, `info`. Nenhum da
 - **Smoke test (sem autenticação):** `/` 200, `/planejar` 200, `/api/v1/health` 200, `/api/v1/auth/me` 401, `/api/v1/weekly-plan` 401, HSTS e CSP presentes.
 - **Pendente (proprietário):** aceitar a atualização do PWA e conferir os blocos Atenção e Semana em um olhar na tela Hoje.
 
+### 6.10 Sétimo deploy: Mapa e chips de origem (2026-12-22)
+- Commit `e8d08b1487942ff2947898691e06e591841dcf0d` da `main` (CI verde; PR #38). **Versão em produção: `0602da0f-a6a2-4ac1-85ba-77fc72ed39b7`.** Versão anterior (rollback): `ae95200c-a6a6-4894-850d-6c59e0c9c5ae`. Sem mudança de banco, `RP_ID`, `ORIGIN`, `RP_NAME` ou secrets.
+- **Smoke test (sem autenticação):** `/` 200, `/planejar/mapa` 200, `/api/v1/health` 200, `/api/v1/auth/me` 401, `/api/v1/tasks` 401, HSTS e CSP presentes.
+- **Pendente (proprietário):** aceitar a atualização do PWA e conferir o Mapa (Planejar) e os chips de origem na lista de Tarefas.
+
 ## 7. Portas de autorização (todas exigem "sim" explícito do proprietário)
 | Porta | Operação | Natureza |
 |---|---|---|
