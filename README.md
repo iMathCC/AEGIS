@@ -6,7 +6,7 @@ Sistema pessoal de gestão e inteligência orientado por dados: objetivos, proje
 
 > Anteriormente chamado **Personal OS** (nome oficial atual: **AEGIS**, desde 2026-12-21). Documentos históricos (`docs/quality/DELIVERY_*`, ADRs antigos) mantêm o nome da época. Identificadores técnicos de produção (Worker `personal-os`, URL `personal-os.imathscc.workers.dev`, banco D1, cookies) **não mudam** porque a URL é o `RP_ID` das passkeys; ver `docs/product/AEGIS_RENAME_AND_REDESIGN_PLAN.md`.
 
-> **Status (2026-12-22):** fundação com passkeys, cockpit operacional, plano semanal, exportação, temas claro/escuro e navegação "Dia a dia" estão na `main` e em produção até a versão `f77d0af4` (migrations 0000–0015). Mudanças posteriores (temas, endurecimento de segurança, rename) dependem de deploy autorizado. Veja `docs/operations/PRODUCTION_RELEASE_PLAN_D2.md` para o estado de produção verificado.
+> **Status (2026-12-22):** o estado atual, verificado, está em [docs/STATUS.md](docs/STATUS.md). Histórico de versões e deploys: `docs/operations/PRODUCTION_RELEASE_PLAN_D2.md`.
 
 ## Requisitos
 
