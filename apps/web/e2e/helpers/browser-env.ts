@@ -39,8 +39,32 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolveSleep) => setTimeout(resolveSleep, ms));
 }
 
+/**
+ * `wrangler d1 execute --local` abre o mesmo SQLite que o Worker em execução; sob carga o
+ * runner devolve SQLITE_BUSY. É contenção transitória do ambiente de teste, não falha do
+ * produto: repete algumas vezes com espera crescente e só então propaga o erro original.
+ */
+export function execFileSyncRetry(
+  file: string,
+  args: string[],
+  options: Parameters<typeof execFileSync>[2] & { encoding: 'utf8' },
+): string {
+  const attempts = 6;
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return execFileSync(file, args, options) as unknown as string;
+    } catch (error) {
+      const message =
+        String((error as { stderr?: unknown; message?: unknown }).stderr ?? '') +
+        String((error as Error).message);
+      if (attempt >= attempts || !/SQLITE_BUSY|database is locked/i.test(message)) throw error;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 500 * attempt);
+    }
+  }
+}
+
 export function d1Exec(sql: string): void {
-  execFileSync(
+  execFileSyncRetry(
     process.execPath,
     [
       WRANGLER,
@@ -59,7 +83,7 @@ export function d1Exec(sql: string): void {
 }
 
 export function d1Json<T>(sql: string): T[] {
-  const out = execFileSync(
+  const out = execFileSyncRetry(
     process.execPath,
     [
       WRANGLER,

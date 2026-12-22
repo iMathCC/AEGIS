@@ -125,7 +125,7 @@ test.describe('Plano semanal — validação E2E do ciclo planejar → executar 
     await detail.getByRole('button', { name: 'Iniciar tarefa' }).click();
     await expect(page.getByText('Tarefa atualizada.', { exact: true })).toBeVisible();
     await detail.getByRole('button', { name: 'Concluir tarefa' }).click();
-    await expect(page.getByText('Tarefa concluída.', { exact: true })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Tarefa concluída.' })).toBeVisible();
 
     // O progresso é derivado: 1 de 4 e 25%, sem nada gravado no plano.
     await page.goto('/');

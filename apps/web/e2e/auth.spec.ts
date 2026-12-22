@@ -1,5 +1,5 @@
-import { execFileSync } from 'node:child_process';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { execFileSyncRetry } from './helpers/browser-env';
 
 const SETUP_TOKEN = 'browser-setup-token';
 const BROWSER_ENV_DIR = '/tmp/opencode/browser-env';
@@ -21,7 +21,7 @@ interface AuthenticatorHarness {
 }
 
 function d1Exec(sql: string): void {
-  execFileSync(
+  execFileSyncRetry(
     process.execPath,
     [
       WRANGLER,

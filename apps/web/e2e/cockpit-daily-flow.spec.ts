@@ -117,7 +117,7 @@ test.describe('Cockpit — validação E2E do ciclo diário', () => {
 
     // 9. Concluir a tarefa.
     await detail.getByRole('button', { name: 'Concluir tarefa' }).click();
-    await expect(page.getByText('Tarefa concluída.', { exact: true })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Tarefa concluída.' })).toBeVisible();
     await expect(detail.getByText(/Concluída/)).toBeVisible();
     const completedRow = d1Json<{ status: string; completed_at: string | null; version: number }>(
       `SELECT status, completed_at, version FROM tasks WHERE id = '${taskId}';`,

@@ -1,6 +1,6 @@
-import { execFileSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { execFileSyncRetry } from './helpers/browser-env';
 
 const SETUP_TOKEN = 'browser-setup-token';
 const BROWSER_ENV_DIR = '/tmp/opencode/browser-env';
@@ -33,7 +33,7 @@ async function enableVirtualAuthenticator(context: BrowserContext, page: Page): 
 }
 
 function d1(sql: string): void {
-  execFileSync(
+  execFileSyncRetry(
     process.execPath,
     [
       WRANGLER,
@@ -52,7 +52,7 @@ function d1(sql: string): void {
 }
 
 function d1Json<T>(sql: string): T[] {
-  const out = execFileSync(
+  const out = execFileSyncRetry(
     process.execPath,
     [
       WRANGLER,
