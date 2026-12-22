@@ -1,0 +1,72 @@
+import { expect, test } from '@playwright/test';
+import {
+  enableVirtualAuthenticator,
+  resetIsolatedBrowserEnv,
+  setupAccountThroughUi,
+} from './helpers/browser-env';
+
+test.describe('Caderninho — treino e saúde', () => {
+  test.skip(
+    ({ browserName }) => browserName !== 'chromium',
+    'Autenticador virtual WebAuthn via CDP existe apenas no Chromium.',
+  );
+
+  test('interpreta, confere, salva, não duplica e persiste após recarregar', async ({
+    page,
+    context,
+  }) => {
+    test.setTimeout(240_000);
+    await resetIsolatedBrowserEnv();
+    await enableVirtualAuthenticator(context, page);
+    await setupAccountThroughUi(page, {
+      displayName: 'Usuário E2E Caderno',
+      timezone: 'America/Sao_Paulo',
+      passkeyName: 'Passkey E2E',
+    });
+
+    // Saúde
+    await page.goto('/saude');
+    const health = page.getByRole('region', { name: 'Registrar do caderno' });
+    await health
+      .getByLabel('Anotações do caderno')
+      .fill('Peso 72,5; Dormi 7h30; Água 2L; Humor 4/5\ncomi pizza demais');
+    await health.getByRole('button', { name: 'Interpretar' }).click();
+    await expect(health.getByText('Peso: 72,5 kg')).toBeVisible();
+    await expect(health.getByText('Sono: 7h30')).toBeVisible();
+    await expect(health.getByText('Água: 2 L')).toBeVisible();
+    await expect(health.getByText('Humor: 8/10')).toBeVisible();
+    await expect(health.getByText(/Convertido de 4\/5/)).toBeVisible();
+    await expect(health.getByText('Não entendi (1)')).toBeVisible();
+    await health.getByRole('button', { name: 'Salvar 4 registro(s)' }).click();
+    await expect(health.getByText('Salvo.')).toHaveCount(4);
+
+    // O mesmo texto de novo não duplica.
+    await health.getByRole('button', { name: 'Interpretar' }).click();
+    await health.getByRole('button', { name: /Salvar \d+ registro/ }).click();
+    await expect(health.getByText('Já estava registrado; nada foi duplicado.')).toHaveCount(4);
+
+    // Resumo mostra valores legíveis e persiste.
+    await page.reload();
+    await expect(page.getByRole('cell', { name: '72,5 kg' })).toBeVisible();
+    await expect(page.getByRole('cell', { name: '7h30' })).toBeVisible();
+
+    // Treino: musculação sem duração exige informar antes de salvar.
+    await page.goto('/treinamento');
+    const training = page.getByRole('region', { name: 'Registrar do caderno' });
+    await training
+      .getByLabel('Anotações do caderno')
+      .fill('Supino 4x10 60kg, Remada 3x12 40kg\nCorrida 5km 30min');
+    await training.getByRole('button', { name: 'Interpretar' }).click();
+    await expect(training.getByText(/musculação · volume 3840 kg·rep/)).toBeVisible();
+    await expect(training.getByText(/corrida · 30 min · 5 km/)).toBeVisible();
+    await expect(training.getByRole('button', { name: 'Salvar 1 registro(s)' })).toBeVisible();
+    await training.getByLabel('Duração (minutos)').fill('50');
+    await expect(training.getByRole('button', { name: 'Salvar 2 registro(s)' })).toBeVisible();
+    await training.getByRole('button', { name: 'Salvar 2 registro(s)' }).click();
+    await expect(training.getByText('Salvo.')).toHaveCount(2);
+
+    await page.reload();
+    await expect(page.getByText('Sessões').first()).toBeVisible();
+    await expect(page.getByText('2').first()).toBeVisible();
+  });
+});

@@ -1,0 +1,133 @@
+import { describe, expect, it } from 'vitest';
+import { parseNotebook, shiftDate } from '../src/features/notebook/parse';
+
+const TODAY = '2026-12-22';
+
+describe('parseNotebook: datas', () => {
+  it('usa hoje sem cabeçalho, entende ontem e datas com e sem ano', () => {
+    const r = parseNotebook(
+      'peso 72,5\nontem: sono 7h30\n20/12 agua 2L\n05/01/27 passos 8.500',
+      TODAY,
+    );
+    const byKey = Object.fromEntries(
+      r.entries.map((e) => [e.kind === 'health' ? e.key : 'x', e.date]),
+    );
+    expect(byKey).toMatchObject({
+      peso: '2026-12-22',
+      sono: '2026-12-21',
+      agua: '2026-12-20',
+      passos: '2027-01-05',
+    });
+  });
+  it('data sem ano muito à frente pertence ao ano anterior', () => {
+    const r = parseNotebook('28/12 peso 70', '2027-01-03');
+    expect(r.entries[0]?.date).toBe('2026-12-28');
+  });
+  it('cabeçalho de dia vale para as linhas seguintes; dia da semana é ignorado', () => {
+    const r = parseNotebook('Segunda 21/12\npeso 72\nsono 8h\nTerça 22/12\nagua 3L', TODAY);
+    expect(r.entries.map((e) => e.date)).toEqual(['2026-12-21', '2026-12-21', '2026-12-22']);
+  });
+  it('data impossível não vira cabeçalho e o texto não some', () => {
+    const r = parseNotebook('31/02 peso 72', TODAY);
+    expect(r.entries.length + r.unrecognized.length).toBeGreaterThan(0);
+    expect(r.entries.every((e) => e.date === TODAY)).toBe(true);
+  });
+  it('shiftDate atravessa meses e anos', () => {
+    expect(shiftDate('2027-01-01', -1)).toBe('2026-12-31');
+  });
+});
+
+describe('parseNotebook: saúde', () => {
+  const health = (text: string) => {
+    const e = parseNotebook(text, TODAY).entries[0];
+    return e?.kind === 'health' ? e : null;
+  };
+  it('peso vira gramas, aceita vírgula e ponto', () => {
+    expect(health('Peso 72,5')).toMatchObject({ key: 'peso', value: 72500 });
+    expect(health('peso: 80.25 kg')).toMatchObject({ key: 'peso', value: 80250 });
+    expect(health('peso 5')).toBeNull();
+  });
+  it('sono em minutos para 7h30, 7:30, 7,5h e 450min', () => {
+    for (const t of ['dormi 7h30', 'sono 7:30', 'sono 7,5h', 'sono 450 min'])
+      expect(health(t)).toMatchObject({ key: 'sono', value: 450 });
+  });
+  it('água em ml para litros e ml', () => {
+    expect(health('água 2,5L')).toMatchObject({ key: 'agua', value: 2500 });
+    expect(health('agua 500ml')).toMatchObject({ key: 'agua', value: 500 });
+  });
+  it('passos com separador de milhar e frequência cardíaca plausível', () => {
+    expect(health('passos 8.500')).toMatchObject({ key: 'passos', value: 8500 });
+    expect(health('fc 58')).toMatchObject({ key: 'fc_repouso', value: 58 });
+    expect(health('fc 9')).toBeNull();
+  });
+  it('humor /5 converte com aviso; fora da escala não é aceito', () => {
+    expect(health('humor 4/5')).toMatchObject({ key: 'humor', value: 8 });
+    expect(health('humor 4/5')?.warnings.length).toBe(1);
+    expect(health('energia 7')).toMatchObject({ key: 'energia', value: 7 });
+    expect(health('humor 11')).toBeNull();
+  });
+});
+
+describe('parseNotebook: treino', () => {
+  it('corrida com distância, duração e esforço', () => {
+    const e = parseNotebook('Corrida 5km 30min rpe 7', TODAY).entries[0];
+    expect(e).toMatchObject({
+      kind: 'training',
+      activityType: 'corrida',
+      durationMinutes: 30,
+      distanceMeters: 5000,
+      intensity: 7,
+    });
+  });
+  it('distância decimal e duração em horas', () => {
+    const e = parseNotebook('bike 12,5km 1h15', TODAY).entries[0];
+    expect(e).toMatchObject({ distanceMeters: 12500, durationMinutes: 75 });
+  });
+  it('musculação: junta exercícios do dia, soma volume e usa a duração solta', () => {
+    const r = parseNotebook('22/12 - Supino 4x10 60kg, Remada 3x12 40kg, 50min', TODAY);
+    expect(r.entries).toHaveLength(1);
+    expect(r.entries[0]).toMatchObject({
+      kind: 'training',
+      activityType: 'musculação',
+      durationMinutes: 50,
+      volume: 4 * 10 * 60 + 3 * 12 * 40,
+    });
+    expect(r.unrecognized).toEqual([]);
+  });
+  it('sem duração: mantém a sessão e avisa em vez de inventar', () => {
+    const e = parseNotebook('Supino 3x8 50kg', TODAY).entries[0];
+    expect(e).toMatchObject({ kind: 'training', durationMinutes: null });
+    expect(e?.warnings.join(' ')).toMatch(/Duração/);
+  });
+  it('exercício sem carga fica fora do volume, com aviso', () => {
+    const e = parseNotebook('Barra 3x8, Supino 3x10 40kg, 45min', TODAY).entries[0];
+    expect(e).toMatchObject({ kind: 'training', volume: 1200 });
+    expect(e?.warnings.join(' ')).toMatch(/carga/);
+  });
+});
+
+describe('parseNotebook: robustez', () => {
+  it('o que não é entendido é devolvido, não descartado', () => {
+    const r = parseNotebook('comi pizza demais\npeso 72', TODAY);
+    expect(r.unrecognized).toEqual([{ text: 'comi pizza demais', date: TODAY }]);
+    expect(r.entries).toHaveLength(1);
+  });
+  it('entrada vazia, só espaços e linhas em branco não geram nada', () => {
+    expect(parseNotebook('', TODAY)).toEqual({ entries: [], unrecognized: [] });
+    expect(parseNotebook('  \n\n \t', TODAY)).toEqual({ entries: [], unrecognized: [] });
+  });
+  it('é determinístico e preserva a ordem', () => {
+    const text = '21/12 peso 72\n22/12 agua 2L; sono 8h';
+    expect(parseNotebook(text, TODAY)).toEqual(parseNotebook(text, TODAY));
+    expect(parseNotebook(text, TODAY).entries.map((e) => e.sourceText)).toEqual([
+      'peso 72',
+      'agua 2L',
+      'sono 8h',
+    ]);
+  });
+  it('texto hostil muito longo termina rápido sem travar', () => {
+    const started = Date.now();
+    parseNotebook(`${'1/'.repeat(5000)}\n${'a, '.repeat(5000)}`, TODAY);
+    expect(Date.now() - started).toBeLessThan(2000);
+  });
+});
