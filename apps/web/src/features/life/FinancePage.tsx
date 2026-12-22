@@ -103,7 +103,7 @@ const commonColumns: readonly ColumnDef[] = [
   { key: 'id', label: 'ID', format: (value) => String(value).slice(0, 8) },
 ];
 
-export function FinancePage() {
+export function FinanceAdvanced() {
   const [period, setPeriod] = useDefaultPeriod();
   const [tab, setTab] = useState<
     'summary' | 'accounts' | 'categories' | 'transactions' | 'balance'
