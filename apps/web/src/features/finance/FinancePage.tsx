@@ -103,13 +103,19 @@ function MonthView() {
     [month],
   );
 
+  // Dados de outro mês (durante a troca) não podem aparecer sob o rótulo do mês novo.
+  const fresh = data.data !== null && data.data.summary.from === period.from;
+
   const refresh = () => {
     base.reload();
     data.reload();
   };
 
-  if (base.status === 'loading') return <LoadingPanel label="Carregando contas e categorias…" />;
-  if (base.status === 'error' || base.data === null)
+  // Só bloqueia a tela na primeira carga: em recargas mantém o formulário montado
+  // (senão a confirmação do lançamento some e o rascunho é perdido).
+  if (base.data === null && base.status === 'loading')
+    return <LoadingPanel label="Carregando contas e categorias…" />;
+  if (base.data === null)
     return (
       <ErrorPanel
         title="Não foi possível carregar as finanças"
@@ -123,7 +129,7 @@ function MonthView() {
 
   return (
     <div className="space-y-6">
-      <QuickEntry accounts={accounts} categories={categories} onSaved={refresh} />
+      <QuickEntry accounts={accounts} categories={categories} onSaved={data.reload} />
       <div className="flex items-center justify-between gap-3">
         <Button type="button" variant="outline" onClick={() => setMonth(shiftMonth(month, -1))}>
           ← Anterior
@@ -138,15 +144,15 @@ function MonthView() {
           Próximo →
         </Button>
       </div>
-      {data.status === 'loading' && <LoadingPanel label="Carregando o mês…" />}
-      {data.status === 'error' && (
+      {!fresh && data.status === 'loading' && <LoadingPanel label="Carregando o mês…" />}
+      {!fresh && data.status === 'error' && (
         <ErrorPanel
           title="Não foi possível carregar o mês"
           message={data.error ?? 'Tente novamente.'}
           onRetry={data.reload}
         />
       )}
-      {data.status === 'ready' && data.data !== null && (
+      {fresh && data.data !== null && (
         <MonthBody
           accounts={accounts}
           categories={categories}
