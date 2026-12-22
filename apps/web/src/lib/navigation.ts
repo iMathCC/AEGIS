@@ -409,6 +409,8 @@ export interface Destination {
   readonly keys: readonly NavigationKey[];
   /** Página-índice própria, sem item de navegação equivalente. */
   readonly hub: boolean;
+  /** Páginas do destino que não são itens do menu (aparecem só na página-índice). */
+  readonly extras?: readonly { label: string; path: string; description: string }[];
 }
 
 /**
@@ -451,6 +453,13 @@ export const DESTINATIONS: readonly Destination[] = [
       'scenarios',
     ],
     hub: true,
+    extras: [
+      {
+        label: 'Mapa: meta → projeto → tarefa',
+        path: '/planejar/mapa',
+        description: 'Veja como o trabalho se liga às metas e o que está sem vínculo.',
+      },
+    ],
   },
   {
     id: 'review',

@@ -38,6 +38,21 @@ export function HubPage({ destination }: { destination: Destination }) {
           </li>
         ))}
       </ul>
+      {destination.extras !== undefined && destination.extras.length > 0 ? (
+        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {destination.extras.map((extra) => (
+            <li key={extra.path}>
+              <Link
+                to={extra.path}
+                className="flex h-full min-h-11 flex-col rounded-xl border border-primary/30 bg-primary/5 p-4 transition-colors hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <span className="text-sm font-medium">{extra.label}</span>
+                <span className="mt-0.5 text-xs text-muted-foreground">{extra.description}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </section>
   );
 }

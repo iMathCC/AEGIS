@@ -43,6 +43,7 @@ import { TasksPage } from '@/features/tasks/TasksPage';
 import { DailyReviewPage, TodayPage } from '@/features/today';
 import { ObservationsPage } from '@/features/observations/ObservationsPage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
+import { MapPage } from '@/features/map/MapPage';
 import { HubPage } from '@/features/hubs/HubPage';
 import { DESTINATIONS, NAVIGATION_ITEMS, type NavigationItem } from '@/lib/navigation';
 
@@ -80,6 +81,7 @@ export function AppRoutes({ account, onSignOut, onAccountRefresh }: AppRoutesPro
     <Routes>
       <Route path="/" element={<TodayPage timezone={account.user.timezone} />} />
       <Route path="/hoje" element={<Navigate to="/" replace />} />
+      <Route path="/planejar/mapa" element={<MapPage />} />
       {DESTINATIONS.filter((destination) => destination.hub).map((destination) => (
         <Route
           key={destination.id}
