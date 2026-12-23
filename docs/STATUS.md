@@ -18,7 +18,7 @@ Documento vivo: é a fonte de verdade do "onde estamos". Os documentos de entreg
 
 ## Qualidade e segurança (CI obrigatório na `main`)
 - CI: format, lint, typecheck, testes (unitários + API), build, **precache da PWA (`verify:pwa`)** e `npm audit --audit-level=high`. CodeQL (security-extended) e Dependabot semanal ativos e gratuitos.
-- E2E Chromium (passkey virtual): 20/20, também no GitHub Actions (workflow `E2E`, gratuito; não obrigatório para merge) e localmente antes de deploy.
+- E2E Chromium (passkey virtual): 20/20, também no GitHub Actions (workflow `E2E`, gratuito; **check obrigatório da `main` desde 2026-12-23**, ao lado de `lint, typecheck, test e build`; a instabilidade de CI registrada no §6.25 foi corrigida no PR #76) e localmente antes de deploy.
 - Auditorias: `docs/quality/SECURITY_AUDIT_20261222.md` e `..._CYCLE2.md`. `npm audit`: 4 moderadas, apenas no build da PWA (`glob`/`minimatch` em `workbox-build`). CodeQL: 0 alertas abertos (5 descartados, scripts de desenvolvimento).
 
 ## Pendências conhecidas
