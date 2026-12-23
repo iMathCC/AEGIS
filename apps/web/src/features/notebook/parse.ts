@@ -1,3 +1,5 @@
+import { extractAegisTraining } from './aegis-format';
+
 /**
  * Interpretador determinístico do "caderninho": transforma texto livre em registros de
  * treino e saúde para conferência. Não usa IA; a mesma entrada gera sempre a mesma saída.
@@ -266,7 +268,9 @@ interface DayBucket {
   readonly items: string[];
 }
 
-export function parseNotebook(input: string, today: string): ParseResult {
+export function parseNotebook(rawInput: string, today: string): ParseResult {
+  const aegis = extractAegisTraining(rawInput, today);
+  const input = aegis.rest;
   const buckets: DayBucket[] = [];
   let current: DayBucket = { date: today, items: [] };
   buckets.push(current);
@@ -289,7 +293,7 @@ export function parseNotebook(input: string, today: string): ParseResult {
     for (const item of splitItems(content)) current.items.push(item);
   }
 
-  const entries: NotebookEntry[] = [];
+  const entries: NotebookEntry[] = [...aegis.entries];
   const unrecognized: { text: string; date: string }[] = [];
 
   for (const bucket of buckets) {
