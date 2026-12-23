@@ -102,8 +102,8 @@ test.describe('Caderninho — treino e saúde', () => {
         'AEGIS-TREINO\ndata: 16/12/2026\ntipo: Legs\nduracao: 01:30\n1. Abdutora: 45x8/9, 45x8\n2. Agachamento: 110x6, 114x4',
       );
     await training.getByRole('button', { name: 'Interpretar' }).click();
-    await expect(training.getByText(/Legs · 1 h 30 min · volume 1476 kg·rep/)).toBeVisible();
-    await expect(training.getByText(/não entra no volume/)).toBeVisible();
+    await expect(training.getByText(/Legs · 1 h 30 min · volume 1836 kg·rep/)).toBeVisible();
+    await expect(training.getByText(/45x8\/9/).first()).toBeVisible();
     await training.getByRole('button', { name: 'Salvar 1 registro(s)' }).click();
     await expect(training.getByText('Salvo.')).toHaveCount(1);
     await training.getByRole('button', { name: 'Interpretar' }).click();
