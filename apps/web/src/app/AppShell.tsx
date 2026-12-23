@@ -300,13 +300,16 @@ export function AppShell({ user, children, onSignOut }: AppShellProps) {
             type="button"
             variant="outline"
             className="ml-auto min-h-11 gap-2 text-muted-foreground"
-            aria-label="Buscar página ou ação"
             aria-keyshortcuts="Control+K Meta+K"
             onClick={() => setPaletteOpen(true)}
           >
             <Icon name="search" size={16} />
-            <span className="hidden sm:inline">Buscar</span>
-            <kbd className="hidden rounded border border-border px-1.5 text-[10px] sm:inline">
+            <span className="sr-only sm:not-sr-only">Buscar</span>
+            <span className="sr-only"> página ou ação</span>
+            <kbd
+              aria-hidden="true"
+              className="hidden rounded border border-border px-1.5 text-[10px] sm:inline"
+            >
               Ctrl K
             </kbd>
           </Button>
