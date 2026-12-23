@@ -244,3 +244,8 @@ Nenhuma etapa contrata serviço. Limites a observar no plano Free: D1 (leituras/
 ### 6.28 Vigésimo quinto deploy: mensagens de falha claras (2026-12-22)
 
 - Commit `1170e91` (PR #83; CI, CodeQL e E2E verdes). **Versão: `7d217d77-680a-465a-af66-3872070c56e2`.** Rollback: `e60d4c34-2ddc-44c4-a616-e7b19326056f`. Só frontend: sem migration, sem mudança de API ou secrets. Falta de rede, limite de requisições (429) e erro de servidor (5xx) passam a mostrar texto em português, sem código técnico, em todas as telas que usam o tratamento comum de falhas; conflito e validação mantêm a mensagem do servidor. Smoke: `/` e `/leitura` 200, health 200, `auth/me` 401. Bundle `index-DuwGzKx5.js` igual ao build local.
+
+### 6.29 Deploys 26 e 27: exportação com reautenticação e CSV (2026-12-23)
+
+- **Deploy 26 — auditoria de segurança.** Commit `1a1104f` (PR #85; CI, CodeQL e E2E verdes). **Versão: `b6f2ca63-9553-4c01-8dc1-a36851ba218d`.** Rollback: `7d217d77-680a-465a-af66-3872070c56e2`. `/api/v1/export/*` passa a exigir passkey reconfirmada nos últimos 10 minutos (403 caso contrário); a tela de exportação pede a confirmação e repete. Relatório: `docs/quality/SECURITY_AUDIT_20261223.md`. Sem migration nem mudança de secrets. Smoke: `export/manifest` sem sessão 401, health 200, bundle `index-BMmuaKoO.js` igual ao build local.
+- **Deploy 27 — CSV.** Commit `6f7d54d` (PR #86; CI, CodeQL e E2E verdes). **Versão: `c118c6b9-b8c8-42d2-8755-211061d8234b`.** Rollback: `b6f2ca63-9553-4c01-8dc1-a36851ba218d`. Só frontend: CSV por tabela (finanças, saúde, treino, leitura, tempo e registros pessoais), gerado no navegador, UTF-8 com BOM e neutralização de fórmulas. Smoke: `/` e `/configuracoes` 200, health 200, `auth/me` 401. Bundle `index-BWHvGHol.js` igual ao build local.
