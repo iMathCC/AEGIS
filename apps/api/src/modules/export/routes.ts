@@ -1,4 +1,10 @@
-import { notFound, validationError } from '@personal-os/domain';
+import {
+  forbidden,
+  hasRecentAuth,
+  notFound,
+  unauthenticated,
+  validationError,
+} from '@personal-os/domain';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { AppEnv } from '../../env';
@@ -16,6 +22,16 @@ const pageQuerySchema = z.object({
 
 export const exportRoutes = new Hono<AppEnv>();
 exportRoutes.use('*', authRequired);
+// Exportar leva todos os dados pessoais de uma vez: exige reautenticação recente (passkey), para que
+// uma sessão roubada ou esquecida aberta não baste para levar o histórico inteiro.
+exportRoutes.use('*', async (c, next) => {
+  const session = c.get('session');
+  if (session === null) throw unauthenticated();
+  if (!hasRecentAuth(session.lastReauthenticatedAt, Date.now())) {
+    throw forbidden('Reautenticação recente necessária.');
+  }
+  await next();
+});
 
 const MANIFEST_BATCH_SIZE = 25;
 

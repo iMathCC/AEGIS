@@ -1,6 +1,6 @@
 import seedSql from '../../../../packages/db/src/seed.sql?raw';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { applyCurrentSchema, executeSql, resetDatabase, tableNames } from '../db/helpers';
+import { applyCurrentSchema, executeSql, resetDatabase, run, tableNames } from '../db/helpers';
 import { bodyOf, newClient, performSetup, type Client } from '../auth/helpers';
 import { EXPORT_EXCLUDED_TABLES, EXPORT_TABLES } from '../../src/modules/export/tables';
 
@@ -87,5 +87,16 @@ describe('Exportação pela interface', () => {
     const res = await bodyOf<Envelope<PageData>>(await client.request('/export/tables/users'));
     const text = JSON.stringify(res.data.rows);
     expect(text).not.toMatch(/token|secret|hash/i);
+  });
+
+  it('exige reautenticação recente: sessão antiga não leva os dados', async () => {
+    expect((await client.request('/export/manifest')).status).toBe(200);
+    await run(`UPDATE sessions SET last_reauthenticated_at = '2020-01-01T00:00:00.000Z'`);
+    for (const path of ['/export/manifest', '/export/tables/users']) {
+      const res = await client.request(path);
+      expect(res.status).toBe(403);
+    }
+    await run(`UPDATE sessions SET last_reauthenticated_at = NULL`);
+    expect((await client.request('/export/manifest')).status).toBe(403);
   });
 });

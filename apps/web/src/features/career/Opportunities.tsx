@@ -89,7 +89,7 @@ export function Opportunities() {
                 {attention !== null && (
                   <p className="text-sm font-medium text-warning">{ATTENTION_TEXT[attention]}</p>
                 )}
-                {item.url !== null && (
+                {item.url !== null && /^https?:\/\//i.test(item.url) && (
                   <a
                     href={item.url}
                     target="_blank"
