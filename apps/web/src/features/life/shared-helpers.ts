@@ -11,8 +11,15 @@ export interface AsyncState<T> {
 export function failureMessage(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.code === 'CONFLICT' || error.code === 'BUSINESS_RULE_VIOLATION') return error.message;
+    if (error.code === 'RATE_LIMITED' || error.status === 429)
+      return 'Muitas tentativas em pouco tempo. Aguarde um instante e tente de novo.';
+    if (error.status >= 500)
+      return 'O servidor não conseguiu concluir agora. Seus dados não foram alterados; tente de novo em instantes.';
     return `${error.code}: ${error.message}`;
   }
+  // `fetch` rejeita com TypeError quando não há rede; a mensagem nativa vem em inglês e não ajuda.
+  if (error instanceof TypeError)
+    return 'Sem conexão com o servidor. Verifique a internet e tente novamente.';
   if (error instanceof Error) return error.message;
   return 'Não foi possível concluir a operação.';
 }
