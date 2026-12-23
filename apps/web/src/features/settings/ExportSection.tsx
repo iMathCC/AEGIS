@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { exportApi } from '@/lib/api';
+import { startAuthentication } from '@simplewebauthn/browser';
+import { ApiError, authApi, exportApi } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { collectExport, exportFileName, type ExportProgress } from './export-data';
 
@@ -27,9 +28,21 @@ export function ExportSection() {
   async function handleExport(): Promise<void> {
     setState({ status: 'running', progress: null });
     try {
-      const file = await collectExport(exportApi.manifest, exportApi.page, {
-        onProgress: (progress) => setState({ status: 'running', progress }),
-      });
+      const run = () =>
+        collectExport(exportApi.manifest, exportApi.page, {
+          onProgress: (progress) => setState({ status: 'running', progress }),
+        });
+      let file;
+      try {
+        file = await run();
+      } catch (error) {
+        // A exportação exige passkey recente: pede a confirmação uma vez e repete.
+        if (!(error instanceof ApiError) || error.status !== 403) throw error;
+        const options = await authApi.reauthOptions();
+        const credential = await startAuthentication({ optionsJSON: options.options });
+        await authApi.reauthVerify({ challengeId: options.challengeId, credential });
+        file = await run();
+      }
       const fileName = exportFileName(file.exportedAt);
       download(fileName, JSON.stringify(file, null, 2));
       setState({
