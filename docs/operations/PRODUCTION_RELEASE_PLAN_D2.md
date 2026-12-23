@@ -257,3 +257,7 @@ Nenhuma etapa contrata serviço. Limites a observar no plano Free: D1 (leituras/
 ### 6.31 Vigésimo nono deploy: formato AEGIS-TREINO (2026-12-23)
 
 - Commit `aca447d` (PR #91; CI, CodeQL e E2E verdes). **Versão: `eaa70b7a-f927-42d0-bfd8-46015d8aad0e`.** Rollback: `309c9334-9f14-42f2-916a-3122d832ae09`. Só frontend, sem migration. O importador do caderninho aceita blocos `AEGIS-TREINO` (data, tipo, duração e exercícios no formato carga x repetições), calcula o volume de forma determinística, e avisa sobre séries incertas ou ambíguas (por exemplo `8/9`), que ficam fora do volume. A tela de Treinamento traz as instruções para o proprietário usar uma IA externa, por decisão dele, para transformar a foto em texto. O app não envia imagem a nenhum serviço, não usa API paga e não faz OCR. Smoke: `/` e `/treinamento` 200, health 200, `auth/me` 401. Bundle `index-BH91Md1Z.js` igual ao build local.
+
+### 6.32 Trigésimo deploy: faixa de repetições (2026-12-23)
+
+- Commit `4b11d4e` (PR #95; CI, CodeQL e E2E verdes). **Versão: `0ffc66df-1f07-4dad-9c0c-ba8fd26ac3b0`.** Rollback: `eaa70b7a-f927-42d0-bfd8-46015d8aad0e`. Só frontend. Esclarecimento do proprietário: `8/9` no caderno significa entre 8 e 9 repetições. O volume usa o menor valor (conservador), a faixa fica no texto da anotação, faixa invertida gera aviso e as instruções para a IA foram atualizadas. Primeiro deploy feito a partir do checkout original sincronizado. Smoke: `/` e `/treinamento` 200, health 200, `auth/me` 401. Bundle `index-BXjFMQTG.js` igual ao build local.
