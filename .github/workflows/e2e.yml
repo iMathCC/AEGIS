@@ -2,7 +2,7 @@ name: E2E
 
 # Testes de navegador (Chromium, passkey virtual) contra o Worker local isolado.
 # Gratuito em repositório público. É check obrigatório da main (desde 2026-12-23): falha aqui
-# deve ser investigada, mas não bloqueia um hotfix.
+# deve ser investigada e bloqueia o merge; em emergência o proprietário pode ajustar a proteção.
 on:
   push:
     branches: [main]
