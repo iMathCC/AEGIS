@@ -114,7 +114,7 @@ describe('formatação de planejamento', () => {
 describe('auxiliares de vida', () => {
   it('mensagens de falha não vazam objetos arbitrários', () => {
     expect(failureMessage(new ApiError(409, 'CONFLICT', 'Versão antiga.'))).toBe('Versão antiga.');
-    expect(failureMessage(new ApiError(500, 'INTERNAL', 'x'))).toBe('INTERNAL: x');
+    expect(failureMessage(new ApiError(500, 'INTERNAL', 'x'))).toContain('não foram alterados');
     expect(failureMessage(new Error('boom'))).toBe('boom');
     expect(failureMessage({ secret: 'token' })).toBe('Não foi possível concluir a operação.');
   });

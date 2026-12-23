@@ -84,4 +84,57 @@ test.describe('Carreira e leitura — oportunidades e meta semanal', () => {
       '0 de 120 páginas esta semana',
     );
   });
+
+  test('falhas de rede, limite e servidor viram mensagens claras e permitem tentar de novo', async ({
+    page,
+    context,
+  }) => {
+    test.setTimeout(240_000);
+    await resetIsolatedBrowserEnv();
+    await enableVirtualAuthenticator(context, page);
+    await setupAccountThroughUi(page, {
+      displayName: 'Usuário E2E Erros',
+      timezone: 'America/Sao_Paulo',
+      passkeyName: 'Passkey E2E',
+    });
+
+    await page.goto('/leitura');
+    const goal = page.getByRole('region', { name: 'Meta semanal de leitura' });
+    const save = async () => {
+      await goal.getByLabel('Páginas por semana').fill('80');
+      await goal.getByRole('button', { name: 'Salvar meta' }).click();
+    };
+    const pattern = '**/api/v1/personal-records/**';
+
+    await page.route(pattern, (route) => route.abort('internetdisconnected'));
+    await save();
+    await expect(page.getByRole('alert')).toContainText('Sem conexão com o servidor');
+    await page.unroute(pattern);
+
+    await page.route(pattern, (route) =>
+      route.fulfill({
+        status: 429,
+        contentType: 'application/json',
+        body: JSON.stringify({ error: { code: 'RATE_LIMITED', message: 'x' } }),
+      }),
+    );
+    await save();
+    await expect(page.getByRole('alert')).toContainText('Muitas tentativas');
+    await page.unroute(pattern);
+
+    await page.route(pattern, (route) =>
+      route.fulfill({
+        status: 503,
+        contentType: 'application/json',
+        body: JSON.stringify({ error: { code: 'INTERNAL', message: 'x' } }),
+      }),
+    );
+    await save();
+    await expect(page.getByRole('alert')).toContainText('não foram alterados');
+    await page.unroute(pattern);
+
+    // Sem a falha injetada, a mesma tela grava normalmente.
+    await save();
+    await expect(goal).toContainText('0 de 80 páginas esta semana');
+  });
 });
