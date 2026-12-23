@@ -22,7 +22,7 @@ Documento vivo: é a fonte de verdade do "onde estamos". Os documentos de entreg
 - Auditorias: `docs/quality/SECURITY_AUDIT_20261222.md` e `..._CYCLE2.md`. `npm audit`: 4 moderadas, apenas no build da PWA (`glob`/`minimatch` em `workbox-build`). CodeQL: 0 alertas abertos (5 descartados, scripts de desenvolvimento).
 
 ## Pendências conhecidas
-- **Validação física**: login entre computador e celular via QR/passkey híbrida não foi concluído; barra inferior e paleta não foram testadas em celular real.
+- **Validação física** (2026-12-23, relato do proprietário, execução manual do roteiro em computador e celular reais): acesso por passkey no computador e no celular, reautenticação, barra inferior, login por QR, uso diário (Hoje e revisão), finanças, treino e saúde pelo caderninho, leitura, carreira, exportação CSV/JSON e persistência após sair e entrar foram reportados como corretos. Não houve captura de evidências (prints, vídeo) nem medições; o leitor de tela (TalkBack) não consta como testado.
 - Captura unificada (um campo que vira tarefa/observação/nota): depende de decisão de produto.
 - Painel de contexto e linha do tempo: exigem endpoint novo.
 - Modo offline com dados: decisão de privacidade do proprietário (hoje o app não guarda dados privados offline).
