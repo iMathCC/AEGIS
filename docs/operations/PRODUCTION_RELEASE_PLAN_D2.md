@@ -253,3 +253,7 @@ Nenhuma etapa contrata serviço. Limites a observar no plano Free: D1 (leituras/
 ### 6.30 Vigésimo oitavo deploy: botão Capturar tarefa (2026-12-23)
 
 - Commit `9a06b65` (PR #88; CI, CodeQL e E2E verdes). **Versão: `309c9334-9f14-42f2-916a-3122d832ae09`.** Rollback: `c118c6b9-b8c8-42d2-8755-211061d8234b`. Só frontend. Defeito relatado pelo proprietário em uso real: o passo "Capturar tarefa" dos primeiros passos era um link para `/` estando já em `/`, e nada acontecia. Agora leva o foco ao campo de captura (E2E novo). Smoke: `/` 200, health 200, `auth/me` 401. Bundle `index-yOwRFOb-.js` igual ao build local.
+
+### 6.31 Vigésimo nono deploy: formato AEGIS-TREINO (2026-12-23)
+
+- Commit `aca447d` (PR #91; CI, CodeQL e E2E verdes). **Versão: `eaa70b7a-f927-42d0-bfd8-46015d8aad0e`.** Rollback: `309c9334-9f14-42f2-916a-3122d832ae09`. Só frontend, sem migration. O importador do caderninho aceita blocos `AEGIS-TREINO` (data, tipo, duração e exercícios no formato carga x repetições), calcula o volume de forma determinística, e avisa sobre séries incertas ou ambíguas (por exemplo `8/9`), que ficam fora do volume. A tela de Treinamento traz as instruções para o proprietário usar uma IA externa, por decisão dele, para transformar a foto em texto. O app não envia imagem a nenhum serviço, não usa API paga e não faz OCR. Smoke: `/` e `/treinamento` 200, health 200, `auth/me` 401. Bundle `index-BH91Md1Z.js` igual ao build local.
