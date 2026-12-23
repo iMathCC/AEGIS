@@ -236,3 +236,7 @@ Nenhuma etapa contrata serviço. Limites a observar no plano Free: D1 (leituras/
 ### 6.26 Vigésimo terceiro deploy: pendências das áreas da vida no Hoje (2026-12-22)
 
 - Commit `bfdacfc` (PR #77, mais PR #76 com a estabilização do E2E; CI, CodeQL e E2E verdes). **Versão: `05a121b7-6533-4a3c-b8c8-8b8a4afa35d2`.** Rollback: `12564d1a-3c46-40f6-87f0-156ba5517cc2`. Só frontend: sem migration, sem mudança de API ou secrets. Smoke: `/` e `/hoje` 200, health 200, `auth/me` 401. Bundle `index-8yE3Sf3F.js` igual ao build local.
+
+### 6.27 Vigésimo quarto deploy: rótulo acessível do botão Buscar (2026-12-22)
+
+- Commit `d32345e` (PR #81 e PR #80; CI, CodeQL e E2E verdes). **Versão: `e60d4c34-2ddc-44c4-a616-e7b19326056f`.** Rollback: `05a121b7-6533-4a3c-b8c8-8b8a4afa35d2`. Só frontend: sem migration, sem mudança de API ou secrets. A varredura axe (WCAG A e AA) encontrou uma violação real, `label-content-name-mismatch` no botão Buscar do cabeçalho em 1280 px, corrigida; depois, 0 violações em 7 telas, 2 larguras e 2 temas. Smoke: `/` e `/hoje` 200, health 200, `auth/me` 401. Bundle `index-UwAhP1iu.js` igual ao build local.
