@@ -30,12 +30,12 @@ describe('formato AEGIS-TREINO', () => {
     expect(entry?.kind === 'training' && entry.note).toContain('obs: 2 tempos');
   });
 
-  it('soma o volume só das séries claras (série 8/9 fica de fora e avisa)', () => {
-    // 45x8 + 110x6 + 114x4 + 122x4 + 122x6 + 230x8 + 240x6 + 55x6 + 55x5
-    const expected = 360 + 660 + 456 + 488 + 732 + 1840 + 1440 + 330 + 275;
+  it('faixa 8/9 vale o menor valor no volume; só a incerteza (?) gera aviso', () => {
+    // 45x8(8/9) + 45x8 + 110x6 + 114x4 + 122x4 + 122x6 + 230x8 + 240x6 + 55x6 + 55x5
+    const expected = 360 + 360 + 660 + 456 + 488 + 732 + 1840 + 1440 + 330 + 275;
     expect(entry?.kind === 'training' && entry.volume).toBe(expected);
     const warnings = entry?.kind === 'training' ? entry.warnings.join(' | ') : '';
-    expect(warnings).toContain('8/9');
+    expect(warnings).not.toContain('8/9');
     expect(warnings).toContain('incerta');
   });
 
@@ -53,6 +53,13 @@ describe('formato AEGIS-TREINO', () => {
       TODAY,
     );
     expect(two.entries.filter((e) => e.kind === 'training')).toHaveLength(2);
+  });
+
+  it('faixa invertida não entra no volume e avisa', () => {
+    const r = parseNotebook('AEGIS-TREINO\nduracao: 60\n1. Supino: 60x9/8', TODAY);
+    const e = r.entries[0];
+    expect(e?.kind === 'training' && e.volume).toBe(0);
+    expect(e?.kind === 'training' && e.warnings.join(' ')).toContain('faixa invertida');
   });
 
   it('formatos de duração e data alternativos', () => {

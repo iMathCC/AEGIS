@@ -29,7 +29,7 @@ duracao: HH:MM
 Regras:
 - No caderno, a data vem no topo e o tempo entre parênteses é a DURAÇÃO do treino (ex.: (01:30) = 1h30), não o horário.
 - Cada série é "carga x repetições" (carga em kg, repetições como número). Ex.: "110 (6) 114 (4)" vira "110x6, 114x4". Se a mesma carga tem várias séries, repita a carga em cada uma: "45 (8, 8)" vira "45x8, 45x8".
-- Se uma série usa barra, como "8/9" ou "4/8", copie exatamente "8/9" nas repetições (ex.: "45x8/9"). NÃO some nem escolha um valor.
+- No caderno, "8/9" significa repetições entre 8 e 9. Copie a faixa exatamente como está, no formato "carga x 8/9" (ex.: "45x8/9"). NÃO escolha um valor nem some os números.
 - Se não conseguir ler um número com certeza, escreva o melhor palpite seguido de "?" (ex.: "45?x8"). Se não conseguir ler o nome do exercício, escreva "ilegível?" e mantenha a linha.
 - Mantenha a numeração e a ordem do caderno. Anotações soltas (ex.: "2 tempos") vão em uma linha "obs: ...".
 - Não invente exercício, carga ou repetição que não esteja na foto.`;
@@ -85,7 +85,7 @@ interface ParsedSet {
   readonly warning: string | null;
 }
 
-/** `110x6`, `45 kg x 8`, `45?x8`, `45x8?`, `45x8/9`. Cargas decimais aceitam vírgula. */
+/** `110x6`, `45 kg x 8`, `45?x8`, `45x8?`, `45x8/9` (faixa: entre 8 e 9). Cargas decimais aceitam vírgula. */
 function parseSet(raw: string): ParsedSet {
   const text = raw.trim().toLowerCase().replace(/kg/g, '').replace(/\s+/g, '');
   const match = /^(\d+(?:[.,]\d+)?)(\?)?[x×](\d+(?:\/\d+)?)(\?)?$/.exec(text);
@@ -94,12 +94,21 @@ function parseSet(raw: string): ParsedSet {
   const kilos = Number((match[1] ?? '').replace(',', '.'));
   const repsText = match[3] ?? '';
   const uncertain = match[2] !== undefined || match[4] !== undefined;
-  if (repsText.includes('/'))
+  if (repsText.includes('/')) {
+    // "8/9" = entre 8 e 9 repetições: o volume usa o menor valor (conservador) e o texto guarda a faixa.
+    const [a, b] = repsText.split('/').map(Number) as [number, number];
+    if (a > b)
+      return {
+        kilos,
+        reps: null,
+        warning: `série "${raw.trim()}" com faixa invertida: conferir, não entra no volume`,
+      };
     return {
       kilos,
-      reps: null,
-      warning: `série "${raw.trim()}" tem repetições "${repsText}": conferir, não entra no volume`,
+      reps: a,
+      warning: uncertain ? `série "${raw.trim()}" marcada como incerta: conferir` : null,
     };
+  }
   const reps = Number(repsText);
   if (uncertain)
     return { kilos, reps, warning: `série "${raw.trim()}" marcada como incerta: conferir` };
