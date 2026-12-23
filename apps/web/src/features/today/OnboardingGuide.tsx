@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/icons';
+import { focusQuickCapture } from '@/lib/capture';
 
 interface OnboardingGuideProps {
   readonly hasGoals: boolean;
@@ -15,6 +16,8 @@ interface Step {
   readonly description: string;
   readonly href: string;
   readonly action: string;
+  /** Já está na tela certa: em vez de navegar, leva o foco ao campo de captura. */
+  readonly focusCapture?: boolean;
   readonly done: boolean;
 }
 
@@ -56,6 +59,7 @@ export function OnboardingGuide({ hasGoals, hasTasks, hasWeeklyPlan }: Onboardin
         description: 'Torna o próximo passo concreto. Ela aparece aqui em "Hoje".',
         href: '/',
         action: 'Capturar tarefa',
+        focusCapture: true,
         done: hasTasks,
       },
       {
@@ -141,15 +145,25 @@ export function OnboardingGuide({ hasGoals, hasTasks, hasWeeklyPlan }: Onboardin
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">{step.description}</p>
               </div>
-              {!step.done && (
-                <Link
-                  className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm hover:border-primary/40 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
-                  to={step.href}
-                >
-                  {step.action}
-                  <Icon name="arrow" size={15} />
-                </Link>
-              )}
+              {!step.done &&
+                (step.focusCapture === true ? (
+                  <button
+                    type="button"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm hover:border-primary/40 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
+                    onClick={() => focusQuickCapture()}
+                  >
+                    {step.action}
+                    <Icon name="arrow" size={15} />
+                  </button>
+                ) : (
+                  <Link
+                    className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm hover:border-primary/40 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
+                    to={step.href}
+                  >
+                    {step.action}
+                    <Icon name="arrow" size={15} />
+                  </Link>
+                ))}
             </div>
           </li>
         ))}
