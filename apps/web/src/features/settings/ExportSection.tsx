@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { startAuthentication } from '@simplewebauthn/browser';
 import { ApiError, authApi, exportApi } from '@/lib/api';
 import { Button } from '@/components/ui/button';
+import { CSV_TABLES, csvFileName, toCsv } from './csv';
 import { collectExport, exportFileName, type ExportProgress } from './export-data';
 
 type State =
@@ -10,8 +11,8 @@ type State =
   | { status: 'done'; fileName: string; rows: number; tables: number }
   | { status: 'error'; message: string };
 
-function download(fileName: string, content: string): void {
-  const blob = new Blob([content], { type: 'application/json' });
+function download(fileName: string, content: string, type = 'application/json'): void {
+  const blob = new Blob([content], { type });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -59,6 +60,45 @@ export function ExportSection() {
     }
   }
 
+  const [csvTable, setCsvTable] = useState<string>(CSV_TABLES[0]?.table ?? '');
+  const [csvState, setCsvState] = useState<
+    | { status: 'idle' }
+    | { status: 'running' }
+    | { status: 'done'; message: string }
+    | { status: 'error'; message: string }
+  >({ status: 'idle' });
+
+  async function handleCsv(): Promise<void> {
+    setCsvState({ status: 'running' });
+    try {
+      const only = (name: string) => name === csvTable;
+      const run = () =>
+        collectExport(async (signal) => {
+          const manifest = await exportApi.manifest(signal);
+          return { tables: manifest.tables.filter((t) => only(t.name)) };
+        }, exportApi.page);
+      let file;
+      try {
+        file = await run();
+      } catch (error) {
+        if (!(error instanceof ApiError) || error.status !== 403) throw error;
+        const options = await authApi.reauthOptions();
+        const credential = await startAuthentication({ optionsJSON: options.options });
+        await authApi.reauthVerify({ challengeId: options.challengeId, credential });
+        file = await run();
+      }
+      const rows = file.tables[csvTable] ?? [];
+      const fileName = csvFileName(csvTable, new Date(file.exportedAt));
+      download(fileName, toCsv(rows), 'text/csv;charset=utf-8');
+      setCsvState({ status: 'done', message: `${rows.length} linhas em ${fileName}.` });
+    } catch (error) {
+      setCsvState({
+        status: 'error',
+        message: error instanceof Error ? error.message : 'Não foi possível exportar.',
+      });
+    }
+  }
+
   const running = state.status === 'running';
 
   return (
@@ -91,6 +131,49 @@ export function ExportSection() {
           {state.message} Nenhum arquivo foi gerado.
         </p>
       ) : null}
+      <div className="mt-6 border-t pt-4">
+        <h3 className="text-base font-semibold">Planilha (CSV)</h3>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Uma tabela por arquivo, para abrir no Excel ou Google Planilhas. Textos que começam com =,
+          +, - ou @ recebem um apóstrofo para não virarem fórmulas. Contém dados pessoais: guarde em
+          local seguro.
+        </p>
+        <div className="mt-3 flex flex-wrap items-end gap-3">
+          <label className="text-xs text-muted-foreground">
+            Dados
+            <select
+              className="mt-1 block min-h-11 rounded-md border border-input bg-background px-3 text-sm text-foreground"
+              value={csvTable}
+              onChange={(event) => setCsvTable(event.target.value)}
+            >
+              {Array.from(new Set(CSV_TABLES.map((t) => t.area))).map((area) => (
+                <optgroup key={area} label={area}>
+                  {CSV_TABLES.filter((t) => t.area === area).map((t) => (
+                    <option key={t.table} value={t.table}>
+                      {t.label}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+          <Button
+            variant="outline"
+            disabled={csvState.status === 'running'}
+            onClick={() => void handleCsv()}
+          >
+            {csvState.status === 'running' ? 'Gerando…' : 'Baixar CSV'}
+          </Button>
+          <p role="status" aria-live="polite" className="text-sm text-muted-foreground">
+            {csvState.status === 'done' ? csvState.message : null}
+          </p>
+        </div>
+        {csvState.status === 'error' ? (
+          <p role="alert" className="mt-3 text-sm text-destructive">
+            {csvState.message} Nenhum arquivo foi gerado.
+          </p>
+        ) : null}
+      </div>
     </section>
   );
 }
