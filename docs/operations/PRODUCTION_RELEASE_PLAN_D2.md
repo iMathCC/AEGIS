@@ -240,3 +240,7 @@ Nenhuma etapa contrata serviço. Limites a observar no plano Free: D1 (leituras/
 ### 6.27 Vigésimo quarto deploy: rótulo acessível do botão Buscar (2026-12-22)
 
 - Commit `d32345e` (PR #81 e PR #80; CI, CodeQL e E2E verdes). **Versão: `e60d4c34-2ddc-44c4-a616-e7b19326056f`.** Rollback: `05a121b7-6533-4a3c-b8c8-8b8a4afa35d2`. Só frontend: sem migration, sem mudança de API ou secrets. A varredura axe (WCAG A e AA) encontrou uma violação real, `label-content-name-mismatch` no botão Buscar do cabeçalho em 1280 px, corrigida; depois, 0 violações em 7 telas, 2 larguras e 2 temas. Smoke: `/` e `/hoje` 200, health 200, `auth/me` 401. Bundle `index-UwAhP1iu.js` igual ao build local.
+
+### 6.28 Vigésimo quinto deploy: mensagens de falha claras (2026-12-22)
+
+- Commit `1170e91` (PR #83; CI, CodeQL e E2E verdes). **Versão: `7d217d77-680a-465a-af66-3872070c56e2`.** Rollback: `e60d4c34-2ddc-44c4-a616-e7b19326056f`. Só frontend: sem migration, sem mudança de API ou secrets. Falta de rede, limite de requisições (429) e erro de servidor (5xx) passam a mostrar texto em português, sem código técnico, em todas as telas que usam o tratamento comum de falhas; conflito e validação mantêm a mensagem do servidor. Smoke: `/` e `/leitura` 200, health 200, `auth/me` 401. Bundle `index-DuwGzKx5.js` igual ao build local.
