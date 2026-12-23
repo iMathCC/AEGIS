@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { TEXTAREA_CLASS, FIELD_CLASS } from '@/features/planning/fields';
 import { failureMessage, formatMinutes } from '@/features/life/shared-helpers';
 import { formatHealthValue, healthLabel } from './health-metrics';
+import { AEGIS_TRAINING_PROMPT } from './aegis-format';
 import { parseNotebook, type NotebookEntry, type ParseResult } from './parse';
 import { ensureHealthMetrics, isSavable, saveEntry } from './save';
 import { localDateString } from '@/features/finance/money';
@@ -111,6 +112,7 @@ export function NotebookImport({
         Digite ou cole as anotações como estão no caderno. Eu interpreto, você confere e confirma;
         nada é salvo sem a sua confirmação.
       </p>
+      {scope === 'training' && <PhotoViaAi />}
       <label className="mt-3 block text-xs text-muted-foreground">
         Anotações do caderno
         <textarea
@@ -227,5 +229,43 @@ export function NotebookImport({
         </div>
       )}
     </section>
+  );
+}
+
+/** Passo a passo para transformar a foto do caderno em texto usando uma IA externa de sua escolha. */
+function PhotoViaAi() {
+  const [copied, setCopied] = useState<'idle' | 'ok' | 'fail'>('idle');
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(AEGIS_TRAINING_PROMPT);
+      setCopied('ok');
+    } catch {
+      setCopied('fail');
+    }
+  }
+  return (
+    <details className="mt-3 rounded-lg border border-border p-3 text-sm">
+      <summary className="cursor-pointer font-medium">Tenho uma foto do caderno</summary>
+      <ol className="mt-2 list-decimal space-y-1 pl-5 text-muted-foreground">
+        <li>Copie as instruções abaixo e cole em uma conversa de IA (por exemplo, o Gemini).</li>
+        <li>Envie a foto do caderno nessa conversa. A foto sai do app por sua decisão.</li>
+        <li>Copie a resposta (o bloco que começa com AEGIS-TREINO) e cole no campo abaixo.</li>
+        <li>Clique em Interpretar e confira com o caderno. Avisos amarelos pedem atenção.</li>
+      </ol>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <Button type="button" variant="outline" onClick={() => void copy()}>
+          Copiar instruções para a IA
+        </Button>
+        <span role="status" className="text-xs text-muted-foreground">
+          {copied === 'ok' ? 'Instruções copiadas.' : null}
+          {copied === 'fail' ? 'Não consegui copiar; selecione o texto abaixo.' : null}
+        </span>
+      </div>
+      {copied === 'fail' && (
+        <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded bg-muted p-2 text-xs">
+          {AEGIS_TRAINING_PROMPT}
+        </pre>
+      )}
+    </details>
   );
 }
