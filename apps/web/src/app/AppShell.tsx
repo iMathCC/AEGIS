@@ -66,7 +66,7 @@ function NavigationLinks({
   const moreHasCurrent =
     currentItem !== undefined && MORE_ITEMS.some((item) => item.key === currentItem.key);
   const labelClass =
-    'px-3 text-[10px] font-semibold tracking-[0.16em] text-muted-foreground/80 uppercase';
+    'px-3 text-[10px] font-semibold tracking-[0.16em] text-muted-foreground uppercase';
 
   return (
     <nav aria-label="Navegação principal" className="space-y-6">

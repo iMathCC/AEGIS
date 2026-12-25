@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { startAuthentication } from '@simplewebauthn/browser';
 import { ApiError, authApi, exportApi } from '@/lib/api';
 import { Button } from '@/components/ui/button';
+import { markBackupDone } from './backup-reminder';
 import { CSV_TABLES, csvFileName, toCsv } from './csv';
 import { collectExport, exportFileName, type ExportProgress } from './export-data';
 
@@ -46,6 +47,7 @@ export function ExportSection() {
       }
       const fileName = exportFileName(file.exportedAt);
       download(fileName, JSON.stringify(file, null, 2));
+      markBackupDone();
       setState({
         status: 'done',
         fileName,

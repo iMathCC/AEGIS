@@ -4,6 +4,7 @@ import { localDateString } from '@/features/finance/money';
 import { ALL_TIME, loadAllRecords } from '@/features/life/load-all';
 import { useLifeResource } from '@/features/life/shared-helpers';
 import { loadReviewData } from '@/features/reading/review-data';
+import { daysSinceBackup } from '@/features/settings/backup-reminder';
 import { financeBudgetsApi, personalRecordsApi } from '@/lib/api';
 import { lifeSignals } from './life-today';
 
@@ -23,6 +24,7 @@ export function LifeToday() {
       reviewStates: review.states,
       opportunities: opportunities.map((o) => o.data as unknown as OpportunityData),
       budgets: budgets.budgets,
+      backupAgeDays: daysSinceBackup(),
     });
   }, []);
 

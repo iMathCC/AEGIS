@@ -1,4 +1,5 @@
 import { attentionFor, type OpportunityLike } from '@/features/career/pipeline';
+import { BACKUP_REMINDER_DAYS } from '@/features/settings/backup-reminder';
 import { dueNotes, type NoteLike, type ReviewState } from '@/features/reading/review';
 
 /**
@@ -25,6 +26,8 @@ export interface LifeTodayInput {
   readonly reviewStates: ReadonlyMap<string, ReviewState>;
   readonly opportunities: readonly OpportunityLike[];
   readonly budgets: readonly BudgetLike[];
+  /** Dias desde a última exportação completa; `null` = nunca. Omitido: não avaliar. */
+  readonly backupAgeDays?: number | null;
 }
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -66,6 +69,19 @@ export function lifeSignals(input: LifeTodayInput): LifeSignal[] {
       id: 'reading-review',
       text: `${plural(due, 'nota de leitura para revisar', 'notas de leitura para revisar')}`,
       to: '/conhecimento',
+      tone: 'info',
+    });
+  if (
+    input.backupAgeDays !== undefined &&
+    (input.backupAgeDays === null || input.backupAgeDays >= BACKUP_REMINDER_DAYS)
+  )
+    signals.push({
+      id: 'backup',
+      text:
+        input.backupAgeDays === null
+          ? 'Você ainda não exportou um backup neste aparelho'
+          : `Último backup há ${input.backupAgeDays} dias`,
+      to: '/configuracoes',
       tone: 'info',
     });
   return signals;

@@ -45,12 +45,15 @@ test.describe('Acessibilidade das telas das áreas da vida (axe, WCAG A e AA)', 
           await page.goto(path);
           await expect(page.locator('main h1, main h2').first()).toBeVisible();
           await page.waitForLoadState('networkidle');
+          // Transições de cor em andamento (troca de tema) distorcem o contraste calculado pelo axe;
+          // a CSP bloqueia estilo inline, então espera as animações CSS terminarem.
+          await page.waitForFunction(() => document.getAnimations().length === 0);
           const result = await new AxeBuilder({ page })
             .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
             .analyze();
           for (const violation of result.violations) {
             problems.push(
-              `${scheme} ${width}px ${path}: ${violation.id} (${violation.impact}) em ${violation.nodes.length} nó(s): ${violation.nodes[0]?.target.join(' ')}`,
+              `${scheme} ${width}px ${path}: ${violation.id} (${violation.impact}) em ${violation.nodes.length} nó(s): ${violation.nodes[0]?.target.join(' ')} | ${violation.nodes[0]?.any[0]?.message ?? ''} | ${(violation.nodes[0]?.html ?? '').slice(0, 140)}`,
             );
           }
           const overflow = await page.evaluate(
