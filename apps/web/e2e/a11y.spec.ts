@@ -53,7 +53,7 @@ test.describe('Acessibilidade das telas das áreas da vida (axe, WCAG A e AA)', 
             .analyze();
           for (const violation of result.violations) {
             problems.push(
-              `${scheme} ${width}px ${path}: ${violation.id} (${violation.impact}) em ${violation.nodes.length} nó(s): ${violation.nodes[0]?.target.join(' ')}`,
+              `${scheme} ${width}px ${path}: ${violation.id} (${violation.impact}) em ${violation.nodes.length} nó(s): ${violation.nodes[0]?.target.join(' ')} | ${violation.nodes[0]?.any[0]?.message ?? ''} | ${(violation.nodes[0]?.html ?? '').slice(0, 140)}`,
             );
           }
           const overflow = await page.evaluate(
