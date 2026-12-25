@@ -261,3 +261,8 @@ Nenhuma etapa contrata serviço. Limites a observar no plano Free: D1 (leituras/
 ### 6.32 Trigésimo deploy: faixa de repetições (2026-12-23)
 
 - Commit `4b11d4e` (PR #95; CI, CodeQL e E2E verdes). **Versão: `0ffc66df-1f07-4dad-9c0c-ba8fd26ac3b0`.** Rollback: `eaa70b7a-f927-42d0-bfd8-46015d8aad0e`. Só frontend. Esclarecimento do proprietário: `8/9` no caderno significa entre 8 e 9 repetições. O volume usa o menor valor (conservador), a faixa fica no texto da anotação, faixa invertida gera aviso e as instruções para a IA foram atualizadas. Primeiro deploy feito a partir do checkout original sincronizado. Smoke: `/` e `/treinamento` 200, health 200, `auth/me` 401. Bundle `index-BXjFMQTG.js` igual ao build local.
+
+### 6.33 Trigésimo primeiro deploy: rotina de operação (2026-12-25)
+
+- Commit `ef7a905` (PR #97; CI, CodeQL e E2E verdes). **Versão: `7b17382c-b6d1-4aca-8cea-6745da6c50ba`.** Rollback: `0ffc66df-1f07-4dad-9c0c-ba8fd26ac3b0`. Só frontend, CI e documentação: sem migration, sem mudança de API ou secrets. Entregue: lembrete de backup no Hoje (aparece se nunca exportou neste aparelho ou há 30+ dias; registro por aparelho), workflow agendado `Verificação de saúde da produção` (a cada 6 h; primeira execução manual com sucesso), runbook `docs/operations/OPERACAO_DIARIA.md` e alertas do Dependabot ativados no repositório (3 alertas moderados abertos: os de build já conhecidos).
+- A varredura axe encontrou um contraste insuficiente real nos rótulos de grupo do menu lateral (3,91 contra o mínimo de 4,5), corrigido. O teste passou a esperar o fim das animações CSS e a imprimir a mensagem e o trecho do elemento nas falhas. Smoke: `/` e `/configuracoes` 200, health 200, `auth/me` 401. Bundle `index-DUHNI1y0.js` igual ao build local.
