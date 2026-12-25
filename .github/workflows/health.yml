@@ -1,0 +1,37 @@
+name: Verificação de saúde da produção
+
+# Checagem externa e gratuita: a cada 6 horas pede à produção a página inicial e o health da API.
+# Se algo falhar (fora do ar, banco indisponível, resposta fora do esperado), o job falha e o GitHub
+# avisa por e-mail quem editou este agendamento por último. Não usa segredo nem escreve nada.
+# Limite conhecido: o GitHub desativa agendamentos de repositório sem atividade por 60 dias.
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  health:
+    name: Health da produção
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      BASE: https://personal-os.imathscc.workers.dev
+    steps:
+      - name: Página inicial responde 200
+        run: |
+          code=$(curl -sS --max-time 20 --retry 3 --retry-delay 5 -o /dev/null -w '%{http_code}' "$BASE/")
+          echo "GET / -> $code"
+          [ "$code" = "200" ]
+      - name: Health da API informa banco ok
+        run: |
+          body=$(curl -sS --max-time 20 --retry 3 --retry-delay 5 --fail "$BASE/api/v1/health")
+          echo "$body"
+          echo "$body" | grep -q '"status":"ok"'
+          echo "$body" | grep -q '"db":"ok"'
+      - name: Rota privada continua protegida (401 sem sessão)
+        run: |
+          code=$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$BASE/api/v1/auth/me")
+          echo "GET /api/v1/auth/me -> $code"
+          [ "$code" = "401" ]

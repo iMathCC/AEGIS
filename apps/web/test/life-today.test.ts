@@ -39,3 +39,16 @@ describe('sinais das áreas da vida no Hoje', () => {
     expect(signals[2]?.text).toContain('1 oportunidade');
   });
 });
+
+describe('lembrete de backup no Hoje', () => {
+  it('avisa quando nunca exportou ou passou de 30 dias; calado antes disso', () => {
+    const at = (backupAgeDays: number | null) =>
+      lifeSignals({ ...base, backupAgeDays }).find((s) => s.id === 'backup');
+    expect(at(null)?.text).toContain('ainda não exportou');
+    expect(at(30)?.text).toBe('Último backup há 30 dias');
+    expect(at(29)).toBeUndefined();
+    expect(at(0)).toBeUndefined();
+    expect(at(30)?.to).toBe('/configuracoes');
+    expect(lifeSignals(base).find((s) => s.id === 'backup')).toBeUndefined();
+  });
+});
