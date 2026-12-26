@@ -5,6 +5,7 @@ import type {
   IntelligenceTimelineQuery,
 } from '@personal-os/shared';
 import { intelligenceApi, type Page } from '@/lib/api';
+import { useNextPage } from '@/lib/use-next-page';
 
 export interface IntelligenceDashboardController {
   data: IntelligenceDashboardData | null;
@@ -66,7 +67,7 @@ export function useIntelligenceTimeline(
     items: [],
     hasMore: false,
   });
-  const [loadingMore, setLoadingMore] = useState(false);
+  const { loadingMore, cancel, request } = useNextPage();
   const [message, setMessage] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
 
@@ -75,6 +76,7 @@ export function useIntelligenceTimeline(
   /* eslint-disable react-hooks/set-state-in-effect -- carregamento assíncrono */
   useEffect(() => {
     const controller = new AbortController();
+    cancel();
     setStatus('loading');
     setPage({ items: [], hasMore: false });
     setMessage(null);
@@ -98,30 +100,27 @@ export function useIntelligenceTimeline(
         }
       });
     return () => controller.abort();
-  }, [area, attempt]);
+  }, [area, attempt, cancel]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   const loadMore = useCallback(() => {
-    if (!page.hasMore || page.nextCursor === undefined || loadingMore) return;
-    setLoadingMore(true);
-    void intelligenceApi
-      .timeline({
-        limit: TIMELINE_LIMIT,
-        cursor: page.nextCursor,
-        ...(area === undefined ? {} : { area }),
-      })
-      .then((next) => {
+    const cursor = page.nextCursor;
+    if (!page.hasMore || cursor === undefined) return;
+    // Falha ao paginar mantém a página atual; o usuário pode tentar de novo.
+    request(
+      (signal) =>
+        intelligenceApi.timeline(
+          { limit: TIMELINE_LIMIT, cursor, ...(area === undefined ? {} : { area }) },
+          signal,
+        ),
+      (next) =>
         setPage((current) => ({
           items: [...current.items, ...next.items],
           nextCursor: next.nextCursor,
           hasMore: next.hasMore,
-        }));
-      })
-      .catch(() => {
-        // Falha ao paginar mantém a página atual; o usuário pode tentar de novo.
-      })
-      .finally(() => setLoadingMore(false));
-  }, [area, loadingMore, page.hasMore, page.nextCursor]);
+        })),
+    );
+  }, [area, page.hasMore, page.nextCursor, request]);
 
   return { status, page, loadingMore, message, reload, loadMore };
 }

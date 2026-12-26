@@ -1,21 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { StrategyDashboardDto } from '@personal-os/shared';
-import { ApiError, planningApi } from '@/lib/api';
+import { failureMessage } from '@/features/life/shared-helpers';
+import { planningApi } from '@/lib/api';
+
+export { failureMessage };
 
 export interface AsyncState<T> {
   readonly status: 'loading' | 'ready' | 'error';
   readonly data: T | null;
   readonly error: string | null;
   readonly reload: () => void;
-}
-
-export function failureMessage(error: unknown): string {
-  if (error instanceof ApiError) {
-    if (error.code === 'CONFLICT' || error.code === 'BUSINESS_RULE_VIOLATION') return error.message;
-    return `${error.code}: ${error.message}`;
-  }
-  if (error instanceof Error) return error.message;
-  return 'Não foi possível concluir a operação.';
 }
 
 export function newIdempotencyKey(): string {
