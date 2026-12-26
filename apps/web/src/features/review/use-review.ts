@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   weeklyReflectionsSchema,
   type ComputedWeeklyReviewDto,
@@ -45,7 +45,7 @@ const EMPTY_REFLECTIONS: WeeklyReflections = {
 };
 
 function failureMessage(error: unknown): string {
-  if (error instanceof ApiError && error.code === 'conflict') {
+  if (error instanceof ApiError && error.code === 'CONFLICT') {
     return 'A revisão foi alterada em outra sessão. Recarregue antes de atualizar.';
   }
   if (error instanceof Error) return error.message;
@@ -68,7 +68,6 @@ export function useReview(timezone: string): ReviewController {
   const [attempt, setAttempt] = useState(0);
   const [history, setHistory] = useState<Page<WeeklyReviewDto>>({ items: [], hasMore: false });
   const [historyLoadingMore, setHistoryLoadingMore] = useState(false);
-  const keyRef = useRef<string | null>(null);
 
   const reload = useCallback(() => setAttempt((value) => value + 1), []);
 
@@ -121,7 +120,6 @@ export function useReview(timezone: string): ReviewController {
 
   const selectWeek = useCallback(
     (week: 'current' | 'previous') => {
-      keyRef.current = null;
       setSelection({
         mode: 'computed',
         weekStart: week === 'current' ? currentWeekStart : previousWeekStart(currentWeekStart),
@@ -131,7 +129,6 @@ export function useReview(timezone: string): ReviewController {
   );
 
   const selectSaved = useCallback((id: string) => {
-    keyRef.current = null;
     setSelection({ mode: 'saved', id });
   }, []);
 
@@ -147,7 +144,6 @@ export function useReview(timezone: string): ReviewController {
 
   const save = useCallback(async () => {
     if (selection.mode !== 'computed' || busy) return;
-    keyRef.current ??= crypto.randomUUID();
     setBusy(true);
     try {
       const parsed = weeklyReflectionsSchema.parse(reflections);
@@ -157,9 +153,9 @@ export function useReview(timezone: string): ReviewController {
           timezone,
           ...(Object.keys(parsed).length > 0 ? { reflections: parsed } : {}),
         },
-        keyRef.current,
+        // O cliente HTTP repete a chave quando o conteúdo é o mesmo; texto alterado leva uma nova.
+        crypto.randomUUID(),
       );
-      keyRef.current = null;
       setSaved(result);
       setComputed((current) => (current === null ? null : { ...current, saved: result }));
       setReflections(result.reflections);
@@ -173,17 +169,15 @@ export function useReview(timezone: string): ReviewController {
 
   const update = useCallback(async () => {
     if (saved === null || busy) return;
-    keyRef.current ??= crypto.randomUUID();
     setBusy(true);
     try {
       const parsed = weeklyReflectionsSchema.parse(reflections);
       const result = await intelligenceApi.updateReview(
         saved.id,
         { reflections: parsed, version: saved.version },
-        keyRef.current,
+        crypto.randomUUID(),
         saved.version,
       );
-      keyRef.current = null;
       setSaved(result);
       setReflections(result.reflections);
       reload();
