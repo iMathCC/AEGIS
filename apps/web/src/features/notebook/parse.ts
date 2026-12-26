@@ -5,7 +5,7 @@ import { extractAegisTraining } from './aegis-format';
  * treino e saúde para conferência. Não usa IA; a mesma entrada gera sempre a mesma saída.
  * Nada é gravado aqui: o usuário revisa e confirma antes.
  */
-export const NOTEBOOK_PARSER_VERSION = 'notebook-parser-v1';
+export const NOTEBOOK_PARSER_VERSION = 'notebook-parser-v2';
 
 export type HealthKey = 'peso' | 'sono' | 'agua' | 'passos' | 'humor' | 'energia' | 'fc_repouso';
 
@@ -21,6 +21,8 @@ export interface TrainingEntry {
   readonly note: string;
   readonly sourceText: string;
   readonly warnings: readonly string[];
+  /** Leituras incertas: a tela só inclui o registro depois da confirmação do usuário. */
+  readonly doubts: readonly string[];
 }
 
 export interface HealthEntry {
@@ -30,6 +32,8 @@ export interface HealthEntry {
   readonly value: number;
   readonly sourceText: string;
   readonly warnings: readonly string[];
+  /** Leituras incertas: a tela só inclui o registro depois da confirmação do usuário. */
+  readonly doubts: readonly string[];
 }
 
 export type NotebookEntry = TrainingEntry | HealthEntry;
@@ -92,8 +96,11 @@ function parseDateToken(token: string, today: string): string | null {
 
 const WEEKDAY = '(?:segunda|terca|quarta|quinta|sexta|sabado|domingo|seg|ter|qua|qui|sex|sab|dom)';
 const DATE_HEAD = new RegExp(
-  `^\\s*(?:${WEEKDAY}[a-z-]*[\\s,.-]*)?(hoje|ontem|anteontem|\\d{1,2}[/.-]\\d{1,2}(?:[/.-]\\d{2,4})?)\\s*(?:[:\\-–—]\\s*|\\s+)?(.*)$`,
+  `^\\s*(?:${WEEKDAY}[a-z-]*[\\s,.-]*)?(hoje|ontem|anteontem|\\d{1,2}[/.-]\\d{1,2}(?:[/.-]\\d{2,4})?)(?!\\d)(\\s*)([:\\-–—]\\s*)?(.*)$`,
 );
+
+/** "5.5 km": o número tem unidade, então não é data. */
+const UNIT_HEAD = /^(?:km|k|m|metros?|mts|kg|l|litros?|ml|h|horas?|min|minutos?)\b/;
 
 /** Separa itens por `;`, `|` ou vírgula seguida de espaço (a vírgula decimal "72,5" não tem espaço e não separa). */
 function splitItems(line: string): string[] {
@@ -117,22 +124,70 @@ const ACTIVITIES: ReadonlyArray<readonly [RegExp, string]> = [
   [/\b(hiit|funcional|crossfit)\b/, 'funcional'],
 ];
 
-function parseDuration(text: string): number | null {
-  const folded = fold(text);
-  const hm = /\b(\d{1,2})\s*h\s*(\d{1,2})?\s*(?:min|m)?\b/.exec(folded);
-  if (hm !== null && /\d\s*h/.test(folded)) {
-    return Number(hm[1]) * 60 + Number(hm[2] ?? 0);
-  }
-  const min = /\b(\d{1,4})\s*(?:min|minutos|mins|m|')(?![a-z])/.exec(folded);
-  return min === null ? null : Number(min[1]);
+const DISTANCE_ACTIVITIES: ReadonlySet<string> = new Set([
+  'corrida',
+  'caminhada',
+  'ciclismo',
+  'natação',
+]);
+
+/** Abaixo disto, "m" sozinho em atividade de distância pode ser minuto ou metro. */
+const CLEAR_METERS = 300;
+
+const THOUSANDS = /^\d{1,3}(?:[.,]\d{3})+$/;
+const wholeNumber = (text: string): number =>
+  THOUSANDS.test(text) ? Number(text.replace(/[.,]/g, '')) : num(text);
+
+interface Measures {
+  readonly duration: number | null;
+  readonly meters: number | null;
+  readonly doubts: readonly string[];
 }
 
-function parseDistanceMeters(text: string): number | null {
-  const folded = fold(text);
-  const km = /(\d+(?:[.,]\d+)?)\s*km\b/.exec(folded);
-  if (km?.[1] !== undefined) return Math.round(num(km[1]) * 1000);
-  const m = /\b(\d{2,6})\s*(?:metros|mts)\b/.exec(folded);
-  return m?.[1] === undefined ? null : Number(m[1]);
+/** Lê duração e distância juntas: o "m" só se resolve olhando as duas e a atividade. */
+function parseMeasures(text: string, activity: string | null): Measures {
+  const doubts: string[] = [];
+  let rest = fold(text);
+  let duration: number | null = null;
+  let meters: number | null = null;
+  const take = (pattern: RegExp): RegExpExecArray | null => {
+    const match = pattern.exec(rest);
+    if (match !== null) rest = rest.replace(match[0], ' ');
+    return match;
+  };
+
+  const km = take(/(\d+(?:[.,]\d+)?)\s*km?\b/);
+  if (km?.[1] !== undefined) {
+    meters = Math.round(num(km[1]) * 1000);
+    if (THOUSANDS.test(km[1]))
+      doubts.push(`"${km[0]}" foi lido como ${String(num(km[1])).replace('.', ',')} km.`);
+  }
+  const hours = take(/\b(\d{1,2})\s*h\s*(\d{1,2})?\s*(?:min|m)?\b/);
+  if (hours !== null) duration = Number(hours[1]) * 60 + Number(hours[2] ?? 0);
+  else {
+    const min = take(/(?<![\d.,])(\d{1,4})\s*(?:minutos|mins|min|')(?![a-z])/);
+    if (min !== null) duration = Number(min[1]);
+  }
+
+  const laps = take(/\b(\d{1,2})\s*[x×]\s*(\d{2,5})\s*(?:metros|mts|m)\b/);
+  if (laps !== null && meters === null) {
+    meters = Number(laps[1]) * Number(laps[2]);
+    doubts.push(`"${laps[0]}" foi lido como ${meters} metros no total.`);
+  }
+  const named = take(/(?<![\d.,])(\d+(?:[.,]\d+)*)\s*(?:metros|mts)\b/);
+  if (named?.[1] !== undefined && meters === null) meters = Math.round(wholeNumber(named[1]));
+
+  const bare = take(/(?<![\d.,])(\d+(?:[.,]\d+)*)\s*m(?![a-z])/);
+  if (bare?.[1] !== undefined) {
+    const value = Math.round(wholeNumber(bare[1]));
+    const byDistance = activity !== null && DISTANCE_ACTIVITIES.has(activity);
+    if (duration !== null && meters === null) meters = value;
+    else if (meters !== null && duration === null) duration = value;
+    else if (duration === null && !byDistance && value <= CLEAR_METERS) duration = value;
+    else if (duration === null && byDistance && value >= CLEAR_METERS) meters = value;
+    else doubts.push(`"${bare[0]}" pode ser minutos ou metros: confira e informe a duração.`);
+  }
+  return { duration, meters, doubts };
 }
 
 function parseIntensity(text: string): number | null {
@@ -169,7 +224,14 @@ function parseExercise(item: string): Exercise | null {
 interface HealthRule {
   readonly key: HealthKey;
   readonly test: RegExp;
-  readonly read: (folded: string) => { value: number; warning?: string } | null;
+  readonly read: (folded: string) => { value: number; warning?: string; doubt?: string } | null;
+}
+
+/** Mais de 14 h ou menos de 2 h costuma ser um horário lido como duração. */
+function sleepOf(minutes: number): { value: number; doubt?: string } {
+  return minutes >= 120 && minutes <= 840
+    ? { value: minutes }
+    : { value: minutes, doubt: 'Duração de sono fora do comum: pode ser um horário.' };
 }
 
 const HEALTH_RULES: readonly HealthRule[] = [
@@ -177,7 +239,9 @@ const HEALTH_RULES: readonly HealthRule[] = [
     key: 'peso',
     test: /\bpeso\b/,
     read: (t) => {
-      const m = /(\d{2,3}(?:[.,]\d{1,2})?)\s*(?:kg)?/.exec(t.replace(/\bpeso\b/, ''));
+      const m = /(?<![\d.,])(\d{2,3}(?:[.,]\d{1,2})?)(?![\d]|[.,]\d)/.exec(
+        t.replace(/\bpeso\b/, ''),
+      );
       if (m?.[1] === undefined) return null;
       const kg = num(m[1]);
       return kg >= 20 && kg <= 400 ? { value: Math.round(kg * 1000) } : null;
@@ -187,10 +251,18 @@ const HEALTH_RULES: readonly HealthRule[] = [
     key: 'sono',
     test: /\b(sono|dormi|dormiu)\b/,
     read: (t) => {
+      const span =
+        /(\d{1,2})(?:[h:](\d{2})?)?\s*(?:as|a|ate)\s+(\d{1,2})(?:[h:](\d{2})?)?/.exec(t) ??
+        /(\d{1,2})[h:](\d{2})?\s*[-–—]\s*(\d{1,2})[h:](\d{2})?/.exec(t);
+      if (span !== null) {
+        const start = Number(span[1]) * 60 + Number(span[2] ?? 0);
+        const end = Number(span[3]) * 60 + Number(span[4] ?? 0);
+        return sleepOf((end - start + 1440) % 1440);
+      }
       const dec = /(\d{1,2}[.,]\d{1,2})\s*(?:h|horas)/.exec(t);
-      if (dec?.[1] !== undefined) return { value: Math.round(num(dec[1]) * 60) };
+      if (dec?.[1] !== undefined) return sleepOf(Math.round(num(dec[1]) * 60));
       const hm = /(\d{1,2})\s*(?:h|:)\s*(\d{1,2})?/.exec(t);
-      if (hm?.[1] !== undefined) return { value: Number(hm[1]) * 60 + Number(hm[2] ?? 0) };
+      if (hm?.[1] !== undefined) return sleepOf(Number(hm[1]) * 60 + Number(hm[2] ?? 0));
       const min = /(\d{2,4})\s*min/.exec(t);
       if (min?.[1] !== undefined) return { value: Number(min[1]) };
       const hours = /(\d{1,2})\s*horas?/.exec(t);
@@ -203,8 +275,8 @@ const HEALTH_RULES: readonly HealthRule[] = [
     read: (t) => {
       const l = /(\d+(?:[.,]\d+)?)\s*(?:l|litros?)\b/.exec(t);
       if (l?.[1] !== undefined) return { value: Math.round(num(l[1]) * 1000) };
-      const ml = /(\d{2,5})\s*ml\b/.exec(t);
-      return ml?.[1] === undefined ? null : { value: Number(ml[1]) };
+      const ml = /(?<![\d.,])(\d{2,5}|\d{1,2}[.,]\d{3})\s*ml\b/.exec(t);
+      return ml?.[1] === undefined ? null : { value: wholeNumber(ml[1]) };
     },
   },
   {
@@ -252,6 +324,7 @@ function parseHealth(item: string, date: string): HealthEntry | null {
       value: read.value,
       sourceText: item,
       warnings: read.warning === undefined ? [] : [read.warning],
+      doubts: read.doubt === undefined ? [] : [read.doubt],
     };
   }
   return null;
@@ -266,13 +339,14 @@ function detectActivity(text: string): string | null {
 interface DayBucket {
   readonly date: string;
   readonly items: string[];
+  readonly doubts: readonly string[];
 }
 
 export function parseNotebook(rawInput: string, today: string): ParseResult {
   const aegis = extractAegisTraining(rawInput, today);
   const input = aegis.rest;
   const buckets: DayBucket[] = [];
-  let current: DayBucket = { date: today, items: [] };
+  let current: DayBucket = { date: today, items: [], doubts: [] };
   buckets.push(current);
 
   for (const rawLine of input.split(/\r?\n/)) {
@@ -280,15 +354,18 @@ export function parseNotebook(rawInput: string, today: string): ParseResult {
     if (line === '') continue;
     const head = DATE_HEAD.exec(fold(line));
     let content = line;
-    if (head?.[1] !== undefined) {
-      const date = parseDateToken(head[1], today);
-      if (date !== null) {
-        current = { date, items: [] };
-        buckets.push(current);
-        // Preserva a capitalização original do restante da linha.
-        const restLength = (head[2] ?? '').length;
-        content = restLength === 0 ? '' : line.slice(line.length - restLength);
-      }
+    const [, token, , separator, tail = ''] = head ?? [];
+    if (token !== undefined && !(separator === undefined && UNIT_HEAD.test(tail))) {
+      const parsedDate = parseDateToken(token, today);
+      const doubts: string[] = [];
+      if (parsedDate === null) doubts.push(`A data "${token}" não existe: usei a de hoje.`);
+      else if (parsedDate > today) doubts.push(`A data "${token}" está no futuro.`);
+      else if (/^\d{1,2}\.\d{1,2}$/.test(token) && separator === undefined && tail !== '')
+        doubts.push(`"${token}" foi lido como data, não como quantidade.`);
+      current = { date: parsedDate ?? today, items: [], doubts };
+      buckets.push(current);
+      // Preserva a capitalização original do restante da linha.
+      content = tail === '' ? '' : line.slice(line.length - tail.length);
     }
     for (const item of splitItems(content)) current.items.push(item);
   }
@@ -312,12 +389,11 @@ export function parseNotebook(rawInput: string, today: string): ParseResult {
       }
       const health = parseHealth(item, bucket.date);
       if (health !== null) {
-        entries.push(health);
+        entries.push({ ...health, doubts: [...bucket.doubts, ...health.doubts] });
         continue;
       }
       const activity = detectActivity(item);
-      const duration = parseDuration(item);
-      const distance = parseDistanceMeters(item);
+      const { duration, meters: distance, doubts } = parseMeasures(item, activity);
       if (activity !== null || (distance !== null && duration !== null)) {
         const warnings: string[] = [];
         if (duration === null) warnings.push('Duração não encontrada: informe os minutos.');
@@ -332,6 +408,7 @@ export function parseNotebook(rawInput: string, today: string): ParseResult {
           note: `Caderno: ${item}`,
           sourceText: item,
           warnings,
+          doubts: [...bucket.doubts, ...doubts],
         });
         continue;
       }
@@ -367,6 +444,7 @@ export function parseNotebook(rawInput: string, today: string): ParseResult {
           '; ',
         ),
         warnings,
+        doubts: bucket.doubts,
       });
     }
     // Duração solta sem sessão a que se agarrar não é descartada.

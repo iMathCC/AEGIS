@@ -7,6 +7,11 @@ import {
 } from './helpers/browser-env';
 
 test.describe('resposta perdida e sessão expirada', () => {
+  test.skip(
+    ({ browserName }) => browserName !== 'chromium',
+    'Autenticador virtual WebAuthn via CDP existe apenas no Chromium.',
+  );
+
   test('reenviar não duplica, e o login devolve o que foi digitado', async ({ page, context }) => {
     test.setTimeout(240_000);
     await resetIsolatedBrowserEnv();

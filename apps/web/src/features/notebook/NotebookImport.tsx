@@ -53,7 +53,13 @@ export function NotebookImport({
     setParsed(result);
     setError(null);
     setRows(
-      result.entries.map((entry, id) => ({ id, entry, include: isSavable(entry), result: null })),
+      result.entries.map((entry, id) => ({
+        id,
+        entry,
+        // Leitura incerta começa desmarcada: marcar é a confirmação.
+        include: isSavable(entry) && entry.doubts.length === 0,
+        result: null,
+      })),
     );
   }
 
@@ -67,7 +73,7 @@ export function NotebookImport({
         if (row.id !== id || row.entry.kind !== 'training') return row;
         const minutes = /^\d{1,4}$/.test(value.trim()) ? Number(value.trim()) : null;
         const entry = { ...row.entry, durationMinutes: minutes };
-        return { ...row, entry, include: isSavable(entry) };
+        return { ...row, entry, include: isSavable(entry) && entry.doubts.length === 0 };
       }),
     );
   }
@@ -172,6 +178,17 @@ export function NotebookImport({
                       />
                     </label>
                   )}
+                {row.result === null && row.entry.doubts.length > 0 && (
+                  <div className="mt-1 ml-8 text-xs text-amber-700 dark:text-amber-400">
+                    {row.entry.doubts.map((doubt) => (
+                      <p key={doubt}>{doubt}</p>
+                    ))}
+                    <p className="font-medium">
+                      Está certo? Marque a caixa para confirmar, ou ajuste o texto e interprete de
+                      novo.
+                    </p>
+                  </div>
+                )}
                 {row.entry.warnings.map((warning) => (
                   <p key={warning} className="mt-1 ml-8 text-xs text-amber-600 dark:text-amber-400">
                     {warning}

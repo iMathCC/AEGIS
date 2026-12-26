@@ -78,7 +78,7 @@ describe('formato AEGIS-TREINO', () => {
     const e = r.entries[0];
     expect(e?.kind === 'training' && e.date).toBe(TODAY);
     expect(e?.kind === 'training' && e.durationMinutes).toBeNull();
-    const w = e?.kind === 'training' ? e.warnings.join(' | ') : '';
+    const w = e?.kind === 'training' ? [...e.doubts, ...e.warnings].join(' | ') : '';
     expect(w).toContain('Data');
     expect(w).toContain('ilegível');
     expect(w).toContain('Linha não entendida');
