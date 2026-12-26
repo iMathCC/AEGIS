@@ -1635,6 +1635,7 @@ export async function setAlertState(
             version,
           }),
         ),
+        ...(current === undefined ? {} : { assertChangedAt: [0] }),
         statements,
       };
     },

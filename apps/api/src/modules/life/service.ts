@@ -141,14 +141,22 @@ function insertStatement(table: string, values: LifeRow): SQL {
   return sql`INSERT INTO ${identifier(table)} (${columns}) VALUES (${params})`;
 }
 
-function updateStatement(table: string, values: LifeRow, id: string): SQL {
+/** Só altera a versão lida e ainda ativa; quem chama confere a linha com `assertChangedAt`. */
+function updateActiveStatement(
+  table: string,
+  values: LifeRow,
+  id: string,
+  expectedVersion: number,
+): SQL {
   const entries = Object.entries(values).filter(([, value]) => value !== undefined);
   if (entries.length === 0) throw validationError('Nenhum campo informado.');
   const assignments = sql.join(
     entries.map(([key, value]) => sql`${identifier(key)} = ${value ?? null}`),
     sql`, `,
   );
-  return sql`UPDATE ${identifier(table)} SET ${assignments} WHERE ${identifier('id')} = ${id}`;
+  return sql`UPDATE ${identifier(table)} SET ${assignments}
+    WHERE ${identifier('id')} = ${id} AND ${identifier('version')} = ${expectedVersion}
+      AND ${identifier('status')} = 'active'`;
 }
 
 interface ListOptions {
@@ -517,10 +525,11 @@ export async function correctRecord(
       return {
         status: 201 as const,
         bodyJson: envelope(ctx.requestId, adapter.toDto(corrected)),
+        assertChangedAt: [0],
         statements: [
           // Primeiro a antiga deixa de ser ativa: índices únicos parciais (ex.: chave da métrica
           // de saúde) só admitem uma linha ativa por vez.
-          updateStatement(
+          updateActiveStatement(
             adapter.table,
             {
               status: 'superseded',
@@ -529,6 +538,7 @@ export async function correctRecord(
               updated_at: ctx.now,
             },
             id,
+            Number(previous.version),
           ),
           insertStatement(adapter.table, corrected),
           ...repointStatements(domain, id, correctedId),
@@ -585,8 +595,9 @@ export async function archiveRecord(
           ctx.requestId,
           adapter.toDto({ ...current, status: 'archived', version }),
         ),
+        assertChangedAt: [0],
         statements: [
-          updateStatement(
+          updateActiveStatement(
             adapter.table,
             {
               status: 'archived',
@@ -595,6 +606,7 @@ export async function archiveRecord(
               updated_at: ctx.now,
             },
             id,
+            Number(current.version),
           ),
           audit(ctx, adapter.entityType, id, 'delete', { id, version, status: 'archived' }),
         ],

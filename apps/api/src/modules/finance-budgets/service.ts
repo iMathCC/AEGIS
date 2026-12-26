@@ -162,32 +162,29 @@ export async function saveFinanceBudget(
                 WHERE category_id = ${categoryId} AND effective_from = ${input.month} AND version = ${existing.version}`,
             ];
       statements.push(
-        auditStatement(
-          {
-            entityType: 'finance_budget',
-            entityId: existing === undefined ? id : `${categoryId}:${input.month}`,
-            action: existing === undefined ? 'create' : 'update',
-            actorType: 'user',
-            actorId: ctx.subject,
-            ...(existing === undefined
-              ? {}
-              : {
-                  beforeJson: JSON.stringify({
-                    limitCents: existing.limitCents,
-                    version: existing.version,
-                  }),
+        auditStatement({
+          entityType: 'finance_budget',
+          entityId: existing === undefined ? id : `${categoryId}:${input.month}`,
+          action: existing === undefined ? 'create' : 'update',
+          actorType: 'user',
+          actorId: ctx.subject,
+          ...(existing === undefined
+            ? {}
+            : {
+                beforeJson: JSON.stringify({
+                  limitCents: existing.limitCents,
+                  version: existing.version,
                 }),
-            afterJson: JSON.stringify({
-              categoryId,
-              month: input.month,
-              limitCents: input.limitCents,
-              version,
-            }),
-            requestId: ctx.requestId,
-            ipHash: ctx.ipHash,
-          },
-          existing !== undefined,
-        ),
+              }),
+          afterJson: JSON.stringify({
+            categoryId,
+            month: input.month,
+            limitCents: input.limitCents,
+            version,
+          }),
+          requestId: ctx.requestId,
+          ipHash: ctx.ipHash,
+        }),
       );
       return {
         status: existing === undefined ? (201 as const) : (200 as const),
@@ -197,6 +194,7 @@ export async function saveFinanceBudget(
           limitCents: input.limitCents,
           version,
         }),
+        ...(existing === undefined ? {} : { assertChangedAt: [0] }),
         statements,
       };
     },

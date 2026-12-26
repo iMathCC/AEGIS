@@ -1272,24 +1272,22 @@ export async function updateWeeklyReview(
           change = ${after.change}, focus = ${after.focus}, version = ${after.version},
           updated_operation_id = ${opId}, updated_at = ${now}
           WHERE id = ${id} AND version = ${current.version}`,
-        auditStatement(
-          {
-            entityType: 'weekly_review',
-            entityId: id,
-            action: 'update',
-            actorType: 'user',
-            actorId: ctx.subject,
-            beforeJson: JSON.stringify(reviewAuditSnapshot(current)),
-            afterJson: JSON.stringify(reviewAuditSnapshot(after)),
-            requestId: ctx.requestId,
-            ipHash: ctx.ipHash,
-          },
-          true,
-        ),
+        auditStatement({
+          entityType: 'weekly_review',
+          entityId: id,
+          action: 'update',
+          actorType: 'user',
+          actorId: ctx.subject,
+          beforeJson: JSON.stringify(reviewAuditSnapshot(current)),
+          afterJson: JSON.stringify(reviewAuditSnapshot(after)),
+          requestId: ctx.requestId,
+          ipHash: ctx.ipHash,
+        }),
       ];
       return {
         status: 200 as const,
         bodyJson: envelope(ctx.requestId, weeklyReviewDtoSchema.parse(reviewToDto(after))),
+        assertChangedAt: [0],
         statements,
       };
     },
