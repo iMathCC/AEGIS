@@ -324,7 +324,7 @@ function encodeCursor(updatedAt: string, id: string): string {
   const bytes = new TextEncoder().encode(json);
   let bin = '';
   for (const b of bytes) bin += String.fromCharCode(b);
-  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
 }
 
 function decodeCursor(cursor: string | undefined): { updatedAt: string; id: string } | null {

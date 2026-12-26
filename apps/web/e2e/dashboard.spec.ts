@@ -1,10 +1,9 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { injectApiFault } from './helpers/fault-injection';
-import { execFileSyncRetry } from './helpers/browser-env';
+import { BROWSER_ENV_DIR, execFileSyncRetry } from './helpers/browser-env';
 
 const SETUP_TOKEN = 'browser-setup-token';
-const BROWSER_ENV_DIR = '/tmp/opencode/browser-env';
 const BROWSER_CONFIG = `${BROWSER_ENV_DIR}/wrangler.browser.toml`;
 const WRANGLER = `${process.cwd()}/node_modules/wrangler/bin/wrangler.js`;
 

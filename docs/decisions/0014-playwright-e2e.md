@@ -15,7 +15,7 @@ Os testes existentes (`app.request` com D1 real e Vitest + renderização SSR) c
 Adotar `@playwright/test@1.65.1` como dependência de **desenvolvimento** para E2E local, com Chromium e Firefox instalados apenas na máquina de desenvolvimento.
 
 1. `playwright.config.ts` aponta para `https://localhost:8788`, usa `ignoreHTTPSErrors` e `launchOptions.args: ['--ignore-certificate-errors']` **somente no Chromium de teste** por causa do certificado autoassinado do ambiente isolado.
-2. O ambiente é criado por `scripts/prepare-browser-env.mjs` em `/tmp/opencode/browser-env`, com D1 descartável, `RP_ID = localhost` e valores dummy para `SETUP_TOKEN`/`CSRF_SECRET`/`IP_HASH_SALT`. `--reset` apaga somente esse estado isolado.
+2. O ambiente é criado por `scripts/prepare-browser-env.mjs` em `.wrangler/e2e/browser-env`, com D1 descartável, `RP_ID = localhost` e valores dummy para `SETUP_TOKEN`/`CSRF_SECRET`/`IP_HASH_SALT`. `--reset` apaga somente esse estado isolado.
 3. O autenticador virtual de passkey é usado via CDP no Chromium (`WebAuthn.enable`/`addVirtualAuthenticator`). A recuperação troca de autenticador, simulando dispositivo perdido. O teste equivalente no Firefox é **ignorado explicitamente** e documentado: não há API CDP equivalente para autenticador virtual.
 4. Nenhuma resposta de `/api/v1/*` entra em cache. O teste offline verifica o shell precarregado e a tela de erro de conexão — não dados privados offline.
 5. CSP e headers não são relaxados. A violação de CSP observada no Firefox é a sonda JIT do Zod (`Function('')`), que degrada para modo jitless; não é um erro da aplicação.

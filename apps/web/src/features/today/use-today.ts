@@ -34,9 +34,11 @@ import { weekStartFor } from '@/features/review/time';
 import { addLocalDays } from './model';
 
 function latestInstant(values: readonly (string | null | undefined)[]): string | null {
-  const instants = values.filter((value): value is string => typeof value === 'string');
-  if (instants.length === 0) return null;
-  return instants.reduce((latest, value) => (value > latest ? value : latest));
+  return values.reduce<string | null>(
+    (latest, value) =>
+      typeof value === 'string' && (latest === null || value > latest) ? value : latest,
+    null,
+  );
 }
 
 export interface TodayController {

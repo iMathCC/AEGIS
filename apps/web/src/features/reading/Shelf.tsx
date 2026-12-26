@@ -388,11 +388,7 @@ function MaterialCard({
   }
 
   const actions: ReadingStatus[] =
-    material.status === 'reading'
-      ? ['paused', 'finished']
-      : material.status === 'finished'
-        ? ['reading']
-        : ['reading'];
+    material.status === 'reading' ? ['paused', 'finished'] : ['reading'];
 
   return (
     <li className="rounded-xl border border-border bg-card p-4">

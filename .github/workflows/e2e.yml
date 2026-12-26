@@ -44,7 +44,7 @@ jobs:
 
       - name: Subir o Worker local
         run: |
-          cd /tmp/opencode/browser-env
+          cd .wrangler/e2e/browser-env
           nohup node "$GITHUB_WORKSPACE/node_modules/wrangler/bin/wrangler.js" dev \
             --config wrangler.browser.toml --port 8788 --local --local-protocol https \
             --https-key-path localhost.key --https-cert-path localhost.crt > /tmp/worker.log 2>&1 &

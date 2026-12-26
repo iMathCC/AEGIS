@@ -65,7 +65,11 @@ export function buildResumeText(
   );
   return selected
     .map((item) => {
-      const detail = item.content?.trim().replace(/\s*\n\s*/g, ' ') ?? '';
+      const detail = (item.content ?? '')
+        .split('\n')
+        .map((line) => line.trim())
+        .filter((line) => line !== '')
+        .join(' ');
       const impact = impactText(item.valueNum, item.unit);
       const parts = [`- ${item.title.trim()} (${monthYear(item.localDate)})`];
       if (detail !== '') parts[0] += `: ${detail}`;

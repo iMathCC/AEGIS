@@ -35,7 +35,7 @@ O script prepara o ambiente e imprime o comando que inicia o servidor. Rode esse
 2. Escolha **Primeiro acesso** e use o token `browser-setup-token`.
 3. Encerre a sessão e use **Entrar com passkey** para testar o login.
 
-O `--reset` apaga a conta e os dados desse ambiente; pare o servidor antes de usá-lo. O certificado vale 2 dias e não é renovado pelo `--reset`: depois disso, apague `localhost.key` e `localhost.crt` em `/tmp/opencode/browser-env` e prepare o ambiente de novo.
+O `--reset` apaga a conta e os dados desse ambiente; pare o servidor antes de usá-lo. O certificado vale 2 dias e não é renovado pelo `--reset`: depois disso, apague `localhost.key` e `localhost.crt` em `.wrangler/e2e/browser-env` e prepare o ambiente de novo.
 
 ## Comandos
 

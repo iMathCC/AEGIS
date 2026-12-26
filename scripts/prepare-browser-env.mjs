@@ -15,7 +15,9 @@ import { DatabaseSync } from 'node:sqlite';
 import { assertTriggers, localDatabaseFile } from './lib/local-db.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
-const envDir = '/tmp/opencode/browser-env';
+// Dentro do checkout (já ignorado pelo Git): cada worktree tem o próprio ambiente e
+// ninguém além do dono do repositório pode criar arquivos nele.
+const envDir = resolve(ROOT, '.wrangler/e2e/browser-env');
 const configPath = join(envDir, 'wrangler.browser.toml');
 const wrangler = resolve(ROOT, 'node_modules/wrangler/bin/wrangler.js');
 
@@ -50,7 +52,7 @@ writeFileSync(configPath, config);
 for (const [target, link] of [
   [resolve(ROOT, 'apps/api/src'), join(envDir, 'src')],
   [resolve(ROOT, 'apps/api/migrations'), join(envDir, 'migrations')],
-  [resolve(ROOT, 'apps/web'), '/tmp/opencode/web'],
+  [resolve(ROOT, 'apps/web'), resolve(envDir, '../web')],
 ]) {
   // Refaz o link se apontar para outro checkout: do contrário os testes rodariam
   // contra código de outra worktree sem aviso.

@@ -144,8 +144,8 @@ function restoreAndVerify({ sourceDir, report, extraArgs = [], label }) {
   return readJson(report);
 }
 
-mkdirSync('/tmp/opencode', { recursive: true });
-const workDir = mkdtempSync('/tmp/opencode/personal-os-drill-');
+// `mkdtemp` cria um diretório novo, de nome imprevisível e acesso só do dono.
+const workDir = mkdtempSync(join(tmpdir(), 'personal-os-drill-'));
 const configPath = join(workDir, 'wrangler.local.toml');
 const migrationsDir = join(workDir, 'migrations');
 const backupDir = join(workDir, 'backup');
