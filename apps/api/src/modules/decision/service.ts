@@ -776,7 +776,9 @@ export async function compute(
     estimateMinutes: nullableCount(row.estimate_minutes),
     updatedAt: text(row.updated_at),
     completedAt: nullableText(row.completed_at),
-    dependencyIds: dependenciesOf(row).map(({ id }) => id),
+    dependencyIds: dependenciesOf(row)
+      .filter(({ status }) => status !== 'completed' && status !== 'cancelled')
+      .map(({ id }) => id),
   }));
   // O estado da dependência vem junto dela: ela pode estar fora da lista de tarefas lida.
   const statusByTaskId: Record<string, TaskStatus> = {};

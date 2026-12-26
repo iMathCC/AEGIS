@@ -397,7 +397,7 @@ describe('Rotas de decisão (Delivery 18)', () => {
       }
 
       const algorithms = data.algorithms as Record<string, unknown>;
-      expect(algorithms.earlyWarning).toBe('early-warning-v1');
+      expect(algorithms.earlyWarning).toBe('early-warning-v2');
       expect(algorithms.review).toBe('performance-review-v2');
       for (const value of Object.values(algorithms)) {
         expect(typeof value).toBe('string');
@@ -476,7 +476,7 @@ describe('Rotas de decisão (Delivery 18)', () => {
       if (!alert) return;
       expectKeys(alert, ALERT_KEYS);
       expect(alert.id).toMatch(/^[0-9a-z]{1,120}$/);
-      expect(alert.ruleVersion).toBe('early-warning-v1');
+      expect(alert.ruleVersion).toBe('early-warning-v2');
       expect(alert.severity).toBe('risk');
       expect(alert.area).toBe('health');
       expect(alert.title).toBeTruthy();
@@ -649,7 +649,7 @@ describe('Rotas de decisão (Delivery 18)', () => {
         alert_id: alertId,
         state: 'acknowledged',
         version: 1,
-        rule_version: 'early-warning-v1',
+        rule_version: 'early-warning-v2',
       });
 
       const audits = await all<{
@@ -671,7 +671,7 @@ describe('Rotas de decisão (Delivery 18)', () => {
         alertId,
         state: 'acknowledged',
         version: 1,
-        rule_version: 'early-warning-v1',
+        rule_version: 'early-warning-v2',
       });
       expect(audit.after_json).not.toContain(SENSITIVE_TEXT);
       expect(JSON.stringify(stateRows)).not.toContain(SENSITIVE_TEXT);
@@ -798,14 +798,14 @@ describe('Rotas de decisão (Delivery 18)', () => {
       expect(before).toEqual({
         state: 'acknowledged',
         version: 1,
-        rule_version: 'early-warning-v1',
+        rule_version: 'early-warning-v2',
       });
       expectKeys(after, ['alertId', 'state', 'version', 'rule_version']);
       expect(after).toEqual({
         alertId,
         state: 'dismissed',
         version: 2,
-        rule_version: 'early-warning-v1',
+        rule_version: 'early-warning-v2',
       });
       expect(audit.after_json).not.toContain(SENSITIVE_TEXT);
 
