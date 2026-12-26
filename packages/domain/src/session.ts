@@ -49,6 +49,20 @@ export function hasRecentAuth(lastReauthenticatedAt: string | null, now: number)
 }
 
 /**
+ * Sessões ainda não revogadas que já não valem (vencidas, inativas ou com data
+ * inválida). O limite no banco conta toda linha com `revoked_at` nulo, então
+ * elas precisam ser revogadas no login para não ocuparem vaga.
+ */
+export function selectStaleSessions(
+  sessions: readonly SessionPolicyRecord[],
+  now: number,
+): string[] {
+  return sessions
+    .filter((session) => session.revokedAt === null && !isSessionActive(session, now))
+    .map((session) => session.id);
+}
+
+/**
  * Quantas sessões revogar ANTES de inserir a nova para terminar com no máximo
  * `maxActive`. Ordena por último uso (LRU) e desempata por criação e ID.
  */

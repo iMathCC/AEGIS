@@ -62,6 +62,7 @@ import {
   SESSION_ABSOLUTE_TTL_MS,
   SESSION_TOKEN_BYTES,
   selectLruRevocations,
+  selectStaleSessions,
   shouldRefreshLastSeen,
   summarizeUserAgent,
   trustedCounter,
@@ -501,9 +502,13 @@ export class AuthService {
       throw unauthenticated('Falha na verificação da passkey.');
     }
 
-    const nowIso = toIso(this.now);
-    const active = await listActiveSessions(this.db, stored.userId);
-    const revocations = selectLruRevocations(active, this.now);
+    const unrevoked = await listActiveSessions(this.db, stored.userId);
+    // Um único instante para as duas seleções: nenhuma sessão que vença entre
+    // elas pode escapar de ambas.
+    const now = this.now;
+    const nowIso = toIso(now);
+    const staleSessions = selectStaleSessions(unrevoked, now);
+    const lruSessions = selectLruRevocations(unrevoked, now);
     const token = randomToken(SESSION_TOKEN_BYTES);
     const tokenHash = await sha256Hex(token);
     const session: SessionRow = {
@@ -530,8 +535,23 @@ export class AuthService {
         },
         true,
       ),
-      ...revocations.map((id) => revokeSessionStatement(id, nowIso)),
-      ...revocations.map((id) =>
+      // Cada auditoria vem logo após a sua revogação: `changes()` só enxerga a
+      // instrução anterior, e um login concorrente pode já ter revogado a sessão.
+      ...staleSessions.flatMap((id) => [
+        revokeSessionStatement(id, nowIso),
+        this.audit(
+          {
+            entityType: 'session',
+            entityId: id,
+            action: 'session_revoke',
+            actorType: 'system',
+            afterJson: JSON.stringify({ reason: 'stale' }),
+          },
+          true,
+        ),
+      ]),
+      ...lruSessions.flatMap((id) => [
+        revokeSessionStatement(id, nowIso),
         this.audit(
           {
             entityType: 'session',
@@ -543,7 +563,7 @@ export class AuthService {
           },
           true,
         ),
-      ),
+      ]),
       updatePasskeyCounterStatement(
         stored.id,
         classification === 'advance' ? trustedCounter(stored.counter, observedCounter) : null,
