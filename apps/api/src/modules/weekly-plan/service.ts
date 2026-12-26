@@ -1,5 +1,5 @@
 import { sql, type SQL } from 'drizzle-orm';
-import { auditStatement, newId, type Database } from '@personal-os/db';
+import { inList, auditStatement, newId, type Database } from '@personal-os/db';
 import {
   WEEKLY_PLAN_ALGORITHM,
   assertWeekStart,
@@ -247,10 +247,7 @@ export async function saveWeeklyPlan(
         const found = (await ctx.db.all(sql`
           SELECT id, title, status, priority, due_date AS "dueDate",
             estimate_minutes AS "estimateMinutes", completed_at AS "completedAt", deleted_at AS "deletedAt"
-          FROM tasks WHERE id IN (${sql.join(
-            taskIds.map((id) => sql`${id}`),
-            sql`, `,
-          )})
+          FROM tasks WHERE ${inList(sql`id`, taskIds)}
         `)) as TaskRow[];
         const byId = new Map(found.map((row) => [row.id, row]));
         tasks = taskIds.map((id) => {

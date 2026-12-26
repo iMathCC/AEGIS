@@ -1,5 +1,5 @@
 import { sql, type SQL } from 'drizzle-orm';
-import { auditStatement, newId, type Database } from '@personal-os/db';
+import { inList, auditStatement, newId, type Database } from '@personal-os/db';
 import {
   assertImportLimits,
   assertSafeImportCell,
@@ -280,10 +280,7 @@ async function assertExists(
   if (unique.length === 0) return;
   const rows = (await ctx.db.all(sql`
     SELECT ${identifier('id')} FROM ${identifier(table)}
-    WHERE ${identifier('id')} IN (${sql.join(
-      unique.map((id) => sql`${id}`),
-      sql`, `,
-    )})
+    WHERE ${inList(identifier('id'), unique)}
     LIMIT ${unique.length}
   `)) as { id: string }[];
   if (rows.length !== unique.length) throw notFound(message);
@@ -1033,10 +1030,7 @@ export async function getTimeSummary(ctx: LifeContext, query: LifePeriodQuery) {
       ? []
       : ((await ctx.db.all(sql`
         SELECT id, estimate_minutes FROM tasks
-        WHERE id IN (${sql.join(
-          taskIds.map((id) => sql`${id}`),
-          sql`, `,
-        )}) LIMIT ${taskIds.length}
+        WHERE ${inList(sql`id`, taskIds)} LIMIT ${taskIds.length}
       `)) as LifeRow[]);
   const result = computeTimeSummary(
     from,

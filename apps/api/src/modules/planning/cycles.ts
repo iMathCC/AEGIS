@@ -1,5 +1,5 @@
 import { eq, sql, type SQL } from 'drizzle-orm';
-import { newId, planningCycleReviews, planningCycles } from '@personal-os/db';
+import { inList, newId, planningCycleReviews, planningCycles } from '@personal-os/db';
 import {
   assertCyclePeriod,
   assertCycleTransition,
@@ -157,10 +157,7 @@ async function assertGoalsExist(ctx: PlanningContext, ids: readonly string[]): P
   if (unique.length === 0) return;
   const rows = (await ctx.db.all(sql`
     SELECT id FROM goals
-    WHERE id IN (${sql.join(
-      unique.map((id) => sql`${id}`),
-      sql`, `,
-    )}) AND deleted_at IS NULL
+    WHERE ${inList(sql`id`, unique)} AND deleted_at IS NULL
     LIMIT ${unique.length}
   `)) as { id: string }[];
   if (rows.length !== unique.length) throw notFound('Um dos objetivos selecionados não existe.');
@@ -177,10 +174,7 @@ async function objectivesForGoals(
   const rows = (await ctx.db.all(sql`
     SELECT id AS "goalId", title, area_id AS "areaId", priority AS "declaredPriority"
     FROM goals
-    WHERE id IN (${sql.join(
-      unique.map((id) => sql`${id}`),
-      sql`, `,
-    )}) AND deleted_at IS NULL
+    WHERE ${inList(sql`id`, unique)} AND deleted_at IS NULL
     ORDER BY title ASC
     LIMIT ${unique.length}
   `)) as Omit<PlanningCycleDto['objectives'][number], 'isPriority'>[];
@@ -206,10 +200,7 @@ async function assertProjectsExist(ctx: PlanningContext, ids: readonly string[])
   if (unique.length === 0) return;
   const rows = (await ctx.db.all(sql`
     SELECT id FROM projects
-    WHERE id IN (${sql.join(
-      unique.map((id) => sql`${id}`),
-      sql`, `,
-    )}) AND deleted_at IS NULL
+    WHERE ${inList(sql`id`, unique)} AND deleted_at IS NULL
     LIMIT ${unique.length}
   `)) as { id: string }[];
   if (rows.length !== unique.length) throw notFound('Um dos projetos prioritários não existe.');
@@ -228,16 +219,12 @@ export async function listCycles(
     .limit(limit)) as CycleJoinRow[];
   if (rows.length === 0) return [];
   const ids = rows.map((row) => row.id);
-  const idList = sql.join(
-    ids.map((id) => sql`${id}`),
-    sql`, `,
-  );
   const objectiveRows = (await ctx.db.all(sql`
     SELECT o.cycle_id AS "cycleId", o.goal_id AS "goalId", o.is_priority AS "isPriority",
       g.title AS "title", g.area_id AS "areaId", g.priority AS "declaredPriority"
     FROM planning_cycle_objectives o
     INNER JOIN goals g ON g.id = o.goal_id
-    WHERE o.cycle_id IN (${idList})
+    WHERE ${inList(sql`o.cycle_id`, ids)}
     ORDER BY o.cycle_id ASC, o.is_priority DESC, g.title ASC
     LIMIT ${READ_LIMIT * ids.length}
   `)) as (Omit<PlanningCycleDto['objectives'][number], 'isPriority'> & {
@@ -247,7 +234,7 @@ export async function listCycles(
   const reviewRows = (await ctx.db
     .select({ cycleId: planningCycleReviews.cycleId })
     .from(planningCycleReviews)
-    .where(sql`${planningCycleReviews.cycleId} IN (${idList})`)) as { cycleId: string }[];
+    .where(inList(planningCycleReviews.cycleId, ids))) as { cycleId: string }[];
   const objectivesByCycle = new Map<string, PlanningCycleDto['objectives']>();
   for (const row of objectiveRows) {
     const objectives = objectivesByCycle.get(row.cycleId) ?? [];

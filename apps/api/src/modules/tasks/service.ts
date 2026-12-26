@@ -1,6 +1,7 @@
 import { escapeLike } from '../../lib/like';
-import { and, inArray, sql, type SQL } from 'drizzle-orm';
+import { and, sql, type SQL } from 'drizzle-orm';
 import {
+  inList,
   auditStatement,
   goals,
   newId,
@@ -236,7 +237,7 @@ async function loadDependencyRows(
     .select(DEPENDENCY_FIELDS)
     .from(taskDependencies)
     .innerJoin(tasks, sql`${tasks.id} = ${taskDependencies.dependsOnTaskId}`)
-    .where(sql`${inArray(taskDependencies.taskId, [...taskIds])} AND ${tasks.deletedAt} IS NULL`)
+    .where(sql`${inList(taskDependencies.taskId, taskIds)} AND ${tasks.deletedAt} IS NULL`)
     .orderBy(sql`${taskDependencies.taskId} ASC, ${taskDependencies.dependsOnTaskId} ASC`)
     .limit(ASSOCIATION_LIMIT) as Promise<DependencyRow[]>;
 }
@@ -250,7 +251,7 @@ async function loadProjectTitles(
   const rows = await ctx.db
     .select({ id: projects.id, title: projects.title })
     .from(projects)
-    .where(inArray(projects.id, unique))
+    .where(inList(projects.id, unique))
     .limit(unique.length);
   return new Map(rows.map((row) => [row.id, row.title]));
 }
@@ -264,7 +265,7 @@ async function loadMilestoneTitles(
   const rows = await ctx.db
     .select({ id: projectMilestones.id, title: projectMilestones.title })
     .from(projectMilestones)
-    .where(inArray(projectMilestones.id, unique))
+    .where(inList(projectMilestones.id, unique))
     .limit(unique.length);
   return new Map(rows.map((row) => [row.id, row.title]));
 }

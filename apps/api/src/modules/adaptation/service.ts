@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { auditStatement, newId } from '@personal-os/db';
+import { inList, auditStatement, newId } from '@personal-os/db';
 import {
   buildAdaptationDashboard,
   buildPerformancePeriods,
@@ -112,10 +112,7 @@ async function buildDashboard(ctx: AdaptationContext, query: AdaptationDashboard
     ? ((await ctx.db.all(sql`
         SELECT proposal_id, action, status, version
         FROM adaptation_decisions
-        WHERE proposal_id IN (${sql.join(
-          ids.map((id) => sql`${id}`),
-          sql`, `,
-        )})
+        WHERE ${inList(sql`proposal_id`, ids)}
       `)) as Array<{ proposal_id: string; action: string; status: string; version: number }>)
     : [];
   const byId = new Map(rows.map((r) => [r.proposal_id, r]));

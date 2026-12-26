@@ -1,6 +1,7 @@
-import { and, eq, inArray, sql, type SQL } from 'drizzle-orm';
+import { and, eq, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import {
+  inList,
   batchSql,
   auditLog,
   auditStatement,
@@ -1417,10 +1418,7 @@ export async function getIntelligenceTimeline(
   if (types.length === 0) return { items: [], hasMore: false };
 
   const conditions: SQL[] = [
-    sql`${auditLog.entityType} IN (${sql.join(
-      types.map((type) => sql`${type}`),
-      sql`, `,
-    )})`,
+    sql`${inList(auditLog.entityType, types)}`,
     sql`${auditLog.action} IN ('create', 'update')`,
   ];
   if (query.from !== undefined) {
@@ -1461,7 +1459,7 @@ export async function getIntelligenceTimeline(
       : ((await ctx.db
           .select({ id: weeklyReviews.id, weekStart: weeklyReviews.weekStart })
           .from(weeklyReviews)
-          .where(inArray(weeklyReviews.id, reviewIds))
+          .where(inList(weeklyReviews.id, reviewIds))
           .limit(reviewIds.length)) as { id: string; weekStart: string }[]);
   const reviewMap = new Map(reviews.map((review) => [review.id, review.weekStart]));
 

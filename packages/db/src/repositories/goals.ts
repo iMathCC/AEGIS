@@ -1,5 +1,6 @@
-import { inArray, sql, type SQL } from 'drizzle-orm';
+import { sql, type SQL } from 'drizzle-orm';
 import type { Database } from '../client';
+import { inList } from '../id-list';
 import { areas } from '../schema/core';
 import { goalMilestones } from '../schema/goal-milestones';
 import { goalMetrics, goals, metrics } from '../schema/domain';
@@ -180,7 +181,7 @@ export function listMilestonesForGoals(
     .select(MILESTONE_FIELDS)
     .from(goalMilestones)
     .where(
-      sql`${inArray(goalMilestones.goalId, [...goalIds])}
+      sql`${inList(goalMilestones.goalId, goalIds)}
         AND ${goalMilestones.deletedAt} IS NULL`,
     )
     .orderBy(sql`${goalMilestones.dueDate} ASC, ${goalMilestones.id} ASC`)
@@ -232,7 +233,7 @@ export function listStudyGoalLinks(
     .from(goalMetrics)
     .innerJoin(metrics, sql`${metrics.id} = ${goalMetrics.metricId}`)
     .where(
-      sql`${inArray(goalMetrics.goalId, [...goalIds])}
+      sql`${inList(goalMetrics.goalId, goalIds)}
         AND ${metrics.key} = 'study_minutes'`,
     )
     .limit(200)
