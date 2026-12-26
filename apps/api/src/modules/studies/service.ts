@@ -67,7 +67,7 @@ import type {
   StudySessionDto,
   SupersedeObservationRequest,
 } from '@personal-os/shared';
-import { executeIdempotent, type IdempotentResult } from '../operations/idempotency';
+import { executeIdempotent, findReplay, type IdempotentResult } from '../operations/idempotency';
 
 /** Área de Estudos criada pelo seed; ID fixo documentado no DATA_MODEL. */
 const STUDIES_AREA_ID = '01a1fb52-074d-7043-a390-78a0731bdb52';
@@ -501,6 +501,8 @@ export async function supersedeObservation(
   observationId: string,
   input: SupersedeObservationRequest,
 ): Promise<IdempotentResult> {
+  const replayed = await findReplay(mutationContext(ctx, request));
+  if (replayed !== null) return replayed;
   const original = await findObservationById(ctx.db, observationId);
   if (original === undefined) throw notFound('Observação não encontrada.');
   if (original.supersededBy !== null) {
@@ -592,6 +594,8 @@ export async function softDeleteSession(
   sessionId: string,
   ifMatchVersion: number | undefined,
 ): Promise<IdempotentResult> {
+  const replayed = await findReplay(mutationContext(ctx, request));
+  if (replayed !== null) return replayed;
   const session = await findStudySessionById(ctx.db, sessionId);
   if (session === undefined) throw notFound('Sessão não encontrada.');
   if (session.deletedAt !== null) throw conflict('Sessão já foi excluída.');

@@ -101,6 +101,36 @@ async function replayFromStore(
   };
 }
 
+type ReplayRequest = Pick<
+  IdempotencyRequest,
+  'db' | 'subject' | 'method' | 'path' | 'query' | 'clientKey' | 'rawBody'
+>;
+
+async function identify(input: ReplayRequest) {
+  const clientKey = assertClientKey(input.clientKey);
+  const path = assertOperationPath(input.path);
+  return {
+    path,
+    key: canonicalIdempotencyKey(input.subject, input.method, path, clientKey),
+    requestHash: await requestFingerprint({
+      method: input.method,
+      path,
+      query: input.query,
+      rawBody: input.rawBody,
+    }),
+  };
+}
+
+/**
+ * Resposta original de uma operação já concluída com a mesma chave, ou `null`.
+ * Use antes de ler o registro quando a própria operação o torna inacessível
+ * (exclusão, correção): sem isso, a repetição devolveria 404 ou 409.
+ */
+export async function findReplay(input: ReplayRequest): Promise<IdempotentResult | null> {
+  const { key, requestHash } = await identify(input);
+  return replayFromStore(input.db, key, requestHash);
+}
+
 /**
  * Executa uma mutação exatamente uma vez por chave canônica.
  *
@@ -114,15 +144,7 @@ export async function executeIdempotent(
   input: IdempotencyRequest,
   plan: (context: MutationContext) => MutationPlan,
 ): Promise<IdempotentResult> {
-  const clientKey = assertClientKey(input.clientKey);
-  const path = assertOperationPath(input.path);
-  const key = canonicalIdempotencyKey(input.subject, input.method, path, clientKey);
-  const requestHash = await requestFingerprint({
-    method: input.method,
-    path,
-    query: input.query,
-    rawBody: input.rawBody,
-  });
+  const { path, key, requestHash } = await identify(input);
   const opId = newId();
   const expiresAt = new Date(Date.parse(input.now) + IDEMPOTENCY_TTL_MS).toISOString();
 

@@ -245,6 +245,7 @@ export function datasetStatement(window: DatePeriod): SQL {
         td.depends_on_task_id, t.created_at, t.updated_at, t.completed_at
       FROM tasks t
       LEFT JOIN task_dependencies td ON td.task_id = t.id
+        AND td.depends_on_task_id IN (SELECT id FROM tasks WHERE deleted_at IS NULL)
       WHERE t.deleted_at IS NULL
       ORDER BY t.id ASC, td.depends_on_task_id ASC
       LIMIT ${TASK_JOIN_LIMIT + 1}

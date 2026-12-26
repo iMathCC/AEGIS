@@ -362,7 +362,7 @@ function snapshotStatement(window: { from: string; to: string }, weekEnd: string
       SELECT p.id, p.title, p.priority,
         (SELECT MAX(s.importance) FROM project_goals pg JOIN strategic_goals s ON s.goal_id = pg.goal_id WHERE pg.project_id = p.id) AS importance,
         p.target_date, NULL AS manual_progress,
-        (SELECT COUNT(*) FROM task_dependencies td JOIN tasks t ON t.id = td.task_id WHERE t.project_id = p.id AND t.deleted_at IS NULL) AS pending_dependencies,
+        (SELECT COUNT(*) FROM task_dependencies td JOIN tasks t ON t.id = td.task_id JOIN tasks dep ON dep.id = td.depends_on_task_id WHERE t.project_id = p.id AND t.deleted_at IS NULL AND dep.deleted_at IS NULL) AS pending_dependencies,
         (SELECT SUM(t.estimate_minutes) FROM tasks t WHERE t.project_id = p.id AND t.deleted_at IS NULL AND t.status NOT IN ('completed','cancelled')) AS minutes,
         (SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id AND t.status = 'blocked' AND t.deleted_at IS NULL) AS risk,
         COALESCE((SELECT MAX(s.importance) FROM project_goals pg JOIN strategic_goals s ON s.goal_id = pg.goal_id WHERE pg.project_id = p.id), 1) AS contribution,
@@ -398,6 +398,7 @@ function snapshotStatement(window: { from: string; to: string }, weekEnd: string
         td.depends_on_task_id, t.created_at, t.updated_at, t.completed_at
       FROM tasks t
       LEFT JOIN task_dependencies td ON td.task_id = t.id
+        AND td.depends_on_task_id IN (SELECT id FROM tasks WHERE deleted_at IS NULL)
       WHERE t.deleted_at IS NULL
       ORDER BY t.id ASC, td.depends_on_task_id ASC
       LIMIT ${INTELLIGENCE_LIMITS.tasks + 1}

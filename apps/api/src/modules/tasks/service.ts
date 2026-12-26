@@ -30,7 +30,7 @@ import type {
   TaskDto,
   UpdateTaskBody,
 } from '@personal-os/shared';
-import { executeIdempotent, type IdempotentResult } from '../operations/idempotency';
+import { executeIdempotent, findReplay, type IdempotentResult } from '../operations/idempotency';
 
 const MANUAL_SOURCE_ID = 'src_manual';
 const DEFAULT_LIMIT = 50;
@@ -310,9 +310,9 @@ async function listTaskRows(
     const cursorId = query.cursor.slice('task:'.length);
     // A ordenação é created_at DESC, id DESC; o cursor guarda apenas o ID,
     // então a data é lida na mesma consulta por subconsulta (sem query extra).
-    conditions.push(sql`${tasks.createdAt} < (SELECT ${tasks.createdAt} FROM ${tasks} AS cursor_task WHERE cursor_task.id = ${cursorId})
+    conditions.push(sql`(${tasks.createdAt} < (SELECT ${tasks.createdAt} FROM ${tasks} AS cursor_task WHERE cursor_task.id = ${cursorId})
       OR (${tasks.createdAt} = (SELECT ${tasks.createdAt} FROM ${tasks} AS cursor_task WHERE cursor_task.id = ${cursorId})
-        AND ${tasks.id} < ${cursorId})`);
+        AND ${tasks.id} < ${cursorId}))`);
   }
   return ctx.db
     .select(TASK_FIELDS)
@@ -403,6 +403,10 @@ interface Graph {
   titleById: Map<string, string>;
 }
 
+/** Ligação com as duas tarefas vivas; ligações com excluídas ficam só no histórico. */
+const LIVE_LINK = sql`EXISTS (SELECT 1 FROM tasks source WHERE source.id = ${taskDependencies.taskId} AND source.deleted_at IS NULL)
+  AND EXISTS (SELECT 1 FROM tasks target WHERE target.id = ${taskDependencies.dependsOnTaskId} AND target.deleted_at IS NULL)`;
+
 async function loadGraph(ctx: TasksContext): Promise<Graph> {
   const [taskRows, edgeRows] = await Promise.all([
     ctx.db
@@ -417,6 +421,7 @@ async function loadGraph(ctx: TasksContext): Promise<Graph> {
         dependsOnTaskId: taskDependencies.dependsOnTaskId,
       })
       .from(taskDependencies)
+      .where(LIVE_LINK)
       .orderBy(sql`${taskDependencies.taskId} ASC, ${taskDependencies.dependsOnTaskId} ASC`)
       .limit(GRAPH_LIMIT + 1),
   ]);
@@ -566,6 +571,7 @@ function softDeleteTaskStatement(input: {
 function deleteDependenciesStatement(input: { taskId: string; expectedVersion: number }): SQL {
   return sql`DELETE FROM task_dependencies
     WHERE task_id = ${input.taskId}
+      AND depends_on_task_id IN (SELECT id FROM tasks WHERE deleted_at IS NULL)
       AND EXISTS (SELECT 1 FROM tasks WHERE id = ${input.taskId} AND version = ${input.expectedVersion})`;
 }
 
@@ -733,8 +739,12 @@ export async function updateTask(
         const row = await taskOr404(ctx, id);
         await requireVersion(ctx, row, expectedVersion, input.version);
         const changes = mergedTask(row, input);
-        if (changes.projectId !== null) await assertProjectExists(ctx, changes.projectId);
-        await assertMilestone(ctx, changes.projectId, changes.milestoneId);
+        // Só o que muda é validado: a tarefa de um projeto excluído segue editável.
+        const projectChanged = changes.projectId !== row.projectId;
+        if (projectChanged && changes.projectId !== null)
+          await assertProjectExists(ctx, changes.projectId);
+        if (projectChanged || changes.milestoneId !== row.milestoneId)
+          await assertMilestone(ctx, changes.projectId, changes.milestoneId);
         if (changes.goalId !== null) await assertGoalExists(ctx, changes.goalId);
         // Nenhuma aresta muda aqui, mas o grafo atual precisa ser válido.
         const graph = await loadGraph(ctx);
@@ -955,6 +965,8 @@ export async function deleteTask(
   id: string,
   expectedVersion: number | undefined,
 ): Promise<IdempotentResult> {
+  const replayed = await findReplay(mutationContext(ctx, request));
+  if (replayed !== null) return replayed;
   const snapshot = await taskOr404(ctx, id);
   return executeIdempotent(
     {
