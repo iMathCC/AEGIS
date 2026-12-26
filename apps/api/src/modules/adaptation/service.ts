@@ -26,7 +26,7 @@ import {
   type AdaptationHistoryQuery,
 } from '@personal-os/shared';
 import { compute, type DecisionContext } from '../decision/service';
-import { envelope, type MutatingRequest } from '../goals/service';
+import { envelope, type MutatingRequest } from '../../lib/route-helpers';
 import { executeIdempotent, type IdempotentResult } from '../operations/idempotency';
 
 export type AdaptationContext = DecisionContext;

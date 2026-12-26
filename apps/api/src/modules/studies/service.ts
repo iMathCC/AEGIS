@@ -1,3 +1,4 @@
+import { envelope, type MutatingRequest } from '../../lib/route-helpers';
 import { sql } from 'drizzle-orm';
 import {
   areas,
@@ -84,18 +85,6 @@ export interface StudiesContext {
   now: string;
   /** Fuso do usuário; `local_date` é sempre calculado aqui, nunca no servidor. */
   timezone: string;
-}
-
-export interface MutatingRequest {
-  clientKey: string;
-  method: string;
-  path: string;
-  query: string;
-  rawBody: string;
-}
-
-function envelope<T>(requestId: string, data: T): string {
-  return JSON.stringify({ data, meta: { requestId } });
 }
 
 /**

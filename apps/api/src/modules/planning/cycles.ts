@@ -17,7 +17,7 @@ import {
   type UpdateCycleRequest,
 } from '@personal-os/shared';
 import { executeIdempotent, type IdempotentResult } from '../operations/idempotency';
-import { envelope, type MutatingRequest } from '../goals/service';
+import { envelope, type MutatingRequest } from '../../lib/route-helpers';
 import {
   MANUAL_SOURCE_ID,
   READ_LIMIT,

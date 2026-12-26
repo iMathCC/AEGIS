@@ -1,3 +1,4 @@
+import { envelope, type MutatingRequest } from '../../lib/route-helpers';
 import { titleContains } from '../../lib/title-search';
 import { and, sql, type SQL } from 'drizzle-orm';
 import {
@@ -47,14 +48,6 @@ export interface ProjectsContext {
   subject: string;
   now: string;
   timezone: string;
-}
-
-export interface MutatingRequest {
-  clientKey: string;
-  method: string;
-  path: string;
-  query: string;
-  rawBody: string;
 }
 
 interface ProjectRow {
@@ -122,10 +115,6 @@ const STATUS_FIELDS = {
   projectId: tasks.projectId,
   status: tasks.status,
 } as const;
-
-function envelope<T>(requestId: string, data: T): string {
-  return JSON.stringify({ data, meta: { requestId } });
-}
 
 function mutationContext(ctx: ProjectsContext, request: MutatingRequest) {
   return {
