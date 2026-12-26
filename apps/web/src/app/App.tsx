@@ -5,7 +5,8 @@ import { Icon } from '@/components/icons';
 import { AuthScreen } from './AuthScreen';
 import { AppShell } from './AppShell';
 import { AppRoutes } from './routes';
-import { useSession } from '@/features/auth/use-session';
+import { PwaUpdatePrompt } from '@/components/pwa/PwaUpdatePrompt';
+import { useSession, type SessionController } from '@/features/auth/use-session';
 
 function BootScreen({ label }: { label: string }) {
   return (
@@ -43,8 +44,7 @@ function BootError({ message, onRetry }: BootErrorProps) {
   );
 }
 
-export function App() {
-  const session = useSession();
+function SessionScreen({ session }: { session: SessionController }) {
   const state = session.state;
 
   if (state.status === 'loading') {
@@ -71,5 +71,16 @@ export function App() {
         />
       </AppShell>
     </BrowserRouter>
+  );
+}
+
+export function App() {
+  const session = useSession();
+  // Fica montado em todos os estados: o navegador pode oferecer a instalação antes do login.
+  return (
+    <>
+      <PwaUpdatePrompt authenticated={session.state.status === 'authenticated'} />
+      <SessionScreen session={session} />
+    </>
   );
 }
