@@ -1,4 +1,4 @@
-import type { HealthKey } from './parse';
+import type { HealthKey } from './types';
 
 export interface HealthDef {
   readonly key: HealthKey;

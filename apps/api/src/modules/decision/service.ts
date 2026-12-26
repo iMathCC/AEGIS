@@ -604,7 +604,6 @@ function buildSufficiency(
 function buildDataset(
   periods: DecisionPeriods,
   rows: readonly SeriesRow[],
-  facts: DecisionFacts,
 ): {
   series: Record<string, DecisionSeriesPoint[]>;
   previousSeries: Record<string, DecisionSeriesPoint[]>;
@@ -624,7 +623,6 @@ function buildDataset(
     timeMinutesByProject[row.project_ref] =
       (timeMinutesByProject[row.project_ref] ?? 0) + count(row.metric_value);
   }
-  void facts;
   return { series, previousSeries, timeMinutesByProject };
 }
 
@@ -660,7 +658,6 @@ function buildCrossDomain(
   dataset: ReturnType<typeof buildDataset>,
   facts: DecisionFacts,
 ): ReturnType<typeof analyzeCrossDomain> {
-  const current = periods.current;
   const capacityDaily = (facts.capacityWeeklyMinutes ?? 0) / 7;
   const capacitySeries: DecisionSeriesPoint[] = (dataset.series.time ?? []).map((point) => ({
     date: point.date,
@@ -726,7 +723,6 @@ function buildCrossDomain(
       descriptive,
     };
   });
-  void current;
   return analyzeCrossDomain({ period: periods.current, candidates });
 }
 
@@ -745,7 +741,7 @@ export async function compute(
     gatherTasks(ctx),
     gatherStates(ctx),
   ]);
-  const dataset = buildDataset(periods, rows, facts);
+  const dataset = buildDataset(periods, rows);
   const sufficiency = buildSufficiency(periods, facts, dataset.series);
   const goals: DecisionGoal[] = goalRows.map((row) => ({
     id: text(row.id),

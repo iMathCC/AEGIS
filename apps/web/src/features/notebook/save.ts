@@ -1,7 +1,7 @@
 import { ApiError, lifeApi } from '@/lib/api';
 import { failureMessage, formatMinutes } from '@/features/life/shared-helpers';
 import { formatHealthValue, HEALTH_DEFS } from './health-metrics';
-import type { HealthEntry, NotebookEntry, TrainingEntry } from './parse';
+import type { HealthEntry, NotebookEntry, TrainingEntry } from './types';
 
 /** Hash estável (djb2) só para compor o identificador de deduplicação. */
 export function stableHash(text: string): string {

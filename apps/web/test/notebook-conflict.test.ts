@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, lifeApi } from '../src/lib/api';
-import { parseNotebook, type NotebookEntry } from '../src/features/notebook/parse';
+import { parseNotebook } from '../src/features/notebook/parse';
+import type { NotebookEntry } from '../src/features/notebook/types';
 import { externalIdFor, replaceEntry, saveEntry } from '../src/features/notebook/save';
 
 const metrics = new Map([['peso', 'metric-1']]);
