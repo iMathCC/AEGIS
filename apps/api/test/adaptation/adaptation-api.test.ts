@@ -246,6 +246,34 @@ describe('Rotas de adaptação (Delivery 27)', () => {
     await expectError(stale, 'CONFLICT');
   });
 
+  it('devolve a versão da decisão, e com ela é possível mudar de ideia mais de uma vez', async () => {
+    await seedExecutionPressure();
+    const proposalId = await firstProposalId();
+    const version = async () => {
+      const response = await client.request('/adaptation/dashboard');
+      const { data } = await bodyOf<{
+        data: { proposals: Array<{ id: string; decisionVersion?: number }> };
+      }>(response);
+      return data.proposals.find((proposal) => proposal.id === proposalId)?.decisionVersion;
+    };
+    expect(await version()).toBeUndefined();
+    for (const [index, action] of (['accept', 'reject', 'defer'] as const).entries()) {
+      const sent = (await version()) ?? 1;
+      const response = await client.request('/adaptation/decisions', {
+        method: 'POST',
+        json: { proposalId, action, version: sent },
+        headers: { 'Idempotency-Key': `adaptation-again-${index}`, 'If-Match': String(sent) },
+      });
+      expect(response.status).toBe(index === 0 ? 201 : 200);
+      expect(await version()).toBe(index + 1);
+    }
+    // O retrato guardado no histórico descreve a proposta, não a decisão.
+    const row = await all<{ proposal_snapshot_json: string }>(
+      'SELECT proposal_snapshot_json FROM adaptation_decisions',
+    );
+    expect(row[0]?.proposal_snapshot_json).not.toContain('decisionVersion');
+  });
+
   it('valida CSRF, body estrito e If-Match divergente', async () => {
     await seedExecutionPressure();
     const proposalId = await firstProposalId();

@@ -189,7 +189,8 @@ export function StrategyPage() {
                 </h3>
                 {data.vision !== null && (
                   <span className="text-xs text-muted-foreground">
-                    {statusLabel(data.vision.status)} · {formatDate(data.vision.createdAt)}
+                    {statusLabel(data.vision.status)} ·{' '}
+                    {formatDate(data.vision.createdAt.slice(0, 10))}
                   </span>
                 )}
               </div>
