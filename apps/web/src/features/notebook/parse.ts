@@ -355,118 +355,144 @@ function splitLongLines(input: string): { text: string; tooLong: string[] } {
   };
 }
 
+/** Data no começo da linha; "1.5 l de água" é medida, não 1º de maio. */
+function readDateHead(line: string, today: string): { bucket: DayBucket; content: string } | null {
+  const [, token, , separator, tail = ''] = DATE_HEAD.exec(fold(line)) ?? [];
+  if (token === undefined || (separator === undefined && UNIT_HEAD.test(tail))) return null;
+  const date = parseDateToken(token, today);
+  const doubts: string[] = [];
+  if (date === null) doubts.push(`A data "${token}" não existe: usei a de hoje.`);
+  else if (date > today) doubts.push(`A data "${token}" está no futuro.`);
+  else if (/^\d{1,2}\.\d{1,2}$/.test(token) && separator === undefined && tail !== '')
+    doubts.push(`"${token}" foi lido como data, não como quantidade.`);
+  return {
+    bucket: { date: date ?? today, items: [], doubts },
+    // Preserva a capitalização original do restante da linha.
+    content: tail === '' ? '' : line.slice(line.length - tail.length),
+  };
+}
+
+function groupByDay(text: string, today: string): DayBucket[] {
+  let current: DayBucket = { date: today, items: [], doubts: [] };
+  const buckets = [current];
+  for (const rawLine of text.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (line === '') continue;
+    const head = readDateHead(line, today);
+    if (head !== null) {
+      current = head.bucket;
+      buckets.push(current);
+    }
+    current.items.push(...splitItems(head?.content ?? line));
+  }
+  return buckets;
+}
+
+function activitySession(item: string, bucket: DayBucket): TrainingEntry | null {
+  const activity = detectActivity(item);
+  const { duration, meters, doubts } = parseMeasures(item, activity);
+  if (activity === null && (meters === null || duration === null)) return null;
+  return {
+    kind: 'training',
+    date: bucket.date,
+    activityType: activity ?? 'treino',
+    durationMinutes: duration,
+    volume: null,
+    distanceMeters: meters,
+    intensity: parseIntensity(item),
+    note: `Caderno: ${item}`,
+    sourceText: item,
+    warnings: duration === null ? ['Duração não encontrada: informe os minutos.'] : [],
+    doubts: [...bucket.doubts, ...doubts],
+  };
+}
+
+interface Sourced<T> {
+  readonly value: T;
+  readonly source: string;
+}
+
+/** Os exercícios do dia formam uma sessão; a duração solta do dia, se houver, é a dela. */
+function strengthSession(
+  exercises: readonly Sourced<Exercise>[],
+  looseDuration: Sourced<number> | undefined,
+  bucket: DayBucket,
+): TrainingEntry {
+  let volume = 0;
+  let missingLoad = false;
+  for (const { value } of exercises) {
+    if (value.loadKg === null) missingLoad = true;
+    else volume += Math.round(value.sets * value.reps * value.loadKg);
+  }
+  const warnings: string[] = [];
+  if (looseDuration === undefined) warnings.push('Duração não encontrada: informe os minutos.');
+  if (missingLoad) warnings.push('Exercício sem carga: fora do volume (kg × repetições).');
+  const sources = exercises.map(({ source }) => source);
+  return {
+    kind: 'training',
+    date: bucket.date,
+    activityType: 'musculação',
+    durationMinutes: looseDuration?.value ?? null,
+    volume: volume > 0 ? volume : null,
+    distanceMeters: null,
+    intensity: null,
+    note: `Caderno: ${sources.join('; ')}`,
+    sourceText: [...sources, ...(looseDuration === undefined ? [] : [looseDuration.source])].join(
+      '; ',
+    ),
+    warnings,
+    doubts: bucket.doubts,
+  };
+}
+
+function readDay(bucket: DayBucket): { entries: NotebookEntry[]; unrecognized: string[] } {
+  const entries: NotebookEntry[] = [];
+  const unrecognized: string[] = [];
+  const sessions: TrainingEntry[] = [];
+  const exercises: Sourced<Exercise>[] = [];
+  const looseDurations: Sourced<number>[] = [];
+
+  for (const item of bucket.items) {
+    const exercise = parseExercise(item);
+    if (exercise !== null) {
+      exercises.push({ value: exercise, source: item });
+      continue;
+    }
+    const health = parseHealth(item, bucket.date);
+    if (health !== null) {
+      entries.push({ ...health, doubts: [...bucket.doubts, ...health.doubts] });
+      continue;
+    }
+    const session = activitySession(item, bucket);
+    if (session !== null) {
+      sessions.push(session);
+      continue;
+    }
+    const { duration } = parseMeasures(item, null);
+    if (duration !== null && /^\W*\d/.test(item.trim())) {
+      looseDurations.push({ value: duration, source: item });
+    } else {
+      unrecognized.push(item);
+    }
+  }
+
+  if (exercises.length > 0) {
+    sessions.push(strengthSession(exercises, looseDurations.shift(), bucket));
+  }
+  // Duração solta sem sessão a que se agarrar não é descartada.
+  unrecognized.push(...looseDurations.map(({ source }) => source));
+  return { entries: [...entries, ...sessions], unrecognized };
+}
+
 export function parseNotebook(rawInput: string, today: string): ParseResult {
   const { text, tooLong } = splitLongLines(rawInput);
   const aegis = extractAegisTraining(text, today);
-  const input = aegis.rest;
-  const buckets: DayBucket[] = [];
-  let current: DayBucket = { date: today, items: [], doubts: [] };
-  buckets.push(current);
-
-  for (const rawLine of input.split(/\r?\n/)) {
-    const line = rawLine.trim();
-    if (line === '') continue;
-    const head = DATE_HEAD.exec(fold(line));
-    let content = line;
-    const [, token, , separator, tail = ''] = head ?? [];
-    if (token !== undefined && !(separator === undefined && UNIT_HEAD.test(tail))) {
-      const parsedDate = parseDateToken(token, today);
-      const doubts: string[] = [];
-      if (parsedDate === null) doubts.push(`A data "${token}" não existe: usei a de hoje.`);
-      else if (parsedDate > today) doubts.push(`A data "${token}" está no futuro.`);
-      else if (/^\d{1,2}\.\d{1,2}$/.test(token) && separator === undefined && tail !== '')
-        doubts.push(`"${token}" foi lido como data, não como quantidade.`);
-      current = { date: parsedDate ?? today, items: [], doubts };
-      buckets.push(current);
-      // Preserva a capitalização original do restante da linha.
-      content = tail === '' ? '' : line.slice(line.length - tail.length);
-    }
-    for (const item of splitItems(content)) current.items.push(item);
-  }
-
   const entries: NotebookEntry[] = [...aegis.entries];
   const unrecognized = tooLong.map((line) => ({ text: line, date: today }));
-
-  for (const bucket of buckets) {
-    const exercises: Exercise[] = [];
-    const exerciseSources: string[] = [];
-    const sessions: TrainingEntry[] = [];
-    const looseDurations: number[] = [];
-    const looseSources: string[] = [];
-
-    for (const item of bucket.items) {
-      const exercise = parseExercise(item);
-      if (exercise !== null) {
-        exercises.push(exercise);
-        exerciseSources.push(item);
-        continue;
-      }
-      const health = parseHealth(item, bucket.date);
-      if (health !== null) {
-        entries.push({ ...health, doubts: [...bucket.doubts, ...health.doubts] });
-        continue;
-      }
-      const activity = detectActivity(item);
-      const { duration, meters: distance, doubts } = parseMeasures(item, activity);
-      if (activity !== null || (distance !== null && duration !== null)) {
-        const warnings: string[] = [];
-        if (duration === null) warnings.push('Duração não encontrada: informe os minutos.');
-        sessions.push({
-          kind: 'training',
-          date: bucket.date,
-          activityType: activity ?? 'treino',
-          durationMinutes: duration,
-          volume: null,
-          distanceMeters: distance,
-          intensity: parseIntensity(item),
-          note: `Caderno: ${item}`,
-          sourceText: item,
-          warnings,
-          doubts: [...bucket.doubts, ...doubts],
-        });
-        continue;
-      }
-      if (duration !== null && /^\W*\d/.test(item.trim())) {
-        looseDurations.push(duration);
-        looseSources.push(item);
-        continue;
-      }
-      unrecognized.push({ text: item, date: bucket.date });
-    }
-
-    if (exercises.length > 0) {
-      let volume = 0;
-      let missingLoad = false;
-      for (const ex of exercises) {
-        if (ex.loadKg === null) missingLoad = true;
-        else volume += Math.round(ex.sets * ex.reps * ex.loadKg);
-      }
-      const duration = looseDurations.shift() ?? null;
-      const warnings: string[] = [];
-      if (duration === null) warnings.push('Duração não encontrada: informe os minutos.');
-      if (missingLoad) warnings.push('Exercício sem carga: fora do volume (kg × repetições).');
-      sessions.push({
-        kind: 'training',
-        date: bucket.date,
-        activityType: 'musculação',
-        durationMinutes: duration,
-        volume: volume > 0 ? volume : null,
-        distanceMeters: null,
-        intensity: null,
-        note: `Caderno: ${exerciseSources.join('; ')}`,
-        sourceText: [...exerciseSources, ...looseSources.slice(0, duration === null ? 0 : 1)].join(
-          '; ',
-        ),
-        warnings,
-        doubts: bucket.doubts,
-      });
-    }
-    // Duração solta sem sessão a que se agarrar não é descartada.
-    for (const text of looseSources.slice(exercises.length > 0 ? 1 : 0)) {
-      unrecognized.push({ text, date: bucket.date });
-    }
-    entries.push(...sessions);
+  for (const bucket of groupByDay(aegis.rest, today)) {
+    const day = readDay(bucket);
+    entries.push(...day.entries);
+    unrecognized.push(...day.unrecognized.map((item) => ({ text: item, date: bucket.date })));
   }
-
   return { entries, unrecognized };
 }
