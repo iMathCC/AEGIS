@@ -34,6 +34,7 @@ import {
   expectedPreviousPeriodEnd,
   isOverdue,
   localDateFor,
+  localPeriodBounds,
   notFound,
   stableHash,
   toPerformanceAssociations,
@@ -258,6 +259,7 @@ async function gatherFacts(
 ): Promise<DecisionFacts> {
   const from = periods.current.from;
   const to = periods.current.to;
+  const bounds = localPeriodBounds(from, to, ctx.timezone);
   const rows = (await ctx.db.all(sql`
     SELECT
       (SELECT count(*) FROM goals WHERE deleted_at IS NULL AND status IN ('active','paused')) AS goalsActive,
@@ -271,12 +273,12 @@ async function gatherFacts(
         AND due_date IS NOT NULL AND due_date < ${today}) AS tasksOverdue,
       (SELECT count(*) FROM tasks WHERE deleted_at IS NULL AND status = 'blocked') AS tasksBlocked,
       (SELECT count(*) FROM tasks WHERE deleted_at IS NULL AND status = 'completed'
-        AND date(completed_at) BETWEEN ${from} AND ${to}) AS tasksCompleted,
+        AND completed_at >= ${bounds.start} AND completed_at < ${bounds.end}) AS tasksCompleted,
       (SELECT count(*) FROM planning_cycle_objectives pco JOIN planning_cycles pc ON pc.id = pco.cycle_id
         WHERE pc.status = 'active') AS cycleObjectives,
       (SELECT count(*) FROM weekly_reviews WHERE week_start = ${from}) AS weeklyReviewCount,
-      (SELECT count(*) FROM planning_cycle_reviews WHERE date(created_at) BETWEEN ${from} AND ${to}) AS quarterlyReviewCount,
-      (SELECT count(*) FROM life_import_batches WHERE date(created_at) BETWEEN ${from} AND ${to}) AS importBatches,
+      (SELECT count(*) FROM planning_cycle_reviews WHERE created_at >= ${bounds.start} AND created_at < ${bounds.end}) AS quarterlyReviewCount,
+      (SELECT count(*) FROM life_import_batches WHERE created_at >= ${bounds.start} AND created_at < ${bounds.end}) AS importBatches,
       (SELECT COALESCE(SUM(amount_cents), 0) FROM finance_transactions
         WHERE status = 'active' AND kind = 'expense' AND transfer_pair_id IS NULL
         AND date BETWEEN ${from} AND ${to}) AS financeExpenseCents,
@@ -331,6 +333,9 @@ async function gatherFacts(
   };
 }
 
+/** Séries cuja data é um instante UTC; as demais já guardam a data local. */
+const INSTANT_SOURCES: ReadonlySet<string> = new Set(['task_completed', 'milestone_completed']);
+
 async function gatherSeries(
   ctx: DecisionContext,
   periods: DecisionPeriods,
@@ -338,9 +343,10 @@ async function gatherSeries(
   const start =
     periods.previous.from < periods.current.from ? periods.previous.from : periods.current.from;
   const end = periods.previous.to > periods.current.to ? periods.previous.to : periods.current.to;
+  const bounds = localPeriodBounds(start, end, ctx.timezone);
   // O D1 limita SELECTs compostos a cinco termos. Três blocos aninhados mantêm
   // uma única consulta (e um único span) sem perder nenhuma série.
-  return (await ctx.db.all(sql`
+  const rows = (await ctx.db.all(sql`
     SELECT date_value, source_name, project_ref, area_ref, metric_value FROM (
       SELECT * FROM (
         SELECT local_date AS date_value, 'study' AS source_name, NULL AS project_ref, NULL AS area_ref,
@@ -396,18 +402,16 @@ async function gatherSeries(
           AND mo.local_date BETWEEN ${start} AND ${end}
         GROUP BY mo.local_date
         UNION ALL
-        SELECT date(completed_at) AS date_value, 'milestone_completed' AS source_name, NULL AS project_ref,
-          NULL AS area_ref, COUNT(*) AS metric_value
+        SELECT completed_at AS date_value, 'milestone_completed' AS source_name, NULL AS project_ref,
+          NULL AS area_ref, 1 AS metric_value
         FROM project_milestones
-        WHERE completed_at IS NOT NULL AND date(completed_at) BETWEEN ${start} AND ${end}
-        GROUP BY date(completed_at)
+        WHERE completed_at >= ${bounds.start} AND completed_at < ${bounds.end}
         UNION ALL
-        SELECT date(completed_at) AS date_value, 'task_completed' AS source_name, NULL AS project_ref,
-          NULL AS area_ref, COUNT(*) AS metric_value
+        SELECT completed_at AS date_value, 'task_completed' AS source_name, NULL AS project_ref,
+          NULL AS area_ref, 1 AS metric_value
         FROM tasks
         WHERE status = 'completed' AND deleted_at IS NULL
-          AND date(completed_at) BETWEEN ${start} AND ${end}
-        GROUP BY date(completed_at)
+          AND completed_at >= ${bounds.start} AND completed_at < ${bounds.end}
       )
       UNION ALL
       SELECT * FROM (
@@ -420,6 +424,12 @@ async function gatherSeries(
       )
     ) ORDER BY date_value
   `)) as SeriesRow[];
+  // Conclusões chegam como instante UTC; o dia é o do fuso da conta.
+  return rows.map((row) =>
+    INSTANT_SOURCES.has(row.source_name)
+      ? { ...row, date_value: instantLocalDate(row.date_value, ctx.timezone) ?? row.date_value }
+      : row,
+  );
 }
 
 async function gatherGoals(ctx: DecisionContext): Promise<readonly GoalRow[]> {
@@ -902,7 +912,10 @@ const AREA_INDICATORS: readonly {
   { key: 'time', label: 'Tempo e execução', sources: ['time_entries'], href: '/tempo' },
 ];
 
-function buildAreas(computation: DecisionComputation): DecisionDashboardDto['areas'] {
+function buildAreas(
+  computation: DecisionComputation,
+  timezone: string,
+): DecisionDashboardDto['areas'] {
   return AREA_INDICATORS.map((definition) => {
     const sufficiency =
       definition.key === 'career'
@@ -911,7 +924,7 @@ function buildAreas(computation: DecisionComputation): DecisionDashboardDto['are
             observedDays: new Set(
               computation.goals
                 .filter((goal) => goal.area === 'career')
-                .map((goal) => goal.updatedAt.slice(0, 10)),
+                .map((goal) => instantLocalDate(goal.updatedAt, timezone)),
             ).size,
             expectedDays: computation.periods.currentDays,
             requiredObservations: 1,
@@ -1077,12 +1090,14 @@ export async function getLifeDashboard(
       },
     ];
   });
+  const { current: currentPeriod } = computation.periods;
+  const bounds = localPeriodBounds(currentPeriod.from, currentPeriod.to, ctx.timezone);
   let feedbackRows: Array<{ action: string; c: number }> = [];
   try {
     feedbackRows = (await ctx.db.all(sql`
       SELECT action, COUNT(*) AS c
       FROM adaptation_decisions
-      WHERE date(created_at) BETWEEN ${computation.periods.current.from} AND ${computation.periods.current.to}
+      WHERE created_at >= ${bounds.start} AND created_at < ${bounds.end}
       GROUP BY action
     `)) as Array<{ action: string; c: number }>;
   } catch (err) {
@@ -1143,7 +1158,7 @@ export async function getLifeDashboard(
     generatedAt: ctx.now,
     timezone: ctx.timezone,
     periods: computation.periods,
-    areas: buildAreas(computation),
+    areas: buildAreas(computation, ctx.timezone),
     facts: computation.facts,
     sufficiency: computation.sufficiency,
     comparisons: computation.comparisons,
@@ -1453,7 +1468,7 @@ export async function getPerformanceDashboard(
       kind: 'goal' as const,
       title: `Objetivo ${goal.id}`,
       status: goal.status,
-      updatedAt: goal.updatedAt,
+      updatedAt: instantLocalDate(goal.updatedAt, ctx.timezone) ?? goal.updatedAt,
       completedAt: null,
       targetDate: goal.targetDate,
     })),
@@ -1462,8 +1477,8 @@ export async function getPerformanceDashboard(
       kind: 'project' as const,
       title: project.title ?? `Projeto ${project.id}`,
       status: project.status,
-      updatedAt: project.updatedAt,
-      completedAt: project.completedAt,
+      updatedAt: instantLocalDate(project.updatedAt, ctx.timezone) ?? project.updatedAt,
+      completedAt: instantLocalDate(project.completedAt, ctx.timezone),
       targetDate: project.targetDate,
     })),
   ];

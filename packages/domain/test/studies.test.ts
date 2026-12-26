@@ -17,6 +17,8 @@ import {
   encodeKeyPart,
   GOAL_PROGRESS_ALGORITHM,
   localDateFor,
+  localDayStart,
+  localPeriodBounds,
   makeCursor,
   MAX_SERIES_DAYS,
   mirrorFor,
@@ -269,5 +271,30 @@ describe('progresso de metas', () => {
       achieved: true,
     });
     expect(calculateGoalProgress({ ...base, status: 'cancelled', metrics: [] }).percent).toBeNull();
+  });
+});
+
+describe('limites do dia local em UTC', () => {
+  it.each([
+    ['America/Sao_Paulo', '2026-12-26', '2026-12-26T03:00:00.000Z'],
+    ['America/Sao_Paulo', '2026-01-01', '2026-01-01T03:00:00.000Z'],
+    // Horário de verão antigo: o dia começou à 1h.
+    ['America/Sao_Paulo', '2018-11-04', '2018-11-04T03:00:00.000Z'],
+    ['America/New_York', '2026-03-08', '2026-03-08T05:00:00.000Z'],
+    ['America/New_York', '2026-11-01', '2026-11-01T04:00:00.000Z'],
+    ['Asia/Kolkata', '2026-12-26', '2026-12-25T18:30:00.000Z'],
+    ['Pacific/Auckland', '2026-12-26', '2026-12-25T11:00:00.000Z'],
+    ['UTC', '2026-12-26', '2026-12-26T00:00:00.000Z'],
+  ])('%s %s começa em %s', (timezone, date, expected) => {
+    const start = localDayStart(date, timezone);
+    expect(start).toBe(expected);
+    expect(localDateFor(Date.parse(start), timezone)).toBe(date);
+    expect(localDateFor(Date.parse(start) - 1, timezone)).toBe(shiftLocalDate(date, -1));
+  });
+
+  it('o período fechado vira [início, fim) sem buraco nem sobreposição', () => {
+    const year = localPeriodBounds('2025-12-31', '2025-12-31', 'America/Sao_Paulo');
+    const next = localPeriodBounds('2026-01-01', '2026-01-01', 'America/Sao_Paulo');
+    expect(year.end).toBe(next.start);
   });
 });

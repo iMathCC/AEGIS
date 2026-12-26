@@ -14,7 +14,7 @@ const PERIODS: DecisionPeriods = {
   currentDays: 7,
   previousDays: 7,
   equivalent: true,
-  algorithmVersion: 'decision-period-v1',
+  algorithmVersion: 'decision-period-v2',
 };
 
 function baseFacts() {

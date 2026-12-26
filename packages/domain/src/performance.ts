@@ -40,7 +40,7 @@ export const PERFORMANCE_ALGORITHMS = Object.freeze({
   association: 'performance-association-v1',
   projection: 'performance-projection-v1',
   execution: 'performance-execution-v1',
-  goals: 'performance-goals-v1',
+  goals: 'performance-goals-v2',
   snapshot: 'performance-snapshot-v1',
 });
 

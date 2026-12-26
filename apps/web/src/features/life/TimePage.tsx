@@ -99,7 +99,7 @@ export function TimePage() {
             </div>
             {data.duplicateIntervalsIgnored > 0 && (
               <p className="mt-4 text-xs text-primary">
-                {data.duplicateIntervalsIgnored} intervalo(s) idêntico(s) ignorado(s) no resumo;
+                {data.duplicateIntervalsIgnored} registro(s) repetido(s) ignorado(s) no resumo;
                 nenhum registro foi apagado.
               </p>
             )}

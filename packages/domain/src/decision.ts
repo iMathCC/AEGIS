@@ -10,14 +10,14 @@ import type { NextAction } from './execution';
  */
 export const DECISION_ALGORITHMS = Object.freeze({
   sufficiency: 'decision-sufficiency-v1',
-  period: 'decision-period-v1',
+  period: 'decision-period-v2',
   crossDomain: 'cross-domain-analysis-v1',
   earlyWarning: 'early-warning-v1',
   alertDedupe: 'alert-dedupe-v1',
   recommendation: 'decision-recommendation-v1',
   priority: 'decision-priority-v1',
   nextAction: 'next-best-action-v1',
-  review: 'performance-review-v1',
+  review: 'performance-review-v2',
   explainability: 'decision-explainability-v1',
 });
 
