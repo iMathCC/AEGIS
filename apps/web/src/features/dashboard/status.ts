@@ -21,6 +21,20 @@ export interface AreaStatusContext {
   readonly loading?: boolean;
 }
 
+type SignalCheck = (context: AreaStatusContext) => boolean;
+
+/** Áreas com sinal nesta visão: só ficam ativas quando há dado real. */
+const AREA_SIGNALS: Readonly<Record<string, SignalCheck>> = {
+  overview: ({ health }) => health?.status === 'ok' && health.db === 'ok',
+  goals: ({ goals }) => (goals?.total ?? 0) > 0,
+  projects: ({ execution }) => (execution?.activeProjects ?? 0) > 0,
+  tasks: ({ execution }) => (execution?.taskSignals ?? 0) > 0,
+  execution: ({ execution }) =>
+    execution !== undefined &&
+    (execution.taskSignals > 0 || execution.activeProjects > 0 || execution.projects > 0),
+  studies: ({ studies }) => (studies?.sessionCount ?? 0) > 0,
+};
+
 /**
  * O status só pode subir para "active" quando existe dado real vindo da API.
  * Áreas sem endpoint recebem o estado previsto no roadmap — nunca "ativo".
@@ -28,52 +42,16 @@ export interface AreaStatusContext {
 export function deriveAreaStatus(item: NavigationItem, context: AreaStatusContext): AreaStatus {
   if (item.availability === 'planned') return 'planned';
   if (item.availability === 'not-configured') return 'not-configured';
-
-  if (item.key === 'overview') {
-    if (context.loading === true) return 'loading';
-    if (context.health === null) return 'no-data';
-    return context.health.status === 'ok' && context.health.db === 'ok' ? 'active' : 'no-data';
-  }
-
-  if (item.key === 'goals') {
-    if (context.loading === true) return 'loading';
-    return (context.goals?.total ?? 0) > 0 ? 'active' : 'no-data';
-  }
-
-  if (item.key === 'projects') {
-    if (context.loading === true) return 'loading';
-    return (context.execution?.activeProjects ?? 0) > 0 ? 'active' : 'no-data';
-  }
-
-  if (item.key === 'tasks') {
-    if (context.loading === true) return 'loading';
-    return (context.execution?.taskSignals ?? 0) > 0 ? 'active' : 'no-data';
-  }
-
-  if (item.key === 'execution') {
-    if (context.loading === true) return 'loading';
-    const execution = context.execution;
-    return execution !== undefined &&
-      (execution.taskSignals > 0 || execution.activeProjects > 0 || execution.projects > 0)
-      ? 'active'
-      : 'no-data';
-  }
-
+  // Os contadores de configurações chegam com a sessão, antes das demais consultas.
   if (item.key === 'settings') {
     return context.counts.passkeys > 0 && context.counts.activeSessions > 0 ? 'active' : 'no-data';
   }
-
-  if (item.key === 'studies') {
-    if (context.loading === true) return 'loading';
-    return (context.studies?.sessionCount ?? 0) > 0 ? 'active' : 'no-data';
-  }
-
-  /**
-   * Módulos disponíveis sem sinal carregado nesta visão não são "sem dados":
-   * a consulta do dashboard simplesmente não cobre essas áreas.
-   */
   if (context.loading === true) return 'loading';
-  return 'available';
+
+  // Módulos sem sinal nesta visão não são "sem dados": o painel só não os consulta.
+  const hasSignal = AREA_SIGNALS[item.key];
+  if (hasSignal === undefined) return 'available';
+  return hasSignal(context) ? 'active' : 'no-data';
 }
 
 export function areaStatusLabel(status: AreaStatus): string {
