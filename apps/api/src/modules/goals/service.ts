@@ -1,3 +1,4 @@
+import { envelope, type MutatingRequest } from '../../lib/route-helpers';
 import { foldText } from '../../lib/title-search';
 import {
   buildGoalOverview,
@@ -79,14 +80,6 @@ export interface GoalsContext {
   timezone: string;
 }
 
-export interface MutatingRequest {
-  clientKey: string;
-  method: string;
-  path: string;
-  query: string;
-  rawBody: string;
-}
-
 interface Window {
   from: string;
   to: string;
@@ -115,10 +108,6 @@ const HISTORY_FIELDS = [
   'archivedAt',
   'version',
 ] as const;
-
-export function envelope<T>(requestId: string, data: T): string {
-  return JSON.stringify({ data, meta: { requestId } });
-}
 
 function mutationContext(ctx: GoalsContext, request: MutatingRequest) {
   return {

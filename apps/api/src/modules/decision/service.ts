@@ -74,7 +74,7 @@ import {
   type DecisionReviewQuery,
   type PerformanceQuery,
 } from '@personal-os/shared';
-import { envelope, type MutatingRequest } from '../goals/service';
+import { envelope, type MutatingRequest } from '../../lib/route-helpers';
 import { executeIdempotent, type IdempotentResult } from '../operations/idempotency';
 
 /** Contexto isolado por requisição; nenhum dado de outro usuário é acessado. */
