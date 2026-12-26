@@ -239,6 +239,19 @@ describe('detectRecurringPatterns', () => {
     expect(one.shape).toBe('unknown');
   });
 
+  it.each([
+    ['maioria de quedas', [50, 40, 45, 30, 20, 10, 5], 'decline', 'identified'],
+    ['maioria de altas', [5, 10, 8, 20, 30, 40, 50], 'improvement', 'identified'],
+    ['série constante', [5, 5, 5, 5, 5, 5, 5], 'stable', 'hypothesis'],
+    ['altas e quedas sem maioria', [5, 5, 9, 9, 3, 3, 3], 'oscillation', 'hypothesis'],
+  ])('%s', (_label, values, shape, status) => {
+    const result = detectRecurringPatterns({
+      ...patternBase,
+      points: series('2026-12-01', values),
+    });
+    expect(result).toMatchObject({ shape, status });
+  });
+
   it('rejeita amostra mínima inválida e valores nulos não contam', () => {
     expect(() =>
       detectRecurringPatterns({ ...patternBase, points: [], minimumObservations: 0 }),

@@ -411,6 +411,36 @@ export interface PerformancePattern {
   readonly algorithmVersion: string;
 }
 
+type PatternShape = PerformancePattern['shape'];
+
+function countSteps(values: readonly number[]): { down: number; up: number } {
+  let down = 0;
+  let up = 0;
+  for (let index = 1; index < values.length; index += 1) {
+    const delta = (values[index] ?? 0) - (values[index - 1] ?? 0);
+    if (delta < 0) down += 1;
+    if (delta > 0) up += 1;
+  }
+  return { down, up };
+}
+
+/** Oscilação: há altas e quedas, e nenhuma direção domina a outra. */
+function patternShape(values: readonly number[], down: number, up: number): PatternShape {
+  if (values.length < 2) return 'unknown';
+  const threshold = Math.ceil((values.length - 1) / 2);
+  const noMajority = (down < threshold && up < threshold) || down === up;
+  if (down > 0 && up > 0 && noMajority) return 'oscillation';
+  if (down >= threshold) return 'decline';
+  if (up >= threshold) return 'improvement';
+  return 'stable';
+}
+
+const PATTERN_CLASSIFICATION = {
+  identified: 'pattern',
+  hypothesis: 'hypothesis',
+  inconclusive: 'inconclusive',
+} as const;
+
 /**
  * Um padrão exige amostra mínima e repetição de sinais. Variação isolada vira
  * hipótese ou inconclusiva; correlação nunca é tratada como causa.
@@ -434,36 +464,17 @@ export function detectRecurringPatterns(input: PerformancePatternInput): Perform
       sampleCount: point.sampleCount ?? (point.value === null ? 0 : 1),
     })),
   });
-  let downSteps = 0;
-  let upSteps = 0;
-  for (let index = 1; index < values.length; index += 1) {
-    const delta = (values[index] ?? 0) - (values[index - 1] ?? 0);
-    if (delta < 0) downSteps += 1;
-    if (delta > 0) upSteps += 1;
-  }
-  const steps = values.length - 1;
-  const threshold = Math.ceil(steps / 2);
-  const shape: PerformancePattern['shape'] =
-    values.length < 2
-      ? 'unknown'
-      : downSteps > 0 &&
-          upSteps > 0 &&
-          ((downSteps < threshold && upSteps < threshold) || downSteps === upSteps)
-        ? 'oscillation'
-        : downSteps >= threshold
-          ? 'decline'
-          : upSteps >= threshold
-            ? 'improvement'
-            : 'stable';
-  const recurrentSteps = shape === 'decline' ? downSteps : shape === 'improvement' ? upSteps : 0;
+  const { down, up } = countSteps(values);
+  const shape = patternShape(values, down, up);
+  let recurrentSteps = 0;
+  if (shape === 'decline') recurrentSteps = down;
+  if (shape === 'improvement') recurrentSteps = up;
   const enough = values.length >= minimum;
-  const repeated = recurrentSteps >= threshold && shape !== 'unknown' && shape !== 'stable';
-  const status: PerformancePattern['status'] =
-    enough && repeated
-      ? 'identified'
-      : values.length >= MIN_OBSERVED_DAYS
-        ? 'hypothesis'
-        : 'inconclusive';
+  // Queda e melhora só existem com a maioria dos passos na mesma direção.
+  const repeated = shape === 'decline' || shape === 'improvement';
+  let status: PerformancePattern['status'] = 'inconclusive';
+  if (enough && repeated) status = 'identified';
+  else if (values.length >= MIN_OBSERVED_DAYS) status = 'hypothesis';
   const limitations = [
     ...new Set([
       `Amostra: ${values.length} observação(ões) em ${input.window.from}..${input.window.to}; mínimo para padrão: ${minimum}.`,
@@ -481,8 +492,7 @@ export function detectRecurringPatterns(input: PerformancePatternInput): Perform
     source: input.source,
     window: { ...input.window },
     status,
-    classification:
-      status === 'identified' ? 'pattern' : status === 'hypothesis' ? 'hypothesis' : 'inconclusive',
+    classification: PATTERN_CLASSIFICATION[status],
     shape,
     observations: values.length,
     recurrentSteps,
