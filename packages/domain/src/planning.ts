@@ -5,7 +5,8 @@ import { dayCount, isLocalDate, shiftLocalDate } from './studies';
 export const PLANNING_ALGORITHMS = Object.freeze({
   cycle: 'planning-cycle-v1',
   capacity: 'capacity-allocation-v1',
-  prioritization: 'strategic-prioritization-v1',
+  // v2: só metas abertas e dependências ainda pendentes entram no cálculo.
+  prioritization: 'strategic-prioritization-v2',
   tradeoff: 'tradeoff-analysis-v1',
   scenario: 'scenario-simulation-v1',
   review: 'quarterly-review-v1',
