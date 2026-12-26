@@ -34,6 +34,7 @@ import {
   refreshLastSeenStatement,
   renamePasskeyStatement,
   revokeAllSessionsStatement,
+  revokeOtherSessionsStatement,
   revokeSessionStatement,
   sessionLimitGuardStatement,
   sessionLimitSentinelStatement,
@@ -1212,6 +1213,9 @@ export class AuthService {
     }
     await atomicBatch(this.db, [
       deletePasskeyStatement(passkeyId, session.userId),
+      // A sessão não registra qual passkey a abriu: quem está com o aparelho removido não pode
+      // continuar dentro, então só a sessão atual fica.
+      revokeOtherSessionsStatement(session.userId, session.id, toIso(this.now)),
       this.audit({
         entityType: 'passkey',
         entityId: passkeyId,
@@ -1219,6 +1223,7 @@ export class AuthService {
         actorType: 'user',
         actorId: session.userId,
         beforeJson: JSON.stringify({ name: passkey.name }),
+        afterJson: JSON.stringify({ othersRevoked: true }),
       }),
     ]);
   }

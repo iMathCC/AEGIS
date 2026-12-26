@@ -398,6 +398,15 @@ export function revokeAllSessionsStatement(userId: string, revokedAt: string): S
     WHERE user_id = ${userId} AND revoked_at IS NULL`;
 }
 
+export function revokeOtherSessionsStatement(
+  userId: string,
+  currentId: string,
+  revokedAt: string,
+): SQL {
+  return sql`UPDATE sessions SET revoked_at = ${revokedAt}
+    WHERE user_id = ${userId} AND id <> ${currentId} AND revoked_at IS NULL`;
+}
+
 export function refreshLastSeenStatement(id: string, lastSeenAt: string): SQL {
   return sql`UPDATE sessions SET last_seen_at = ${lastSeenAt}
     WHERE id = ${id} AND revoked_at IS NULL`;
