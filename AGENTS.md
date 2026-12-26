@@ -18,8 +18,7 @@ Em caso de conflito: **decisão aprovada > documento > preferência pessoal**. S
 
 ## 2. Estado atual
 
-- **Fase 0 (planejamento) concluída.** Não implemente funcionalidades antes da aprovação da Fase 1.
-- A Fase 1 começa pela tarefa 1.1 do roadmap (bootstrap do monorepo).
+- O projeto está em produção. O estado atual e as pendências estão em `docs/STATUS.md`.
 - Nenhuma dependência paga, nenhum serviço que exija cartão, nenhum segredo no repositório.
 
 ## 3. Regras arquiteturais invioláveis
@@ -117,10 +116,10 @@ Em caso de conflito: **decisão aprovada > documento > preferência pessoal**. S
 - Um PR = uma mudança coerente; não misture refatoração ampla com feature.
 - Atualize a documentação no mesmo PR da mudança.
 - Decisão estrutural → ADR novo/atualizado.
-- Deploy apenas via CI; migração em workflow separado com aprovação.
+- Deploy manual a partir da `main` mergeada; migração remota só com autorização explícita (ver `CLAUDE.md`, seção 7).
 - Nunca commite `dist/`, `node_modules/`, `.wrangler/`, exports ou backups.
 
-## 8. Comandos esperados (após Fase 1)
+## 8. Comandos
 
 ```bash
 # raiz

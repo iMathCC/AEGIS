@@ -25,7 +25,7 @@ Estimativa: um dia intenso de uso (≈ 2.000 requisições) consome ≈ 2% das e
 4. Em computador público ou compartilhado, encerre a sessão ao terminar (Configurações > Sessões também permite revogar).
 
 ## O que NÃO funciona sem internet (por decisão de privacidade)
-A interface abre offline (cache do PWA), mas **os dados não são guardados no aparelho**: respostas da API privada não entram no cache. Sem internet o AEGIS mostra a tela, não as suas tarefas. Um modo offline de leitura é possível, mas exige decisão de produto (dados privados em cache no celular e proteção do aparelho) e fica fora deste PR.
+A interface abre offline (cache do PWA), mas **os dados da API não são guardados no aparelho**: as respostas privadas não entram no cache. A exceção é o texto da reflexão diária, um rascunho que fica só no `localStorage` do navegador e é apagado ao sair ou quando a sessão expira. Sem internet o AEGIS mostra a tela, não as suas tarefas. Um modo offline de leitura é possível, mas exige decisão de produto (dados privados em cache no celular e proteção do aparelho) e fica fora deste PR.
 
 ## Riscos
 - **Dependência da Cloudflare:** se a Cloudflare ficar indisponível, o app também fica. A exportação (Configurações > Exportar) e o backup local reduzem o impacto.

@@ -33,7 +33,7 @@ Documento vivo: é a fonte de verdade do "onde estamos". Os documentos de entreg
 - Histórico de carga por exercício: aguarda semanas de treinos registrados.
 - Captura unificada (um campo que vira tarefa/observação/nota): depende de decisão de produto.
 - Painel de contexto e linha do tempo: exigem endpoint novo.
-- Modo offline com dados: decisão de privacidade do proprietário (hoje o app não guarda dados privados offline).
+- Modo offline com dados: decisão de privacidade do proprietário (hoje nenhuma resposta da API é guardada no aparelho; a exceção é a reflexão diária, um rascunho no `localStorage` do navegador, apagado ao sair ou quando a sessão expira).
 - Opcional: prefixo `__Host-` nos cookies `pos_csrf`/`pos_vid`; renomear pacotes `@personal-os/*` para `@aegis/*`; limpeza de branches antigas (preservar até decisão explícita).
 - Decisões de produto registradas como aceitas: contador de passkey em anomalia só audita; Google/QR/e-mail de login descartados (PR #17 fechado, branch preservada).
 
