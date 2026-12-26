@@ -4,6 +4,7 @@ import {
   assertImportLimits,
   assertSafeImportCell,
   computeFinanceSummary,
+  DomainError,
   computeHealthSummary,
   computeLifeIntegration,
   computeReadingSummary,
@@ -498,7 +499,7 @@ export async function correctRecord(
 ): Promise<IdempotentResult> {
   const adapter = adapterFor(domain);
   const parsed = adapter.updateSchema.parse(input);
-  const changes = adapter.toUpdateColumns(parsed);
+  let changes = adapter.toUpdateColumns(parsed);
   let current: LifeRow | undefined;
   let guard: SQL | undefined;
 
@@ -511,6 +512,7 @@ export async function correctRecord(
           throw conflict('Versão do registro divergente.');
         }
         if (current.status !== 'active') throw conflict('Registro não está ativo.');
+        changes = { ...changes, ...adapter.derive?.(current, changes) };
         await assertRelations(ctx, adapter, { ...current, ...changes });
         // Só a mudança de conta exige conta ativa: corrigir um lançamento antigo segue permitido.
         const accountId = nullableString(changes.account_id);
@@ -663,16 +665,26 @@ function normalizeHeader(value: string): string {
     .replace(/^_+|_+$/g, '');
 }
 
-function coerceValue(value: string): unknown {
+const NUMERIC_FIELDS: ReadonlySet<string> = new Set([
+  'amountCents',
+  'initialBalanceCents',
+  'value',
+  'durationMinutes',
+  'volume',
+  'distanceMeters',
+  'intensity',
+  'totalPages',
+  'minutes',
+  'pagesRead',
+]);
+
+/** Só campos numéricos viram número (o título "1984" é texto) e só inteiros: "1.000" é ambíguo. */
+function coerceValue(field: string, value: string): unknown {
   const trimmed = value.trim();
   if (trimmed === '') return null;
   if (trimmed === 'true') return true;
   if (trimmed === 'false') return false;
-  if (/^-?\d+(\.\d+)?$/.test(trimmed)) {
-    const numeric = Number(trimmed);
-    if (Number.isFinite(numeric)) return numeric;
-  }
-  return trimmed;
+  return NUMERIC_FIELDS.has(field) && /^-?\d+$/.test(trimmed) ? Number(trimmed) : trimmed;
 }
 
 interface ImportInput {
@@ -681,30 +693,51 @@ interface ImportInput {
   readonly content: string;
 }
 
-/** `amount` não diz se é real ou centavo: recusar é melhor que gravar um valor 100 vezes menor. */
-function assertUnambiguousAmount(headers: readonly string[], adapter: LifeAdapter): void {
-  if (adapter.importMap.amount_cents === undefined || !headers.includes('amount')) return;
-  throw validationError(
-    'A coluna "amount" não diz se o valor está em reais ou centavos. Use "amount_cents" ou "valor_centavos", com o valor em centavos (R$ 12,50 = 1250).',
-  );
+/** Colunas que não dizem a unidade: recusar é melhor que gravar um valor 100 ou 1000 vezes menor. */
+const AMBIGUOUS_COLUMNS: Readonly<Record<string, { field: string; hint: string }>> = {
+  amount: {
+    field: 'amountCents',
+    hint: 'está em reais ou centavos. Use "amount_cents" ou "valor_centavos", com o valor em centavos (R$ 12,50 = 1250).',
+  },
+  initial_balance: {
+    field: 'initialBalanceCents',
+    hint: 'está em reais ou centavos. Use "initial_balance_cents" ou "saldo_inicial_centavos", com o valor em centavos (R$ 12,50 = 1250).',
+  },
+  duracao: {
+    field: 'durationMinutes',
+    hint: 'está em horas ou minutos. Use "duration_minutes" ou "duracao_minutos".',
+  },
+  distancia: {
+    field: 'distanceMeters',
+    hint: 'está em quilômetros ou metros. Use "distance_meters" ou "distancia_metros".',
+  },
+};
+
+function assertKnownColumns(headers: readonly string[], adapter: LifeAdapter): void {
+  const fields = new Set(Object.values(adapter.importMap));
+  const unknown = headers.filter((header) => adapter.importMap[header] === undefined);
+  for (const header of unknown) {
+    const ambiguous = AMBIGUOUS_COLUMNS[header];
+    if (ambiguous !== undefined && fields.has(ambiguous.field)) {
+      throw validationError(`A coluna "${header}" não diz se o valor ${ambiguous.hint}`);
+    }
+  }
+  if (unknown.length > 0) {
+    const names = unknown.slice(0, 5).map((header) => `"${header.slice(0, 40)}"`);
+    throw validationError(`Colunas inesperadas no arquivo: ${names.join(', ')}.`);
+  }
 }
 
 function rawObjects(input: ImportInput, adapter: LifeAdapter): { row: number; raw: LifeRow }[] {
   if (input.format === 'csv') {
     const parsed = parseCsv(input.content);
-    assertUnambiguousAmount(parsed.headers, adapter);
-    const unknownColumns = parsed.headers.filter(
-      (header) => adapter.importMap[header] === undefined,
-    );
-    if (unknownColumns.length > 0) {
-      throw validationError('Colunas inesperadas no arquivo.');
-    }
+    assertKnownColumns(parsed.headers, adapter);
     return parsed.rows.map(({ rowNumber, cells }) => {
       const raw: LifeRow = {};
       parsed.headers.forEach((header, index) => {
         const field = adapter.importMap[header];
         const cell = cells[index];
-        if (field !== undefined && cell !== undefined) raw[field] = coerceValue(cell);
+        if (field !== undefined && cell !== undefined) raw[field] = coerceValue(field, cell);
       });
       return { row: rowNumber, raw };
     });
@@ -715,7 +748,7 @@ function rawObjects(input: ImportInput, adapter: LifeAdapter): { row: number; ra
     if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) {
       return { row: index + 1, raw: {} };
     }
-    assertUnambiguousAmount(Object.keys(entry).map(normalizeHeader), adapter);
+    assertKnownColumns(Object.keys(entry).map(normalizeHeader), adapter);
     const raw: LifeRow = {};
     for (const [key, value] of Object.entries(entry)) {
       const field = adapter.importMap[normalizeHeader(key)];
@@ -741,6 +774,36 @@ async function activeAccountIds(
   return new Set(rows.map((row) => row.id));
 }
 
+/** O valor de saúde é inteiro na unidade da métrica (peso em gramas): o arquivo precisa dizê-la. */
+async function metricUnits(
+  ctx: LifeContext,
+  domain: LifeDomainDto,
+  objects: readonly { raw: LifeRow }[],
+): Promise<ReadonlyMap<string, string> | null> {
+  if (domain !== 'health_observations') return null;
+  const ids = [
+    ...new Set(objects.map(({ raw }) => nullableString(raw.metricId)).filter((id) => id !== null)),
+  ];
+  const rows = (await ctx.db.all(
+    sql`SELECT id, unit FROM health_metrics WHERE status = 'active' AND ${inList(sql`id`, ids)}`,
+  )) as { id: string; unit: string }[];
+  return new Map(rows.map((row) => [row.id, row.unit]));
+}
+
+function unitProblem(
+  units: ReadonlyMap<string, string>,
+  metricId: unknown,
+  informed: unknown,
+): string | null {
+  const unit = units.get(String(metricId));
+  if (unit === undefined) return 'Métrica inexistente ou arquivada.';
+  const text = typeof informed === 'string' ? informed.trim() : '';
+  if (text === '') return `Informe a unidade na coluna "unidade": esta métrica usa "${unit}".`;
+  return text.toLowerCase() === unit.trim().toLowerCase()
+    ? null
+    : `O valor está em "${text.slice(0, 20)}", mas esta métrica usa "${unit}".`;
+}
+
 async function parseImport(
   ctx: LifeContext,
   input: ImportInput,
@@ -762,6 +825,7 @@ async function parseImport(
     existingRows.map((row) => dedupeKeyFor(adapter.domain, adapter.toDto(row) as LifeRow)),
   );
 
+  const units = await metricUnits(ctx, adapter.domain, objects);
   const activeAccounts = await activeAccountIds(ctx, adapter.domain, objects);
   const issues: ImportIssueDto[] = [];
   const rows: ParsedImportRow[] = [];
@@ -780,6 +844,14 @@ async function parseImport(
           });
           break;
         }
+      }
+    }
+    if (units !== null) {
+      const { unit } = raw;
+      delete raw.unit;
+      const problem = unitProblem(units, raw.metricId, unit);
+      if (problem !== null) {
+        localIssues.push({ row: rowNumber, code: 'invalid_row', message: problem });
       }
     }
     const parsed = localIssues.length === 0 ? adapter.createSchema.safeParse(raw) : null;
@@ -804,8 +876,17 @@ async function parseImport(
         message: 'Conta inexistente ou arquivada.',
       });
     }
+    let record: LifeRow | null = null;
+    if (localIssues.length === 0 && parsed?.success === true) {
+      try {
+        record = adapter.toCreateColumns(parsed.data);
+      } catch (error) {
+        if (!(error instanceof DomainError)) throw error;
+        localIssues.push({ row: rowNumber, code: 'invalid_row', message: error.message });
+      }
+    }
     issues.push(...localIssues);
-    if (localIssues.length > 0 || parsed === null) {
+    if (record === null || parsed === null) {
       rows.push({
         row: rowNumber,
         record: {},
@@ -816,7 +897,6 @@ async function parseImport(
       });
       continue;
     }
-    const record = adapter.toCreateColumns(parsed.data);
     const key = dedupeKeyFor(adapter.domain, parsed.data as LifeRow);
     const duplicate = seen.has(key);
     if (!duplicate) seen.add(key);

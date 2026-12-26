@@ -7,6 +7,7 @@ import {
   monthLabel,
   monthRange,
   parseMoneyToCents,
+  parseSignedMoneyToCents,
   savingsRate,
   shiftMonth,
 } from '../src/features/finance/money';
@@ -126,5 +127,25 @@ describe('análises determinísticas', () => {
     expect(new Set(slugs).size).toBe(slugs.length);
     expect(DEFAULT_CATEGORIES.some((category) => category.kind === 'income')).toBe(true);
     expect(DEFAULT_CATEGORIES.some((category) => category.kind === 'expense')).toBe(true);
+  });
+});
+
+describe('saldo negativo', () => {
+  it.each([
+    ['-150,00', -15_000],
+    ['- R$ 1.250,50', -125_050],
+    ['R$ -8', -800],
+    ['\u2212150', -15_000],
+    ['0', 0],
+    ['-0', 0],
+    ['12,50', 1_250],
+  ])('aceita %s no saldo', (text, cents) => {
+    expect(parseSignedMoneyToCents(text)).toBe(cents);
+  });
+  it.each(['--1', '1-', '-', '-1.5.0', ''])('recusa %s', (text) => {
+    expect(parseSignedMoneyToCents(text)).toBeNull();
+  });
+  it('valores de lançamento seguem sem sinal', () => {
+    expect(parseMoneyToCents('-150,00')).toBeNull();
   });
 });

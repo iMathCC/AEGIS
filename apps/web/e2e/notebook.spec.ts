@@ -45,6 +45,21 @@ test.describe('Caderninho — treino e saúde', () => {
     await health.getByRole('button', { name: /Salvar \d+ registro/ }).click();
     await expect(health.getByText('Já estava registrado; nada foi duplicado.')).toHaveCount(4);
 
+    // Valor diferente no mesmo dia não é tratado como repetição: a troca é do usuário.
+    await health.getByLabel('Anotações do caderno').fill('Peso 73');
+    await health.getByRole('button', { name: 'Interpretar' }).click();
+    await health.getByRole('button', { name: 'Salvar 1 registro(s)' }).click();
+    await expect(
+      health.getByText(/já existe um registro diferente nesse dia \(72,5 kg\)/),
+    ).toBeVisible();
+    await health.getByRole('button', { name: 'Substituir pelo valor do caderno' }).click();
+    await expect(health.getByText('Salvo.')).toHaveCount(1);
+    await health.getByLabel('Anotações do caderno').fill('Peso 72,5');
+    await health.getByRole('button', { name: 'Interpretar' }).click();
+    await health.getByRole('button', { name: 'Salvar 1 registro(s)' }).click();
+    await health.getByRole('button', { name: 'Substituir pelo valor do caderno' }).click();
+    await expect(health.getByText('Salvo.')).toHaveCount(1);
+
     // Resumo mostra valores legíveis e persiste.
     const healthPanel = page.getByRole('region', { name: 'Painel de saúde' });
     await expect(healthPanel).toContainText('72,5 kg');

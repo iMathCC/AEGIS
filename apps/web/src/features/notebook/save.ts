@@ -1,6 +1,6 @@
 import { ApiError, lifeApi } from '@/lib/api';
-import { failureMessage } from '@/features/life/shared-helpers';
-import { HEALTH_DEFS } from './health-metrics';
+import { failureMessage, formatMinutes } from '@/features/life/shared-helpers';
+import { formatHealthValue, HEALTH_DEFS } from './health-metrics';
 import type { HealthEntry, NotebookEntry, TrainingEntry } from './parse';
 
 /** Hash estável (djb2) só para compor o identificador de deduplicação. */
@@ -52,9 +52,17 @@ export function isSavable(entry: NotebookEntry): boolean {
   return Number.isInteger(entry.value) && entry.value > 0;
 }
 
+/** Registro do mesmo dia que já existe com outro valor. */
+export interface CurrentRecord {
+  readonly id: string;
+  readonly version: number;
+  readonly description: string;
+}
+
 export type SaveOutcome =
   | { readonly status: 'saved' }
   | { readonly status: 'duplicate' }
+  | { readonly status: 'different'; readonly current: CurrentRecord }
   | { readonly status: 'failed'; readonly message: string };
 
 const ALL_TIME = { from: '1970-01-01', to: '2999-12-31' } as const;
@@ -113,7 +121,95 @@ export async function saveEntry(
     }
     return { status: 'saved' };
   } catch (cause) {
-    if (cause instanceof ApiError && cause.status === 409) return { status: 'duplicate' };
+    if (cause instanceof ApiError && cause.status === 409) {
+      return explainConflict(entry, metrics).catch((error: unknown) => ({
+        status: 'failed',
+        message: failureMessage(error),
+      }));
+    }
+    return { status: 'failed', message: failureMessage(cause) };
+  }
+}
+
+/**
+ * O 409 só diz que a anotação já foi importada um dia. Compara com o registro ativo: a versão
+ * corrigida perde o identificador externo, então a nota (treino) ou a métrica (saúde) a identifica.
+ */
+async function explainConflict(
+  entry: NotebookEntry,
+  metrics: ReadonlyMap<string, string>,
+): Promise<SaveOutcome> {
+  const day = { from: entry.date, to: entry.date };
+  const externalId = externalIdFor(entry);
+  if (entry.kind === 'health') {
+    const metricId = metrics.get(entry.key);
+    const { items } = await lifeApi.list('health_observations', day);
+    const candidates = items.filter((item) => item.metricId === metricId);
+    if (candidates.some((item) => item.value === entry.value)) return { status: 'duplicate' };
+    const found =
+      candidates.find((item) => item.externalId === externalId) ??
+      candidates.find((item) => item.correctsId !== null);
+    if (found !== undefined) {
+      const description = formatHealthValue(entry.key, found.value);
+      return {
+        status: 'different',
+        current: { id: found.id, version: found.version, description },
+      };
+    }
+  } else {
+    const { items } = await lifeApi.list('training_sessions', day);
+    const note = entry.note.slice(0, 1000);
+    const found = items.find((item) => item.externalId === externalId || item.note === note);
+    if (found?.durationMinutes === entry.durationMinutes) return { status: 'duplicate' };
+    if (found !== undefined) {
+      const description = formatMinutes(found.durationMinutes);
+      return {
+        status: 'different',
+        current: { id: found.id, version: found.version, description },
+      };
+    }
+  }
+  return {
+    status: 'failed',
+    message: 'esta anotação já foi importada, mas o registro foi arquivado ou alterado depois.',
+  };
+}
+
+/** Troca o valor já registrado pelo do caderno; a versão anterior fica no histórico. */
+export async function replaceEntry(
+  entry: NotebookEntry,
+  current: CurrentRecord,
+  idempotencyKey: string,
+): Promise<SaveOutcome> {
+  try {
+    if (entry.kind === 'health') {
+      const { value, note } = observationBody(entry, '');
+      const change = { value, note };
+      await lifeApi.correct(
+        'health_observations',
+        current.id,
+        change,
+        idempotencyKey,
+        current.version,
+      );
+    } else {
+      if (entry.durationMinutes === null)
+        return { status: 'failed', message: 'Informe a duração em minutos.' };
+      const { durationMinutes, volume, distanceMeters, intensity, note } = trainingBody({
+        ...entry,
+        durationMinutes: entry.durationMinutes,
+      });
+      const change = { durationMinutes, volume, distanceMeters, intensity, note };
+      await lifeApi.correct(
+        'training_sessions',
+        current.id,
+        change,
+        idempotencyKey,
+        current.version,
+      );
+    }
+    return { status: 'saved' };
+  } catch (cause) {
     return { status: 'failed', message: failureMessage(cause) };
   }
 }

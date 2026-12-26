@@ -28,6 +28,7 @@ import {
   monthLabel,
   monthRange,
   parseMoneyToCents,
+  parseSignedMoneyToCents,
   savingsRate,
   shiftMonth,
 } from './money';
@@ -506,9 +507,9 @@ function Onboarding({
 
   async function start(event: FormEvent) {
     event.preventDefault();
-    const cents = parseMoneyToCents(balance);
+    const cents = parseSignedMoneyToCents(balance);
     if (cents === null) {
-      setError('Informe o saldo atual, como 1.250,00 (use 0 se não souber).');
+      setError('Informe o saldo atual, como 1.250,00 ou -80,00 (use 0 se não souber).');
       return;
     }
     setBusy(true);
@@ -569,11 +570,16 @@ function Onboarding({
         Saldo atual (R$)
         <input
           className={FIELD_CLASS}
-          inputMode="decimal"
+          // O teclado decimal do iOS não tem o sinal de menos.
+          inputMode="text"
           value={balance}
+          aria-describedby="saldo-dica"
           onChange={(event) => setBalance(event.target.value)}
         />
       </label>
+      <p id="saldo-dica" className="text-xs text-muted-foreground">
+        Conta no negativo? Comece com o sinal de menos: -80,00.
+      </p>
       {error !== null && (
         <p role="alert" className="text-sm text-destructive">
           {error}
