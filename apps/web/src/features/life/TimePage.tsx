@@ -32,7 +32,6 @@ const fields: readonly FieldDef[] = [
     key: 'durationMinutes',
     label: 'Duração (minutos)',
     type: 'number',
-    nullable: true,
     help: 'Obrigatória se não informar intervalo completo.',
   },
   { key: 'note', label: 'Observação', type: 'textarea', nullable: true },

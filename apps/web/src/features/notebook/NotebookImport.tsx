@@ -5,7 +5,14 @@ import { failureMessage, formatMinutes } from '@/features/life/shared-helpers';
 import { formatHealthValue, healthLabel } from './health-metrics';
 import { AEGIS_TRAINING_PROMPT } from './aegis-format';
 import { parseNotebook, type NotebookEntry, type ParseResult } from './parse';
-import { ensureHealthMetrics, isSavable, saveEntry } from './save';
+import {
+  ensureHealthMetrics,
+  isSavable,
+  replaceEntry,
+  saveEntry,
+  type CurrentRecord,
+  type SaveOutcome,
+} from './save';
 import { localDateString } from '@/features/finance/money';
 
 interface Row {
@@ -13,6 +20,23 @@ interface Row {
   readonly entry: NotebookEntry;
   readonly include: boolean;
   readonly result: 'saved' | 'duplicate' | string | null;
+  /** Já existe um registro diferente para o mesmo dia: a troca depende do usuário. */
+  readonly current?: CurrentRecord;
+}
+
+function outcomeChange(outcome: SaveOutcome): Partial<Row> {
+  if (outcome.status === 'different') {
+    const { current } = outcome;
+    return {
+      result: `já existe um registro diferente nesse dia (${current.description}).`,
+      current,
+      include: false,
+    };
+  }
+  return {
+    result: outcome.status === 'failed' ? outcome.message : outcome.status,
+    include: false,
+  };
 }
 
 function describeEntry(entry: NotebookEntry): string {
@@ -93,10 +117,7 @@ export function NotebookImport({
       for (const row of selected) {
         const outcome = await saveEntry(row.entry, metrics, crypto.randomUUID());
         if (outcome.status === 'saved') anySaved = true;
-        patch(row.id, {
-          result: outcome.status === 'failed' ? outcome.message : outcome.status,
-          include: false,
-        });
+        patch(row.id, outcomeChange(outcome));
       }
       if (anySaved) onSaved();
     } catch (cause) {
@@ -104,6 +125,21 @@ export function NotebookImport({
     } finally {
       setBusy(false);
     }
+  }
+
+  async function replace(row: Row) {
+    if (row.current === undefined) return;
+    setBusy(true);
+    const outcome = await replaceEntry(row.entry, row.current, crypto.randomUUID());
+    setRows((all) =>
+      all.map(({ current, ...item }) =>
+        item.id === row.id || current === undefined
+          ? { ...item, ...(item.id === row.id ? outcomeChange(outcome) : {}) }
+          : { ...item, current },
+      ),
+    );
+    if (outcome.status === 'saved') onSaved();
+    setBusy(false);
   }
 
   const done = rows.length > 0 && rows.every((row) => row.result !== null || !row.include);
@@ -205,6 +241,17 @@ export function NotebookImport({
                         ? 'Já estava registrado; nada foi duplicado.'
                         : `Não salvo: ${row.result}`}
                   </p>
+                )}
+                {row.current !== undefined && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="mt-2 ml-8"
+                    disabled={busy}
+                    onClick={() => void replace(row)}
+                  >
+                    Substituir pelo valor do caderno
+                  </Button>
                 )}
               </li>
             ))}

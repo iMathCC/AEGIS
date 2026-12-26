@@ -1,4 +1,4 @@
-import { LIFE_ALGORITHMS } from '@personal-os/domain';
+import { LIFE_ALGORITHMS, validationError } from '@personal-os/domain';
 import {
   createFinanceAccountSchema,
   createFinanceBalanceItemSchema,
@@ -68,6 +68,8 @@ export interface LifeAdapter {
   readonly importBatchColumn?: string;
   readonly toCreateColumns: (input: unknown) => LifeRow;
   readonly toUpdateColumns: (input: unknown) => LifeRow;
+  /** Campos que dependem do registro anterior, recalculados numa correção. */
+  readonly derive?: (previous: LifeRow, changes: LifeRow) => LifeRow;
   readonly toDto: (row: LifeRow) => unknown;
 }
 
@@ -128,7 +130,7 @@ const financeAccountsAdapter: LifeAdapter = {
     type: 'type',
     currency: 'currency',
     initial_balance_cents: 'initialBalanceCents',
-    initial_balance: 'initialBalanceCents',
+    saldo_inicial_centavos: 'initialBalanceCents',
     include_in_patrimony: 'includeInPatrimony',
     external_id: 'externalId',
   },
@@ -423,6 +425,8 @@ const healthObservationsAdapter: LifeAdapter = {
     data: 'date',
     value: 'value',
     valor: 'value',
+    unit: 'unit',
+    unidade: 'unit',
     note: 'note',
     observacao: 'note',
     external_id: 'externalId',
@@ -482,10 +486,10 @@ const trainingSessionsAdapter: LifeAdapter = {
     date: 'date',
     data: 'date',
     duration_minutes: 'durationMinutes',
-    duracao: 'durationMinutes',
+    duracao_minutos: 'durationMinutes',
     volume: 'volume',
     distance_meters: 'distanceMeters',
-    distancia: 'distanceMeters',
+    distancia_metros: 'distanceMeters',
     intensity: 'intensity',
     intensidade: 'intensity',
     note: 'note',
@@ -709,6 +713,34 @@ const readingNotesAdapter: LifeAdapter = {
     }),
 };
 
+/** Minutos entre dois instantes; `null` sem intervalo completo. */
+function intervalMinutes(startAt: unknown, endAt: unknown): number | null {
+  if (typeof startAt !== 'string' || typeof endAt !== 'string') return null;
+  return Math.round((Date.parse(endAt) - Date.parse(startAt)) / 60_000);
+}
+
+function durationOf(minutes: number | null): number {
+  if (minutes === null || minutes < 1 || minutes > 1_440) {
+    throw validationError('O intervalo precisa ter entre 1 minuto e 24 horas.');
+  }
+  return minutes;
+}
+
+/**
+ * Corrigir o intervalo recalcula a duração, mesmo que a tela reenvie a antiga. Valem a duração
+ * informada de novo e, se o intervalo só mudou de lugar, a duração já registrada (com pausas).
+ */
+function correctedDuration(previous: LifeRow, changes: LifeRow): LifeRow {
+  const { duration_minutes: informed } = changes;
+  if (informed !== undefined && informed !== previous.duration_minutes) return {};
+  const next = { ...previous, ...changes };
+  const minutes = intervalMinutes(next.start_at, next.end_at);
+  if (minutes === null || minutes === intervalMinutes(previous.start_at, previous.end_at)) {
+    return {};
+  }
+  return { duration_minutes: durationOf(minutes) };
+}
+
 const timeEntriesAdapter: LifeAdapter = {
   domain: 'time_entries',
   path: 'time/entries',
@@ -744,7 +776,7 @@ const timeEntriesAdapter: LifeAdapter = {
     end_at: 'endAt',
     fim: 'endAt',
     duration_minutes: 'durationMinutes',
-    duracao: 'durationMinutes',
+    duracao_minutos: 'durationMinutes',
     note: 'note',
     observacao: 'note',
     external_id: 'externalId',
@@ -754,9 +786,7 @@ const timeEntriesAdapter: LifeAdapter = {
     const input = createTimeEntrySchema.parse(raw);
     const duration =
       input.durationMinutes ??
-      (input.startAt !== undefined && input.endAt !== undefined
-        ? Math.round((Date.parse(input.endAt ?? '') - Date.parse(input.startAt ?? '')) / 60_000)
-        : 0);
+      durationOf(intervalMinutes(input.startAt ?? null, input.endAt ?? null));
     return {
       ...external(input.externalId),
       task_id: input.taskId ?? null,
@@ -783,6 +813,7 @@ const timeEntriesAdapter: LifeAdapter = {
     present(output, 'external_id', input.externalId);
     return output;
   },
+  derive: correctedDuration,
   toDto: (row) =>
     timeEntryDtoSchema.parse({
       ...commonRow(row),

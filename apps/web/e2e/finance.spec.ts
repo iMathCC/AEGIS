@@ -27,7 +27,7 @@ test.describe('Finanças — fluxo de uso diário', () => {
     await page.goto('/financas');
     const setup = page.getByRole('form', { name: 'Configurar finanças' });
     await expect(setup).toBeVisible();
-    await setup.getByLabel('Saldo atual (R$)').fill('1.000,00');
+    await setup.getByLabel('Saldo atual (R$)').fill('-1.000,00');
     await setup.getByRole('button', { name: 'Começar' }).click();
 
     const quick = page.getByRole('form', { name: 'Lançamento rápido' });
@@ -56,8 +56,8 @@ test.describe('Finanças — fluxo de uso diário', () => {
     await expect(summary).toContainText('R$ 3.000,00');
     await expect(summary).toContainText('R$ 25,90');
     await expect(page.getByText('Almoço E2E')).toBeVisible();
-    // Saldo = 1.000 + 3.000 − 25,90 = 3.974,10
-    await expect(page.getByText('R$ 3.974,10')).toBeVisible();
+    // Saldo = −1.000 + 3.000 − 25,90 = 1.974,10
+    await expect(page.getByText('R$ 1.974,10')).toBeVisible();
 
     // Orçamento: 100,00 em "Alimentação fora" com 25,90 gastos.
     const budget = page.getByRole('region', { name: 'Orçamento do mês' });
@@ -81,13 +81,13 @@ test.describe('Finanças — fluxo de uso diário', () => {
     await page.getByRole('button', { name: 'Excluir Salário E2E' }).click();
     await page.getByRole('button', { name: 'Confirmar exclusão' }).click();
     await expect(page.getByText('Salário E2E')).toHaveCount(0);
-    // Saldo = 1.000 − 120 = 880,00
-    await expect(page.getByText('R$ 880,00')).toBeVisible();
+    // Saldo = −1.000 − 120 = −1.120,00
+    await expect(page.getByText('-R$ 1.120,00')).toBeVisible();
 
     await page.reload();
     await expect(page.getByText('Almoço E2E')).toBeVisible();
     await expect(page.getByText('Salário E2E')).toHaveCount(0);
-    await expect(page.getByText('R$ 880,00')).toBeVisible();
+    await expect(page.getByText('-R$ 1.120,00')).toBeVisible();
     await expect(page.getByRole('region', { name: 'Orçamento do mês' })).toContainText(
       'Orçamento estourado',
     );

@@ -34,6 +34,14 @@ export function parseMoneyToCents(input: string): number | null {
   return cents;
 }
 
+/** Saldo pode ser negativo (cheque especial): aceita um sinal antes do valor ou do "R$". */
+export function parseSignedMoneyToCents(input: string): number | null {
+  const text = input.replace(/R\$/i, '').replace(/\s+/g, '');
+  if (!/^[-\u2212]/.test(text)) return parseMoneyToCents(text);
+  const cents = parseMoneyToCents(text.slice(1));
+  return cents === null || cents === 0 ? cents : -cents;
+}
+
 export function localDateString(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
