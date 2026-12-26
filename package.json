@@ -2,6 +2,7 @@
   "name": "personal-os",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "AEGIS — sistema pessoal de gestão e inteligência orientado por dados",
   "engines": {
