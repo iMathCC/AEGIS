@@ -1,6 +1,7 @@
 import { escapeLike } from '../../lib/like';
-import { and, inArray, sql, type SQL } from 'drizzle-orm';
+import { and, sql, type SQL } from 'drizzle-orm';
 import {
+  inList,
   auditStatement,
   goals,
   newId,
@@ -236,21 +237,21 @@ async function loadAssociations(
     ctx.db
       .select(STATUS_FIELDS)
       .from(tasks)
-      .where(sql`${inArray(tasks.projectId, ids)} AND ${tasks.deletedAt} IS NULL`)
+      .where(sql`${inList(tasks.projectId, ids)} AND ${tasks.deletedAt} IS NULL`)
       .orderBy(sql`${tasks.id} ASC`)
       .limit(ASSOCIATION_LIMIT) as Promise<StatusRow[]>,
     ctx.db
       .select(MILESTONE_FIELDS)
       .from(projectMilestones)
       .where(
-        sql`${inArray(projectMilestones.projectId, ids)} AND ${projectMilestones.deletedAt} IS NULL`,
+        sql`${inList(projectMilestones.projectId, ids)} AND ${projectMilestones.deletedAt} IS NULL`,
       )
       .orderBy(sql`${projectMilestones.position} ASC, ${projectMilestones.id} ASC`)
       .limit(ASSOCIATION_LIMIT) as Promise<MilestoneRow[]>,
     ctx.db
       .select({ projectId: projectGoals.projectId, goalId: projectGoals.goalId })
       .from(projectGoals)
-      .where(inArray(projectGoals.projectId, ids))
+      .where(inList(projectGoals.projectId, ids))
       .orderBy(sql`${projectGoals.goalId} ASC`)
       .limit(ASSOCIATION_LIMIT),
   ]);
@@ -422,7 +423,7 @@ async function assertGoalsExist(ctx: ProjectsContext, ids: readonly string[]): P
   const rows = await ctx.db
     .select({ id: goals.id })
     .from(goals)
-    .where(sql`${inArray(goals.id, unique)} AND ${goals.deletedAt} IS NULL`)
+    .where(sql`${inList(goals.id, unique)} AND ${goals.deletedAt} IS NULL`)
     .limit(unique.length);
   if (rows.length !== unique.length) throw notFound('Objetivo vinculado não encontrado.');
 }

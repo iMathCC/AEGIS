@@ -1,4 +1,5 @@
 export { assertRowChangedStatement, batchSql, createDb, type Database } from './client';
+export { inList } from './id-list';
 export { newId } from './ids';
 export * from './repositories/audit';
 export * from './repositories/auth';

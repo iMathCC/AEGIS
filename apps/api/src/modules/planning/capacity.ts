@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { newId } from '@personal-os/db';
+import { inList, newId } from '@personal-os/db';
 import {
   calculateCapacity,
   notFound,
@@ -196,10 +196,7 @@ export async function saveCapacityProfile(
         }
         if (unique.length > 0) {
           const rows = (await ctx.db.all(sql`
-            SELECT id FROM areas WHERE id IN (${sql.join(
-              unique.map((id) => sql`${id}`),
-              sql`, `,
-            )})
+            SELECT id FROM areas WHERE ${inList(sql`id`, unique)}
               AND deleted_at IS NULL LIMIT ${unique.length}
           `)) as { id: string }[];
           if (rows.length !== unique.length) throw notFound('Área de alocação não encontrada.');

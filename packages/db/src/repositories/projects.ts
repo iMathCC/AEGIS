@@ -1,5 +1,6 @@
-import { inArray, sql, type SQL } from 'drizzle-orm';
+import { sql, type SQL } from 'drizzle-orm';
 import { batchSql, type Database } from '../client';
+import { inList } from '../id-list';
 import { auditLog } from '../schema/operations';
 import { projectMilestones } from '../schema/project-milestones';
 import { projects } from '../schema/projects';
@@ -480,7 +481,7 @@ export function findProjectIdsByIds(db: Database, ids: readonly string[]): Promi
   return db
     .select({ id: projects.id })
     .from(projects)
-    .where(sql`${inArray(projects.id, [...ids])} AND ${projects.deletedAt} IS NULL`)
+    .where(sql`${inList(projects.id, ids)} AND ${projects.deletedAt} IS NULL`)
     .then((rows) => rows.map((row) => row.id));
 }
 

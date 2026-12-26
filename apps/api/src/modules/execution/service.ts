@@ -1,5 +1,6 @@
-import { and, inArray, sql, type SQL } from 'drizzle-orm';
+import { and, sql, type SQL } from 'drizzle-orm';
 import {
+  inList,
   auditLog,
   projectMilestones,
   projects,
@@ -395,7 +396,7 @@ async function entityRows(
             projectId: sql<string | null>`NULL`,
           })
           .from(projects)
-          .where(inArray(projects.id, projectIds))
+          .where(inList(projects.id, projectIds))
           .limit(projectIds.length),
     taskIds.length === 0
       ? Promise.resolve([])
@@ -407,7 +408,7 @@ async function entityRows(
             projectId: tasks.projectId,
           })
           .from(tasks)
-          .where(inArray(tasks.id, taskIds))
+          .where(inList(tasks.id, taskIds))
           .limit(taskIds.length),
     milestoneIds.length === 0
       ? Promise.resolve([])
@@ -419,7 +420,7 @@ async function entityRows(
             projectId: projectMilestones.projectId,
           })
           .from(projectMilestones)
-          .where(inArray(projectMilestones.id, milestoneIds))
+          .where(inList(projectMilestones.id, milestoneIds))
           .limit(milestoneIds.length),
   ]);
   const map = new Map<string, EntityRow>();

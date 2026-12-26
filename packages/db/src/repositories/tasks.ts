@@ -1,5 +1,6 @@
-import { inArray, sql, type SQL } from 'drizzle-orm';
+import { sql, type SQL } from 'drizzle-orm';
 import { batchSql, type Database } from '../client';
+import { inList } from '../id-list';
 import { projectMilestones } from '../schema/project-milestones';
 import { projects } from '../schema/projects';
 import { taskDependencies, tasks } from '../schema/tasks';
@@ -442,7 +443,7 @@ export function findTaskIdsByIds(db: Database, ids: readonly string[]): Promise<
   return db
     .select({ id: tasks.id })
     .from(tasks)
-    .where(sql`${inArray(tasks.id, [...ids])} AND ${tasks.deletedAt} IS NULL`)
+    .where(sql`${inList(tasks.id, ids)} AND ${tasks.deletedAt} IS NULL`)
     .then((rows) => rows.map((row) => row.id));
 }
 

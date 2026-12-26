@@ -46,6 +46,33 @@ export default tseslint.config(
     },
   },
   {
+    // O D1 aceita 100 parâmetros por consulta: lista de tamanho variável usa
+    // `inList` (packages/db/src/id-list.ts), que envia a lista em um só.
+    files: ['apps/api/src/**/*.ts', 'packages/db/src/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'drizzle-orm',
+              importNames: ['inArray', 'notInArray'],
+              message: 'Use inList de @personal-os/db: o D1 aceita só 100 parâmetros por consulta.',
+            },
+          ],
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "TaggedTemplateExpression[tag.name='sql'] TemplateElement[tail=false][value.raw=/\\bIN\\s*\\(?\\s*$/i]",
+          message: 'Use inList de @personal-os/db: o D1 aceita só 100 parâmetros por consulta.',
+        },
+      ],
+    },
+  },
+  {
     files: ['**/*.config.{ts,js}', 'eslint.config.js'],
     languageOptions: {
       globals: globals.node,
