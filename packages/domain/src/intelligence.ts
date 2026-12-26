@@ -349,158 +349,152 @@ function alert(input: Omit<IntelligenceAlert, 'algorithmVersion'>): Intelligence
   return { ...input, algorithmVersion: INTELLIGENCE_ALGORITHMS.alert };
 }
 
-/**
- * Alertas vêm apenas de fatos registrados. Limiares explícitos evitam transformar
- * qualquer variação negativa em alarme; quando a janela não tem observações, o
- * resultado é um alerta de dados insuficientes — nunca um alerta de desempenho.
- */
-export function buildAlerts(input: AlertInput): IntelligenceAlert[] {
-  if (!isLocalDate(input.date)) throw validationError('Data de referência inválida.');
+function goalAlerts(goal: AlertGoal, input: AlertInput): IntelligenceAlert[] {
+  if (goal.status !== 'active' && goal.status !== 'paused') return [];
   const result: IntelligenceAlert[] = [];
-
-  for (const goal of input.goals) {
-    if (goal.status !== 'active' && goal.status !== 'paused') continue;
-    const staleDays = daysSinceInstant(goal.lastUpdatedAt, input.nowMs);
-    if (staleDays >= GOAL_STALE_ALERT_DAYS) {
+  const staleDays = daysSinceInstant(goal.lastUpdatedAt, input.nowMs);
+  if (staleDays >= GOAL_STALE_ALERT_DAYS) {
+    result.push(
+      alert({
+        code: 'GOAL_STALE',
+        category: 'goal',
+        severity: staleDays >= 60 ? 'high' : 'medium',
+        title: `Objetivo sem atualização registrada: ${goal.title}`,
+        explanation:
+          'A última atualização registrada é antiga. A ausência de atualização não prova que o objetivo foi abandonado.',
+        evidence: [
+          { label: 'Dias desde a atualização', value: String(staleDays) },
+          {
+            label: 'Progresso registrado',
+            value: goal.progressPercent === null ? 'indisponível' : `${goal.progressPercent}%`,
+          },
+        ],
+        source: 'goals',
+        referenceDate: input.date,
+        recommendation: 'Revise o objetivo e registre o que mudou, se houver.',
+        href: `/objetivos/${goal.id}`,
+        entityId: goal.id,
+      }),
+    );
+  }
+  if (goal.linkedActions === 0 && staleDays >= 14) {
+    result.push(
+      alert({
+        code: 'GOAL_WITHOUT_ACTIONS',
+        category: 'goal',
+        severity: 'low',
+        title: `Objetivo sem ações ou projetos vinculados: ${goal.title}`,
+        explanation:
+          'Não há projeto ou tarefa vinculada no conjunto de dados lido. Isso pode significar planejamento pendente.',
+        evidence: [{ label: 'Ações vinculadas', value: '0' }],
+        source: 'goals',
+        referenceDate: input.date,
+        recommendation: 'Verifique se o objetivo precisa de uma próxima ação registrada.',
+        href: `/objetivos/${goal.id}`,
+        entityId: goal.id,
+      }),
+    );
+  }
+  if (goal.targetDate !== null) {
+    const remaining = daysBetweenLocal(input.date, goal.targetDate);
+    if (
+      remaining >= 0 &&
+      remaining <= DUE_SOON_DAYS &&
+      goal.progressPercent !== null &&
+      goal.progressPercent < 50
+    ) {
       result.push(
         alert({
-          code: 'GOAL_STALE',
+          code: 'GOAL_DUE_SOON_LOW_PROGRESS',
           category: 'goal',
-          severity: staleDays >= 60 ? 'high' : 'medium',
-          title: `Objetivo sem atualização registrada: ${goal.title}`,
+          severity: remaining <= 3 ? 'high' : 'medium',
+          title: `Prazo próximo com progresso registrado baixo: ${goal.title}`,
           explanation:
-            'A última atualização registrada é antiga. A ausência de atualização não prova que o objetivo foi abandonado.',
+            'A comparação usa apenas progresso registrado. Progresso indisponível é tratado como dado ausente, não como zero.',
           evidence: [
-            { label: 'Dias desde a atualização', value: String(staleDays) },
+            { label: 'Dias até o prazo', value: String(remaining) },
             {
               label: 'Progresso registrado',
-              value: goal.progressPercent === null ? 'indisponível' : `${goal.progressPercent}%`,
+              value: `${goal.progressPercent}%`,
             },
           ],
           source: 'goals',
           referenceDate: input.date,
-          recommendation: 'Revise o objetivo e registre o que mudou, se houver.',
+          recommendation: 'Escolha explicitamente o próximo passo ou revise o prazo.',
           href: `/objetivos/${goal.id}`,
           entityId: goal.id,
         }),
       );
     }
-    if (goal.linkedActions === 0 && staleDays >= 14) {
-      result.push(
-        alert({
-          code: 'GOAL_WITHOUT_ACTIONS',
-          category: 'goal',
-          severity: 'low',
-          title: `Objetivo sem ações ou projetos vinculados: ${goal.title}`,
-          explanation:
-            'Não há projeto ou tarefa vinculada no conjunto de dados lido. Isso pode significar planejamento pendente.',
-          evidence: [{ label: 'Ações vinculadas', value: '0' }],
-          source: 'goals',
-          referenceDate: input.date,
-          recommendation: 'Verifique se o objetivo precisa de uma próxima ação registrada.',
-          href: `/objetivos/${goal.id}`,
-          entityId: goal.id,
-        }),
-      );
-    }
-    if (goal.targetDate !== null) {
-      const remaining = daysBetweenLocal(input.date, goal.targetDate);
-      if (
-        remaining >= 0 &&
-        remaining <= DUE_SOON_DAYS &&
-        goal.progressPercent !== null &&
-        goal.progressPercent < 50
-      ) {
-        result.push(
-          alert({
-            code: 'GOAL_DUE_SOON_LOW_PROGRESS',
-            category: 'goal',
-            severity: remaining <= 3 ? 'high' : 'medium',
-            title: `Prazo próximo com progresso registrado baixo: ${goal.title}`,
-            explanation:
-              'A comparação usa apenas progresso registrado. Progresso indisponível é tratado como dado ausente, não como zero.',
-            evidence: [
-              { label: 'Dias até o prazo', value: String(remaining) },
-              {
-                label: 'Progresso registrado',
-                value: goal.progressPercent === null ? 'indisponível' : `${goal.progressPercent}%`,
-              },
-            ],
-            source: 'goals',
-            referenceDate: input.date,
-            recommendation: 'Escolha explicitamente o próximo passo ou revise o prazo.',
-            href: `/objetivos/${goal.id}`,
-            entityId: goal.id,
-          }),
-        );
-      }
-    }
   }
+  return result;
+}
 
-  for (const project of input.projects) {
-    if (project.status !== 'active' && project.status !== 'planned') continue;
-    if (
-      project.daysSinceActivity !== null &&
-      project.daysSinceActivity > PROJECT_STALL_ALERT_DAYS
-    ) {
-      result.push(
-        alert({
-          code: 'PROJECT_STALLED',
-          category: 'project',
-          severity: 'medium',
-          title: `Projeto sem movimentação registrada: ${project.title}`,
-          explanation: 'A data é a última movimentação registrada no projeto ou em suas entidades.',
-          evidence: [
-            { label: 'Dias sem movimentação', value: String(project.daysSinceActivity) },
-            { label: 'Limiar', value: `${PROJECT_STALL_ALERT_DAYS} dias` },
-          ],
-          source: 'projects',
-          referenceDate: input.date,
-          recommendation: 'Retome o projeto com uma ação concreta ou arquive a intenção.',
-          href: `/projetos/${project.id}`,
-          entityId: project.id,
-        }),
-      );
-    }
-    if (project.overdueTasks > 0 || project.overdueMilestones > 0) {
-      result.push(
-        alert({
-          code: 'PROJECT_OVERDUE_WORK',
-          category: 'project',
-          severity: project.overdueTasks >= TASK_ACCUMULATION_ALERT ? 'high' : 'medium',
-          title: `Prazos vencidos em ${project.title}`,
-          explanation: 'Contagem de tarefas e marcos com prazo anterior à data de referência.',
-          evidence: [
-            { label: 'Tarefas vencidas', value: String(project.overdueTasks) },
-            { label: 'Marcos vencidos', value: String(project.overdueMilestones) },
-          ],
-          source: 'projects',
-          referenceDate: input.date,
-          recommendation: 'Replaneje os prazos ou conclua o trabalho pendente.',
-          href: `/projetos/${project.id}`,
-          entityId: project.id,
-        }),
-      );
-    }
-    if (project.blockedTasks > 0) {
-      result.push(
-        alert({
-          code: 'PROJECT_BLOCKED',
-          category: 'project',
-          severity: 'medium',
-          title: `Projeto com tarefas bloqueadas: ${project.title}`,
-          explanation: 'Existem tarefas bloqueadas manualmente ou por dependência não concluída.',
-          evidence: [{ label: 'Tarefas bloqueadas', value: String(project.blockedTasks) }],
-          source: 'projects',
-          referenceDate: input.date,
-          recommendation: 'Resolva a dependência ou o bloqueio antes de iniciar novo trabalho.',
-          href: `/projetos/${project.id}`,
-          entityId: project.id,
-        }),
-      );
-    }
+function projectAlerts(project: AlertProject, input: AlertInput): IntelligenceAlert[] {
+  if (project.status !== 'active' && project.status !== 'planned') return [];
+  const result: IntelligenceAlert[] = [];
+  if (project.daysSinceActivity !== null && project.daysSinceActivity > PROJECT_STALL_ALERT_DAYS) {
+    result.push(
+      alert({
+        code: 'PROJECT_STALLED',
+        category: 'project',
+        severity: 'medium',
+        title: `Projeto sem movimentação registrada: ${project.title}`,
+        explanation: 'A data é a última movimentação registrada no projeto ou em suas entidades.',
+        evidence: [
+          { label: 'Dias sem movimentação', value: String(project.daysSinceActivity) },
+          { label: 'Limiar', value: `${PROJECT_STALL_ALERT_DAYS} dias` },
+        ],
+        source: 'projects',
+        referenceDate: input.date,
+        recommendation: 'Retome o projeto com uma ação concreta ou arquive a intenção.',
+        href: `/projetos/${project.id}`,
+        entityId: project.id,
+      }),
+    );
   }
+  if (project.overdueTasks > 0 || project.overdueMilestones > 0) {
+    result.push(
+      alert({
+        code: 'PROJECT_OVERDUE_WORK',
+        category: 'project',
+        severity: project.overdueTasks >= TASK_ACCUMULATION_ALERT ? 'high' : 'medium',
+        title: `Prazos vencidos em ${project.title}`,
+        explanation: 'Contagem de tarefas e marcos com prazo anterior à data de referência.',
+        evidence: [
+          { label: 'Tarefas vencidas', value: String(project.overdueTasks) },
+          { label: 'Marcos vencidos', value: String(project.overdueMilestones) },
+        ],
+        source: 'projects',
+        referenceDate: input.date,
+        recommendation: 'Replaneje os prazos ou conclua o trabalho pendente.',
+        href: `/projetos/${project.id}`,
+        entityId: project.id,
+      }),
+    );
+  }
+  if (project.blockedTasks > 0) {
+    result.push(
+      alert({
+        code: 'PROJECT_BLOCKED',
+        category: 'project',
+        severity: 'medium',
+        title: `Projeto com tarefas bloqueadas: ${project.title}`,
+        explanation: 'Existem tarefas bloqueadas manualmente ou por dependência não concluída.',
+        evidence: [{ label: 'Tarefas bloqueadas', value: String(project.blockedTasks) }],
+        source: 'projects',
+        referenceDate: input.date,
+        recommendation: 'Resolva a dependência ou o bloqueio antes de iniciar novo trabalho.',
+        href: `/projetos/${project.id}`,
+        entityId: project.id,
+      }),
+    );
+  }
+  return result;
+}
 
+function taskAlerts(input: AlertInput): IntelligenceAlert[] {
+  const result: IntelligenceAlert[] = [];
   const overdueTasks = input.tasks.filter((task) => task.overdue);
   if (overdueTasks.length >= TASK_ACCUMULATION_ALERT) {
     result.push(
@@ -541,24 +535,26 @@ export function buildAlerts(input: AlertInput): IntelligenceAlert[] {
       }),
     );
   }
+  return result;
+}
 
+function studyAlerts(input: AlertInput): IntelligenceAlert[] {
+  const result: IntelligenceAlert[] = [];
   const { currentStudy, previousStudy } = input;
   if (
     currentStudy.observedDays >= MIN_OBSERVED_DAYS_FOR_DROP &&
     previousStudy.observedDays >= MIN_OBSERVED_DAYS_FOR_DROP
   ) {
     const previous = previousStudy.minutes;
+    // Com base zero não há queda: `absolute` fica abaixo do mínimo e nada é dividido por zero.
     const absolute = previous - currentStudy.minutes;
-    const percent = previous === 0 ? null : (absolute / previous) * 100;
-    if (
-      absolute >= STUDY_DROP_MIN_MINUTES &&
-      (percent === null || percent >= STUDY_DROP_MIN_PERCENT)
-    ) {
+    const percent = (absolute / previous) * 100;
+    if (absolute >= STUDY_DROP_MIN_MINUTES && percent >= STUDY_DROP_MIN_PERCENT) {
       result.push(
         alert({
           code: 'STUDY_TIME_DROP',
           category: 'study',
-          severity: (percent ?? 100) >= 50 ? 'high' : 'medium',
+          severity: percent >= 50 ? 'high' : 'medium',
           title: 'Redução registrada no tempo de estudo',
           explanation:
             'Comparação entre janelas com observações suficientes. Ausência de registro não é contabilizada como estudo zerado.',
@@ -567,7 +563,7 @@ export function buildAlerts(input: AlertInput): IntelligenceAlert[] {
             { label: 'Minutos na janela atual', value: String(currentStudy.minutes) },
             {
               label: 'Variação percentual',
-              value: percent === null ? 'indefinida (base zero)' : `${Math.round(percent)}%`,
+              value: `${Math.round(percent)}%`,
             },
           ],
           source: 'study_sessions',
@@ -579,6 +575,22 @@ export function buildAlerts(input: AlertInput): IntelligenceAlert[] {
       );
     }
   }
+  return result;
+}
+
+/**
+ * Alertas vêm apenas de fatos registrados. Limiares explícitos evitam transformar
+ * qualquer variação negativa em alarme; quando a janela não tem observações, o
+ * resultado é um alerta de dados insuficientes — nunca um alerta de desempenho.
+ */
+export function buildAlerts(input: AlertInput): IntelligenceAlert[] {
+  if (!isLocalDate(input.date)) throw validationError('Data de referência inválida.');
+  const result: IntelligenceAlert[] = [
+    ...input.goals.flatMap((goal) => goalAlerts(goal, input)),
+    ...input.projects.flatMap((project) => projectAlerts(project, input)),
+    ...taskAlerts(input),
+    ...studyAlerts(input),
+  ];
 
   if (!input.truncated && input.sourcesWithData.length === 0) {
     result.push(
