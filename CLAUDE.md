@@ -145,7 +145,7 @@ Código local, código no GitHub, código implantado e estado do D1 são coisas 
 
 # 8. Dependências e segurança contínua
 
-- CI roda `npm audit --audit-level=high`; CodeQL e Dependabot estão ativos (gratuitos). As vulnerabilidades moderadas restantes são só de build (`glob`/`minimatch` via `workbox-build`); o conserto oferecido exige `--force`: avalie antes, não aplique às cegas.
+- CI roda `npm audit --audit-level=high`; CodeQL e Dependabot estão ativos (gratuitos). O audit está zerado (26/12/2026) com um override de `glob` para o `workbox-build`; remova-o quando o `workbox-build` passar a exigir uma versão corrigida, conferindo o precache (`npm run verify:pwa`). Não use `--force` sem avaliar.
 - Auditorias de código periódicas: SQL parametrizado, XSS, autorização por rota, cookies, segredos, CI, erros. Registrar achados e correções em `docs/quality/`.
 - Rotina de operação (backup, saúde da produção, recuperação de acesso): `docs/operations/OPERACAO_DIARIA.md`. Um workflow agendado verifica a produção a cada 6 horas.
 
