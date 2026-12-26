@@ -89,11 +89,8 @@ function stateFromPlanExec(input: {
   return 'partially_executed';
 }
 
-export function buildPlanningExecution(input: PlanningExecutionInput): PlanningExecutionResult {
-  const { periods, facts, tasks, timezone } = input;
+function taskItem({ periods, facts, tasks }: PlanningExecutionInput): PlanningExecutionItem {
   const period = periods.current;
-  const limitations: string[] = [];
-
   // Tarefas: compromisso planejado = tarefa com vencimento no período (planejamento explícito).
   // Execução = tarefas com vencimento no período concluídas.
   const dueInPeriod = tasks.filter((t) => inPeriod(t.dueDate, period));
@@ -102,7 +99,7 @@ export function buildPlanningExecution(input: PlanningExecutionInput): PlanningE
   const taskPlanned = hasTaskPlan ? dueInPeriod.length : null;
   const hasTaskExecRecord = hasTaskPlan || facts.tasksCompleted > 0;
   // Se não há tarefas com vencimento no período, não inferimos plano; reportamos execução observada separadamente.
-  const taskItem: PlanningExecutionItem = {
+  return {
     id: 'tasks-due-period',
     label: 'Compromissos com prazo no período',
     definition:
@@ -139,7 +136,27 @@ export function buildPlanningExecution(input: PlanningExecutionInput): PlanningE
     comparable: hasTaskPlan,
     fulfillmentPercent: hasTaskPlan ? pct(dueCompleted.length, dueInPeriod.length) : null,
   };
+}
 
+function capacityState(
+  facts: PlanningExecutionInput['facts'],
+  comparable: boolean,
+): PlanningExecutionState {
+  if (facts.capacityWeeklyMinutes === null || facts.timeObservations === 0) {
+    return 'insufficient_evidence';
+  }
+  if (!comparable) return 'not_applicable';
+  return stateFromPlanExec({
+    hasExplicitPlan: true,
+    hasExecutionRecord: true,
+    comparable: true,
+    planned: facts.capacityWeeklyMinutes,
+    executed: facts.timeMinutes,
+  });
+}
+
+function capacityItem({ periods, facts }: PlanningExecutionInput): PlanningExecutionItem {
+  const period = periods.current;
   // Capacidade: configurada, não alocação planejada explícita para período arbitrário.
   const capWeekly = facts.capacityWeeklyMinutes;
   const hasCap = capWeekly !== null;
@@ -149,24 +166,12 @@ export function buildPlanningExecution(input: PlanningExecutionInput): PlanningE
   // exceto quando período tem exatamente 7 dias.
   const capComparable = hasCap && periodDays === 7;
   const capPlanned = capComparable ? capWeekly : null;
-  const capItem: PlanningExecutionItem = {
+  return {
     id: 'capacity-vs-time',
     label: 'Capacidade configurada vs tempo registrado',
     definition:
       'Capacidade semanal configurada pelo usuário comparada ao tempo efetivamente registrado. Capacidade configurada não é alocação planejada por compromisso.',
-    state: !hasCap
-      ? 'insufficient_evidence'
-      : !facts.timeObservations
-        ? 'insufficient_evidence'
-        : capComparable
-          ? stateFromPlanExec({
-              hasExplicitPlan: true,
-              hasExecutionRecord: true,
-              comparable: true,
-              planned: capPlanned,
-              executed: facts.timeMinutes,
-            })
-          : 'not_applicable',
+    state: capacityState(facts, capComparable),
     plannedValue: capPlanned,
     executedValue: facts.timeObservations > 0 ? facts.timeMinutes : null,
     unit: 'minutos',
@@ -175,11 +180,7 @@ export function buildPlanningExecution(input: PlanningExecutionInput): PlanningE
     formula: capComparable
       ? 'planejado = capacity_profiles.weekly_minutes (período de 7 dias); executado = sum(time_entries.duration_minutes in period)'
       : 'capacidade declarada = capacity_profiles.weekly_minutes (semanal); executado = sum(time_entries.duration_minutes in period); percentual suprimido por base/período não equivalente',
-    coverage: hasCap
-      ? facts.timeObservations > 0
-        ? Math.min(1, facts.timeObservations / Math.max(1, periodDays))
-        : 0
-      : null,
+    coverage: hasCap ? Math.min(1, facts.timeObservations / Math.max(1, periodDays)) : null,
     confidence: hasCap && facts.timeObservations > 0 ? 0.7 : 0.3,
     missing: [
       ...(hasCap ? [] : ['capacidade configurada']),
@@ -203,10 +204,13 @@ export function buildPlanningExecution(input: PlanningExecutionInput): PlanningE
         ? pct(facts.timeMinutes, capWeekly)
         : null,
   };
+}
 
+function studyItem({ periods, facts }: PlanningExecutionInput): PlanningExecutionItem {
+  const period = periods.current;
   // Estudos: sem meta/plano explícito no DTO atual -> not_planned/insufficient_evidence.
   const studyHasExec = facts.studySessions > 0 || facts.studyMinutes > 0;
-  const studyItem: PlanningExecutionItem = {
+  return {
     id: 'study-recorded',
     label: 'Estudo registrado no período',
     definition:
@@ -219,7 +223,9 @@ export function buildPlanningExecution(input: PlanningExecutionInput): PlanningE
     source: ['study_sessions'],
     formula:
       'executado = sum(study_sessions.duration_minutes in period); planejado = ausente (sem meta explícita)',
-    coverage: studyHasExec ? Math.min(1, facts.studySessions / Math.max(1, periodDays)) : 0,
+    coverage: studyHasExec
+      ? Math.min(1, facts.studySessions / Math.max(1, periods.currentDays))
+      : 0,
     confidence: studyHasExec ? 0.8 : 0.2,
     missing: [
       ...(studyHasExec ? [] : ['sessões de estudo no período']),
@@ -237,10 +243,13 @@ export function buildPlanningExecution(input: PlanningExecutionInput): PlanningE
     comparable: false,
     fulfillmentPercent: null,
   };
+}
 
+function reviewItem({ periods, facts }: PlanningExecutionInput): PlanningExecutionItem {
+  const period = periods.current;
   // Revisões semanais: execução observada, plano explícito ausente.
   const reviewHasExec = facts.weeklyReviewCount > 0;
-  const reviewItem: PlanningExecutionItem = {
+  return {
     id: 'weekly-reviews',
     label: 'Revisões semanais registradas',
     definition:
@@ -267,18 +276,18 @@ export function buildPlanningExecution(input: PlanningExecutionInput): PlanningE
     comparable: false,
     fulfillmentPercent: null,
   };
+}
 
-  limitations.push(
-    'Planejamento explícito só é considerado quando há compromisso/meta registrada; capacidade configurada é tratada separadamente.',
-    'Percentuais são suprimidos quando bases/períodos/unidades não são equivalentes.',
-    'Ausência de registro não é convertida em zero quando a cobertura é desconhecida.',
-  );
-
+export function buildPlanningExecution(input: PlanningExecutionInput): PlanningExecutionResult {
   return {
-    period,
-    timezone,
-    items: [taskItem, capItem, studyItem, reviewItem],
-    limitations: [...new Set(limitations)],
+    period: input.periods.current,
+    timezone: input.timezone,
+    items: [taskItem(input), capacityItem(input), studyItem(input), reviewItem(input)],
+    limitations: [
+      'Planejamento explícito só é considerado quando há compromisso/meta registrada; capacidade configurada é tratada separadamente.',
+      'Percentuais são suprimidos quando bases/períodos/unidades não são equivalentes.',
+      'Ausência de registro não é convertida em zero quando a cobertura é desconhecida.',
+    ],
     algorithmVersion: PLANNING_EXECUTION_ALGORITHM_VERSION,
   };
 }
