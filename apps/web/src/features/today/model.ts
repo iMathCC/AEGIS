@@ -423,7 +423,7 @@ export function taskStatusLabel(status: TaskStatus): string {
   }
 }
 
-export function deriveDailyReview(input: {
+interface DailyReviewInput {
   readonly indicators: readonly DayIndicator[];
   readonly execution: ExecutionDashboardData | null;
   readonly intelligence: IntelligenceDashboardData | null;
@@ -431,78 +431,92 @@ export function deriveDailyReview(input: {
   readonly priorities: readonly PriorityItem[];
   readonly tasks?: readonly TaskDto[];
   readonly today?: string;
-}): DailyReviewGroups {
+}
+
+function reviewIndicators(indicators: readonly DayIndicator[]) {
   const facts: string[] = [];
-  const calculations: string[] = [];
   const limitations: string[] = [];
+  for (const { id, label, state, value } of indicators) {
+    if (id === 'committed' || id === 'alerts' || state === 'loading') continue;
+    if (state === 'unavailable') limitations.push(`${label}: dado indisponível.`);
+    else facts.push(`${label}: ${value ?? 0}.`);
+  }
+  return { facts, limitations };
+}
+
+function dueLabel(dueDate: string | null, today: string): string {
+  if (dueDate === null) return '';
+  return dueDate === today ? ' (vence hoje)' : ` (prazo ${dueDate})`;
+}
+
+function reviewTasks(tasks: readonly TaskDto[], today: string | null) {
   const planned: string[] = [];
   const executed: string[] = [];
   const pending: string[] = [];
-
-  for (const indicator of input.indicators) {
-    if (indicator.id === 'committed' || indicator.id === 'alerts') continue;
-    if (indicator.state === 'ready' || indicator.state === 'empty') {
-      facts.push(`${indicator.label}: ${indicator.value ?? 0}.`);
-    } else if (indicator.state !== 'loading') {
-      limitations.push(`${indicator.label}: dado indisponível.`);
-    }
+  if (tasks.length === 0 || today === null) {
+    const limitations = ['Lista de tarefas não disponível para comparar planejamento e execução.'];
+    return { planned, executed, pending, limitations };
   }
-
-  const tasks = input.tasks ?? [];
-  const today = input.today ?? input.execution?.date ?? null;
-  if (tasks.length > 0 && today !== null) {
-    for (const task of tasks) {
-      const due =
-        task.dueDate === today ? ' (vence hoje)' : task.dueDate ? ` (prazo ${task.dueDate})` : '';
-      if (task.status === 'completed') {
-        executed.push(`${task.title}${due}.`);
-      } else if (task.status !== 'cancelled') {
-        const label = `${task.title}${due} · ${taskStatusLabel(task.status)}${task.overdue ? ' · atrasada' : ''}`;
-        if (task.dueDate === today || task.status === 'in_progress' || task.overdue) {
-          planned.push(`${label}.`);
-        }
-        pending.push(`${label}.`);
-      }
+  for (const task of tasks) {
+    const title = `${task.title}${dueLabel(task.dueDate, today)}`;
+    if (task.status === 'completed') executed.push(`${title}.`);
+    if (task.status === 'completed' || task.status === 'cancelled') continue;
+    const label = `${title} · ${taskStatusLabel(task.status)}${task.overdue ? ' · atrasada' : ''}.`;
+    if (task.dueDate === today || task.status === 'in_progress' || task.overdue) {
+      planned.push(label);
     }
-    if (planned.length === 0) {
-      limitations.push(
-        'Nenhuma tarefa prevista para hoje foi identificada nos dados consultados; use as tarefas pendentes como referência.',
-      );
-    }
-  } else {
-    limitations.push('Lista de tarefas não disponível para comparar planejamento e execução.');
+    pending.push(label);
   }
+  const limitations =
+    planned.length > 0
+      ? []
+      : [
+          'Nenhuma tarefa prevista para hoje foi identificada nos dados consultados; use as tarefas pendentes como referência.',
+        ];
+  return { planned, executed, pending, limitations };
+}
 
-  const next = input.execution?.nextAction;
-  if (next !== undefined && next !== null) {
+function reviewCalculations({ execution, capacity, intelligence }: DailyReviewInput): string[] {
+  const calculations: string[] = [];
+  const next = execution?.nextAction ?? null;
+  if (next !== null) {
     calculations.push(
       `Próxima ação: pontuação ${next.score}, motivos ${next.reasonCodes.join(', ') || 'sem código adicional'}, regra ${next.algorithmVersion}.`,
     );
   }
-  if (input.capacity !== null) {
+  if (capacity !== null) {
     calculations.push(
-      `Capacidade: ${input.capacity.availableMinutes} min disponíveis, ${input.capacity.committedMinutes} min comprometidos por estimativa, ${input.capacity.remainingMinutes} min restantes (regra ${input.capacity.algorithmVersion}).`,
+      `Capacidade: ${capacity.availableMinutes} min disponíveis, ${capacity.committedMinutes} min comprometidos por estimativa, ${capacity.remainingMinutes} min restantes (regra ${capacity.algorithmVersion}).`,
+      ...capacity.warnings,
     );
-    if (input.capacity.warnings.length > 0) calculations.push(...input.capacity.warnings);
   }
-  for (const metric of (input.intelligence?.metrics ?? []).slice(0, 6)) {
+  for (const metric of (intelligence?.metrics ?? []).slice(0, 6)) {
     calculations.push(`${metric.name}: ${metric.value ?? 'sem dados'} ${metric.unit}.`);
   }
-  for (const source of input.intelligence?.coverage.sources ?? []) {
-    if (source.recordCount === 0) limitations.push(`Sem registros em ${source.label}.`);
-  }
-  if (input.intelligence?.truncated === true || input.execution?.truncated === true) {
+  return calculations;
+}
+
+function reviewCoverage({ execution, intelligence }: DailyReviewInput): string[] {
+  const limitations = (intelligence?.coverage.sources ?? [])
+    .filter((source) => source.recordCount === 0)
+    .map((source) => `Sem registros em ${source.label}.`);
+  if (intelligence?.truncated === true || execution?.truncated === true) {
     limitations.push('A consulta foi parcial; faltam dados para uma conclusão completa.');
   }
+  return limitations;
+}
 
+export function deriveDailyReview(input: DailyReviewInput): DailyReviewGroups {
+  const indicators = reviewIndicators(input.indicators);
+  const tasks = reviewTasks(input.tasks ?? [], input.today ?? input.execution?.date ?? null);
   return {
-    facts,
-    calculations,
+    facts: indicators.facts,
+    calculations: reviewCalculations(input),
     recommendations: [...input.priorities],
-    limitations,
-    planned,
-    executed,
-    pending,
+    limitations: [...indicators.limitations, ...tasks.limitations, ...reviewCoverage(input)],
+    planned: tasks.planned,
+    executed: tasks.executed,
+    pending: tasks.pending,
   };
 }
 
