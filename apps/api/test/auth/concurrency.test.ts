@@ -4,7 +4,14 @@ import type {
 } from '@simplewebauthn/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { all, executeSql } from '../db/helpers';
-import { bodyOf, newClient, performSetup, reauthWith, resetAuthDatabase } from './helpers';
+import {
+  bodyOf,
+  loginWith,
+  newClient,
+  performSetup,
+  reauthWith,
+  resetAuthDatabase,
+} from './helpers';
 
 beforeEach(async () => {
   await resetAuthDatabase();
@@ -144,6 +151,161 @@ describe('concorrência e atomicidade', () => {
         sessions.some((session) => session.id === audit.entity_id && session.revoked_at !== null),
       ),
     ).toBe(true);
+  });
+});
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function daysFromNow(days: number): string {
+  return new Date(Date.now() + days * DAY_MS).toISOString();
+}
+
+/**
+ * Troca as sessões do usuário por `count` sessões não revogadas com as datas
+ * dadas. Dentro do grupo, a de índice 0 é a menos usada. Grupos vencidos vêm
+ * antes dos ativos: o gatilho recusa qualquer inserção com 10 não vencidas.
+ */
+async function replaceSessions(
+  userId: string,
+  groups: Array<{ prefix: string; count: number; created: number; seen: number; expires: number }>,
+): Promise<void> {
+  await executeSql(`DELETE FROM sessions WHERE user_id = '${userId}'`);
+  for (const { prefix, count, created, seen, expires } of groups) {
+    for (let index = 0; index < count; index += 1) {
+      const id = `${prefix}-${index}`;
+      await executeSql(
+        `INSERT INTO sessions (id, user_id, token_hash, created_at, last_seen_at, expires_at)
+         VALUES ('${id}', '${userId}', '${await sha256Of(id)}', '${daysFromNow(created)}', '${daysFromNow(seen + index / 100)}', '${daysFromNow(expires)}')`,
+      );
+    }
+  }
+}
+
+const EXPIRED = { prefix: 'expired', created: -91, seen: -2, expires: -1 };
+const IDLE = { prefix: 'idle', created: -40, seen: -31, expires: 50 };
+const ACTIVE = { prefix: 'active', created: -5, seen: -1, expires: 85 };
+
+function unrevokedSessions(userId: string): Promise<Array<{ id: string }>> {
+  return all<{ id: string }>(
+    'SELECT id FROM sessions WHERE user_id = ? AND revoked_at IS NULL',
+    userId,
+  );
+}
+
+function revocationAudits(): Promise<Array<{ entity_id: string; actor_type: string }>> {
+  return all<{ entity_id: string; actor_type: string }>(
+    "SELECT entity_id, actor_type FROM audit_log WHERE entity_type = 'session' AND action = 'session_revoke' ORDER BY entity_id",
+  );
+}
+
+describe('login com sessões não revogadas que já não valem', () => {
+  it.each([
+    ['vencidas', EXPIRED],
+    ['inativas há mais de 30 dias', IDLE],
+  ])('entra com 10 sessões %s e audita cada revogação', async (_label, group) => {
+    const setup = await performSetup();
+    await replaceSessions(setup.userId, [{ ...group, count: 10 }]);
+
+    const response = await loginWith(await newClient('203.0.113.80'), setup.authenticator);
+    expect(response.status).toBe(200);
+
+    const remaining = await unrevokedSessions(setup.userId);
+    expect(remaining).toHaveLength(1);
+    expect(remaining[0]?.id.startsWith(group.prefix)).toBe(false);
+    expect(await revocationAudits()).toEqual(
+      Array.from({ length: 10 }, (_, index) => ({
+        entity_id: `${group.prefix}-${index}`,
+        actor_type: 'system',
+      })),
+    );
+  });
+
+  it('não encerra sessões ativas quando basta retirar as que não valem', async () => {
+    const setup = await performSetup();
+    await replaceSessions(setup.userId, [
+      { ...EXPIRED, count: 3 },
+      { ...IDLE, count: 2 },
+      { ...ACTIVE, count: 5 },
+    ]);
+
+    const response = await loginWith(await newClient('203.0.113.81'), setup.authenticator);
+    expect(response.status).toBe(200);
+
+    const remaining = (await unrevokedSessions(setup.userId)).map((row) => row.id);
+    expect(remaining).toHaveLength(6);
+    expect(remaining.filter((id) => id.startsWith('active-'))).toHaveLength(5);
+    expect((await revocationAudits()).map((row) => row.entity_id)).toEqual([
+      'expired-0',
+      'expired-1',
+      'expired-2',
+      'idle-0',
+      'idle-1',
+    ]);
+  });
+
+  it.each([
+    {
+      caso: '9 ativas e 1 vencida',
+      groups: [
+        { ...EXPIRED, count: 1 },
+        { ...ACTIVE, count: 9 },
+      ],
+      revoked: ['expired-0'],
+    },
+    {
+      caso: '9 ativas e 1 inativa',
+      groups: [
+        { ...IDLE, count: 1 },
+        { ...ACTIVE, count: 9 },
+      ],
+      revoked: ['idle-0'],
+    },
+    {
+      caso: '10 ativas e 1 vencida',
+      groups: [
+        { ...EXPIRED, count: 1 },
+        { ...ACTIVE, count: 10 },
+      ],
+      revoked: ['active-0', 'expired-0'],
+    },
+  ])('com $caso, entra e revoga só o necessário', async ({ groups, revoked }) => {
+    const setup = await performSetup();
+    await replaceSessions(setup.userId, groups);
+
+    const response = await loginWith(await newClient('203.0.113.82'), setup.authenticator);
+    expect(response.status).toBe(200);
+
+    const revokedRows = await all<{ id: string }>(
+      'SELECT id FROM sessions WHERE user_id = ? AND revoked_at IS NOT NULL ORDER BY id',
+      setup.userId,
+    );
+    expect(revokedRows.map((row) => row.id)).toEqual(revoked);
+    expect((await revocationAudits()).map((row) => row.entity_id)).toEqual(revoked);
+    expect(await unrevokedSessions(setup.userId)).toHaveLength(10);
+  });
+
+  it('audita cada revogação uma única vez sob logins concorrentes', async () => {
+    const setup = await performSetup();
+    await replaceSessions(setup.userId, [{ ...EXPIRED, count: 10 }]);
+    const clients = await Promise.all(
+      Array.from({ length: 4 }, (_, index) => newClient(`203.0.113.${90 + index}`)),
+    );
+    const payloads: LoginPayload[] = [];
+    for (const client of clients) {
+      payloads.push(await prepareLogin(client, setup.authenticator));
+    }
+
+    const responses = await Promise.all(
+      clients.map((client, index) =>
+        client.request('/auth/login/verify', { method: 'POST', json: payloads[index] }),
+      ),
+    );
+    expect(responses.map((response) => response.status)).toEqual([200, 200, 200, 200]);
+
+    expect(await unrevokedSessions(setup.userId)).toHaveLength(4);
+    const audited = (await revocationAudits()).map((row) => row.entity_id);
+    expect(audited).toHaveLength(10);
+    expect(new Set(audited).size).toBe(10);
   });
 });
 

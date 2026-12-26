@@ -17,6 +17,7 @@ import {
   RATE_LIMIT_RULES,
   RECOVERY_CODE_BYTES,
   selectLruRevocations,
+  selectStaleSessions,
   shouldRefreshLastSeen,
   summarizeUserAgent,
   trustedCounter,
@@ -55,6 +56,14 @@ describe('regras de sessão', () => {
     const invalid = session('x', 'not-a-date');
 
     expect(selectLruRevocations([revoked, expired, idle, invalid], NOW)).toEqual([]);
+
+    // As já revogadas ficam de fora; as ativas nunca são tratadas como vencidas.
+    const active = session('a', '2026-11-20T11:00:00.000Z');
+    expect(selectStaleSessions([revoked, expired, idle, invalid, active], NOW)).toEqual([
+      'e',
+      'i',
+      'x',
+    ]);
   });
 
   it('atualiza last_seen após uma hora', () => {

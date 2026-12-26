@@ -842,7 +842,7 @@ Token temporário para registro de nova passkey durante recuperação.
 
 `id` PK (UUIDv7), `type` CHECK(`registration`,`authentication`), `purpose` NULL ou CHECK(`setup`,`login`,`recovery_register_passkey`), `challenge` TEXT, `user_id` NULL FK users (`ON DELETE CASCADE`), `user_handle` TEXT NULL, `expires_at` NOT NULL e maior que `created_at`, `consumed_at` NULL, `created_at`. Índices `idx_auth_challenges_expiry` e `idx_auth_challenges_user`. TTL 5–10 min, uso único por propósito.
 
-**Limite de sessões:** `idx_sessions_lru(user_id, last_seen_at) WHERE revoked_at IS NULL` suporta a revogação da sessão menos recentemente usada. O trigger `sessions_active_limit` aborta uma 11ª sessão ativa como rede de segurança; a revogação auditada é feita pelo serviço no mesmo `db.batch()`.
+**Limite de sessões:** `idx_sessions_lru(user_id, last_seen_at) WHERE revoked_at IS NULL` suporta a revogação da sessão menos recentemente usada. O trigger `sessions_active_limit` aborta uma 11ª sessão ativa como rede de segurança; a revogação auditada é feita pelo serviço no mesmo `db.batch()`. O guard do serviço conta toda sessão com `revoked_at` nulo; por isso o login também revoga, com auditoria (`actor_type = system`), as que já venceram ou ficaram inativas.
 
 ### 5.2 Operação
 
