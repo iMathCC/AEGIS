@@ -76,6 +76,20 @@ describe('errorHandler: nunca vaza detalhes internos', () => {
     expect(logged).toContain('req_teste');
   });
 
+  it('registra o nome do erro, mas não um nome com texto livre', async () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const named = (name: string) => Object.assign(new Error('x'), { name });
+    for (const [error, expected] of [
+      [new TypeError('x'), 'TypeError'],
+      [named('ZodError'), 'ZodError'],
+      [named('Falha de fulano'), 'UnknownError'],
+      [named('Fulano'), 'UnknownError'],
+    ] as const) {
+      await appThatThrows(error).request('/boom');
+      expect(JSON.parse(String(spy.mock.lastCall?.[0])).errorName).toBe(expected);
+    }
+  });
+
   it('falha de dados indisponível vira 503 e restrição vira 409, sem texto de SQL', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const unavailable = await appThatThrows(new Error('D1_ERROR: no such table users')).request(

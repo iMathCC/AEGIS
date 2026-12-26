@@ -3,8 +3,6 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import {
-  BACKUP_TABLES,
-  PENDING_TABLES,
   EXCLUDED_TABLES,
   EXPECTED_TRIGGERS,
   appliedMigrations,
@@ -12,6 +10,7 @@ import {
   migrationDifferences,
   readJson,
   requireFile,
+  restorableTables,
   resolveConfig,
   sha256,
   tableCounts,
@@ -67,14 +66,7 @@ const dataChecksumValid = sha256(dataPath) === manifest.files?.['data.sql']?.sha
 assert(dataChecksumValid, 'Checksum do backup diverge; não restaurar.');
 const schemaChecksumValid = sha256(schemaPath) === manifest.files?.['schema.sql']?.sha256;
 assert(schemaChecksumValid, 'Checksum de schema.sql diverge; não restaurar.');
-const manifestTables = (manifest.tables ?? []).map((table) => table.name).sort();
-const restoreTables = BACKUP_TABLES.filter(
-  (name) => manifest.preMigration !== true || !PENDING_TABLES.includes(name),
-);
-assert(
-  JSON.stringify(manifestTables) === JSON.stringify([...restoreTables].sort()),
-  'Lista de tabelas do manifest não corresponde ao allowlist.',
-);
+const restoreTables = restorableTables(manifest);
 
 // Destino e tabelas excluídas são verificados juntos, antes de qualquer mutação.
 const targetCountsBefore = tableCounts({ configPath, mode: args.mode });

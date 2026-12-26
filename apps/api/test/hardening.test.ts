@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { env } from 'cloudflare:workers';
 import { app } from '../src/app';
-import { escapeLike } from '../src/lib/like';
 import { isSetupTokenUsable, parseCookies } from '../src/modules/auth/security';
 import { EXPORT_TABLES } from '../src/modules/export/tables';
 import { MAX_BODY_BYTES } from '../src/middleware/body-limit';
@@ -17,10 +16,6 @@ describe('endurecimento da API', () => {
   it('parseCookies ignora cookie malformado sem derrubar os demais', () => {
     expect(parseCookies('a=%zz; b=ok')).toEqual({ b: 'ok' });
     expect(parseCookies('a=%41')).toEqual({ a: 'A' });
-  });
-
-  it('escapeLike torna curingas literais', () => {
-    expect(escapeLike('50%_\\')).toBe('50\\%\\_\\\\');
   });
 
   it('o manifest de export cabe em lotes de 25 consultas', () => {

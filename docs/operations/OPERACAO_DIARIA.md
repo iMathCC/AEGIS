@@ -38,7 +38,7 @@ A produção é verificada de fora a cada 6 horas pelo workflow `Verificação d
 
 - **Linha apagada ou errada por engano:** use as telas (registros são arquivados, não apagados; correções criam nova versão). Para finanças, o histórico fica no mesmo registro.
 - **Banco inteiro com problema:** existem duas vias. (a) **Time Travel do D1** (poucos dias de retenção no plano gratuito): `wrangler d1 time-travel restore personal-os --bookmark=<id>` volta o banco inteiro a um instante e **descarta tudo o que foi gravado depois**; use só com decisão consciente. (b) **Backup lógico:** `npm run restore:d1 -- --from <pasta>`, apenas em banco vazio, com checksum verificado. Passo a passo e ensaio em [restore-drill.md](restore-drill.md).
-- Restaurar **não** devolve sessões nem códigos de recuperação (política de segurança): depois do restore, o acesso é por passkey ou por código vigente.
+- Restaurar **não** devolve sessões nem códigos de recuperação (política de segurança): depois do restore, o acesso é **só por passkey**. As passkeys estão no backup; os códigos de recuperação antigos deixam de valer. Entre com a passkey e gere códigos novos em Configurações.
 
 ## 5. Nunca fazer
 

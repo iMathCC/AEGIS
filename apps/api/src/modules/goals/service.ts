@@ -1,3 +1,4 @@
+import { foldText } from '../../lib/title-search';
 import {
   buildGoalOverview,
   buildMilestoneTimeline,
@@ -422,7 +423,8 @@ function sortValue(dto: LifeGoalDto, sort: GoalListQuery['sort']): string {
     case 'target':
       return dto.targetDate ?? '9999-12-31';
     case 'progress':
-      return String(100 - (dto.progress.percent ?? -1));
+      // Largura fixa: a comparação e o cursor são de texto.
+      return (100 - (dto.progress.percent ?? -1)).toFixed(4).padStart(8, '0');
     case 'updated':
       return dto.updatedAt;
     default:
@@ -447,12 +449,12 @@ export async function listGoals(ctx: GoalsContext, query: GoalListQuery): Promis
   const truncatedAll = all.length > MAX_GOALS;
   const rows = all.slice(0, MAX_GOALS);
   const bundle = await loadBundle(ctx, rows, defaultWindow(clock.today));
-  const search = query.q?.toLocaleLowerCase('pt-BR');
+  const search = query.q === undefined ? undefined : foldText(query.q);
   const items = rows
     .filter((row) => query.includeArchived === 'true' || row.archivedAt === null)
     .filter((row) => query.area === undefined || row.areaKey === query.area)
     .filter((row) => query.status === undefined || row.status === query.status)
-    .filter((row) => search === undefined || row.title.toLocaleLowerCase('pt-BR').includes(search))
+    .filter((row) => search === undefined || foldText(row.title).includes(search))
     .map((row) => goalToDto(row, bundle, clock));
   const sort = query.sort ?? 'priority';
   items.sort((a, b) => compare(a, b, sort));

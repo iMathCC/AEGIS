@@ -1,4 +1,4 @@
-import { escapeLike } from '../../lib/like';
+import { titleContains } from '../../lib/title-search';
 import { and, sql, type SQL } from 'drizzle-orm';
 import {
   inList,
@@ -303,9 +303,7 @@ async function listTaskRows(
   if (query.dueBefore !== undefined) conditions.push(sql`${tasks.dueDate} <= ${query.dueBefore}`);
   if (query.dueAfter !== undefined) conditions.push(sql`${tasks.dueDate} >= ${query.dueAfter}`);
   if (query.search !== undefined) {
-    conditions.push(
-      sql`lower(${tasks.title}) LIKE ${`%${escapeLike(query.search.toLocaleLowerCase('pt-BR'))}%`} ESCAPE ${'\\'}`,
-    );
+    conditions.push(titleContains(tasks.title, query.search));
   }
   if (query.cursor !== undefined) {
     const cursorId = query.cursor.slice('task:'.length);
