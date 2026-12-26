@@ -24,7 +24,7 @@ O teste E2E usa HTTPS local autoassinado em `https://localhost:8788` com `RP_ID 
 iniciar o servidor antes de `npm run test:e2e`, usando o comando impresso pelo próprio script:
 
 ```bash
-cd /tmp/opencode/browser-env && node /home/matheus/Projects/personal-OS/node_modules/wrangler/bin/wrangler.js dev \
+cd /tmp/opencode/browser-env && node <caminho-do-repositório>/node_modules/wrangler/bin/wrangler.js dev \
   --config /tmp/opencode/browser-env/wrangler.browser.toml --port 8788 --local --local-protocol https \
   --https-key-path /tmp/opencode/browser-env/localhost.key \
   --https-cert-path /tmp/opencode/browser-env/localhost.crt

@@ -7,7 +7,7 @@
 - O endereço resolve para IPs da Cloudflare (`2606:4700:…`), não para a rede local; o cabeçalho `server: cloudflare` e o `cf-ray` (ponto de presença GRU) confirmam que quem responde é o servidor da Cloudflare.
 - `GET /api/v1/health` responde 200 com o banco ok, a partir da internet.
 - O proprietário entrou pelo celular e pelo computador na produção (2026-12-22).
-- O que dependia do computador era **só o ambiente de teste local** (`192-168-1-72.nip.io:8790`), usado nas validações físicas. Ele não é o app de uso diário. A mensagem de falha de inicialização agora explica isso quando o app é aberto em endereço não oficial.
+- O que dependia do computador era **só o ambiente de teste local** (`192-0-2-10.nip.io:8790`), usado nas validações físicas. Ele não é o app de uso diário. A mensagem de falha de inicialização agora explica isso quando o app é aberto em endereço não oficial.
 
 ## Por que continua R$ 0
 | Recurso | Uso | Limite gratuito (conferir no painel) |

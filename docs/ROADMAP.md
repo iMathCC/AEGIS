@@ -281,7 +281,7 @@ Ordem sugerida (uma entrega por módulo, com aceite próprio):
 | D-02 | Single-tenant (um usuário) | Aprovar | Modelo/API | Multiusuário mudaria schema e auth |
 | D-03 | Domínio próprio ou `*.workers.dev` | `workers.dev` inicialmente | Cadastro de passkeys | Trocar depois exige re-registrar passkeys |
 | D-04 | Escopo financeiro: manual + CSV, sem Open Finance | Aprovar | Fase 4 | Integração bancária adicionaria custo/complexidade |
-| D-05 | Offline somente leitura na v1 | Aprovar | Fase 1/6 | Escrita offline exige sync/conflitos |
+| D-05 | Offline somente leitura na v1 | Revista: leitura offline não implementada, por privacidade (FR-005); só o shell abre sem rede | — | Reabrir exige decidir sobre dados privados no aparelho; escrita offline exigiria sync/conflitos |
 | D-06 | Sem e-mail/push de servidor; lembretes in-app | Aprovar | Fases 2/6 | Push/e-mail adicionam dependências e custo |
 | D-07 | R2 opcional para backup (pode exigir cartão) | Habilitar só se aceitável; fallback manual | Fase 6 | Sem R2, backup é manual |
 | D-08 | IA externa desabilitada por padrão (BYOK) | Aprovar | Fase 5 | IA obrigatória violaria R$ 0 e privacidade |

@@ -95,7 +95,7 @@ Ciclo padrão, pequeno e verificável:
 
 Não espere o proprietário descrever cada tarefa: identifique o trabalho de maior valor, proponha e execute. Pergunte só o que é decisão de produto, preferência pessoal ou autorização. Não refaça auditorias válidas nem invente fases.
 
-Relatórios de entrega: `docs/quality/DELIVERY_*.md` (objetivo, escopo, decisões, testes rodados e não rodados, limitações, riscos, estado de produção, SHA, PR). Auditorias: `docs/quality/SECURITY_AUDIT_*.md`.
+O registro de cada entrega é a **descrição do PR** (objetivo, escopo, decisões, testes rodados e não rodados, limitações, riscos). Não crie relatórios de entrega em `docs/`. Auditorias: `docs/quality/SECURITY_AUDIT_*.md`.
 
 ## Checkpoint remoto
 
@@ -117,9 +117,11 @@ Commit, push, conferir que o SHA remoto é igual ao local, registrar branch e PR
 - O helper de D1 repete em `SQLITE_BUSY`. Falha de E2E em CI deve ser investigada (a causa já foi teste, não produto, mas não presuma).
 - Suíte da API leva cerca de 10 min: rode em segundo plano.
 
-## Ambiente do proprietário
+## Ambiente local
 
-Node 24 em `/home/matheus/.local/node24-dl/node-v24.24.0-linux-x64/bin` (ajuste o `PATH`; use `WRANGLER_HIDE_BANNER=true`). **Não pare** o ambiente de validação física (portas 8790 e 8791) nem os contêineres `mesaiq-postgres-1` e `campus-living-db`: só os processos que você mesmo iniciou. O checkout `/home/matheus/Projects/personal-OS` é o de trabalho (limpo, na `main`); o estado antigo dele está na branch local `archive/original-checkout-20261223`, no snapshot remoto `preserve/local-d12-d37-snapshot-20261218` e em `~/Projects/personal-os-preservation/` (inclui `repo.bundle`).
+Requer Node 24. Caminhos, portas e processos específicos da máquina ficam em `CLAUDE.local.md`, que não é versionado. Pare só os processos que você mesmo iniciou.
+
+@CLAUDE.local.md
 
 # 7. Governança e autorização
 

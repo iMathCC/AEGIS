@@ -1,6 +1,6 @@
 # AEGIS — estado atual (2026-12-26)
 
-Documento vivo: é a fonte de verdade do "onde estamos". Os documentos de entrega antigos (`docs/quality/DELIVERY_*`, `docs/autonomous/*`) são históricos e mantêm o contexto da época.
+Documento vivo: é a fonte de verdade do "onde estamos". O registro de cada entrega fica na descrição do PR correspondente.
 
 ## Produção (verificado por smoke test; sem escrita de dados)
 - URL: `https://personal-os.imathscc.workers.dev` (Worker `personal-os`; a URL é o `RP_ID` das passkeys e não muda).

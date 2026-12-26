@@ -33,8 +33,7 @@ O script prepara o ambiente e imprime o comando que inicia o servidor. Rode esse
 
 1. Abra `https://localhost:8788`. O certificado é autoassinado: no aviso de segurança, abra as opções avançadas e prossiga para `localhost`.
 2. Escolha **Primeiro acesso** e use o token `browser-setup-token`.
-3. Se o aviso de instalação do app cobrir o botão **Continuar**, clique em **Agora não**.
-4. Encerre a sessão e use **Entrar com passkey** para testar o login.
+3. Encerre a sessão e use **Entrar com passkey** para testar o login.
 
 O `--reset` apaga a conta e os dados desse ambiente; pare o servidor antes de usá-lo. O certificado vale 2 dias e não é renovado pelo `--reset`: depois disso, apague `localhost.key` e `localhost.crt` em `/tmp/opencode/browser-env` e prepare o ambiente de novo.
 

@@ -16,7 +16,7 @@ A `main` contém todo o trabalho entregue. Cada PR novo parte da `main`, passa p
 
 - Nenhum commit útil fora da `main`: `git cherry` e a comparação de conteúdo mostram apenas os itens acima.
 - Foram removidas só as branches **locais** já contidas na `main` (82 para 18); os commits seguem alcançáveis pela `main`. Worktrees com trabalho não foram tocados; foram podados apenas 3 registros de worktrees em `/tmp` que já não existiam em disco (HEAD `9794b82`, contido na `main`).
-- O checkout `/home/matheus/Projects/personal-OS` não foi alterado: continua em commit antigo, com alterações locais e arquivos não rastreados preservados.
+- O checkout `~/Projects/personal-OS` não foi alterado: continua em commit antigo, com alterações locais e arquivos não rastreados preservados.
 
 ## Removidas em 2026-12-25 (por decisão do proprietário)
 
