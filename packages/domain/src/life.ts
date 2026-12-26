@@ -4,7 +4,7 @@ import { dayCount, isLocalDate } from './studies';
 /** Cálculos novos são versionados e nunca sobrescrevem os motores existentes. */
 export const LIFE_ALGORITHMS = Object.freeze({
   import: 'life-import-dedupe-v1',
-  finance: 'finance-summary-v1',
+  finance: 'finance-summary-v2',
   health: 'health-summary-v1',
   training: 'training-summary-v1',
   reading: 'reading-summary-v1',
@@ -270,6 +270,9 @@ export interface FinanceBalanceLike {
   readonly kind: 'asset' | 'debt';
   readonly amountCents: number;
   readonly date: string;
+  readonly name: string;
+  readonly accountId: string | null;
+  readonly currency: string;
 }
 
 export interface FinanceSummaryInput {
@@ -300,6 +303,35 @@ export function assertCents(value: number): number {
     throw validationError('Valor monetário deve ser inteiro não negativo em centavos.');
   }
   return value;
+}
+
+/**
+ * Não há identificador próprio do bem: tipo, nome (sem diferenciar maiúsculas, acentos e
+ * espaços), conta e moeda iguais são o mesmo bem.
+ */
+function assetKey(item: FinanceBalanceLike): string {
+  const name = item.name
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toLowerCase();
+  return JSON.stringify([item.kind, name, item.accountId, item.currency]);
+}
+
+/** Avaliação mais recente de cada bem até `to`; na mesma data, vale a última da lista. */
+export function latestValuations(
+  items: readonly FinanceBalanceLike[],
+  to: string,
+): readonly FinanceBalanceLike[] {
+  const latest = new Map<string, FinanceBalanceLike>();
+  for (const item of items) {
+    if (item.date > to) continue;
+    const key = assetKey(item);
+    const current = latest.get(key);
+    if (current === undefined || item.date >= current.date) latest.set(key, item);
+  }
+  return [...latest.values()];
 }
 
 /** Transferências entre contas próprias nunca entram como receita ou despesa. */
@@ -336,9 +368,7 @@ export function computeFinanceSummary(input: FinanceSummaryInput): FinanceSummar
     daily.set(transaction.date, bucket);
   }
 
-  const balances = input.balanceItems.filter(
-    (row) => row.date >= input.from && row.date <= input.to,
-  );
+  const balances = latestValuations(input.balanceItems, input.to);
   // Contas habilitadas sem composição informada não autorizam inventar zero:
   // nesse caso o patrimônio permanece desconhecido.
   const hasPatrimonyInput = balances.length > 0;
@@ -372,8 +402,9 @@ export function computeFinanceSummary(input: FinanceSummaryInput): FinanceSummar
     limitations: [
       'Transferências entre contas próprias são excluídas de receitas e despesas.',
       'Patrimônio é nulo quando não há contas ou componentes informados.',
+      'Patrimônio usa a avaliação mais recente de cada bem até a data final; tipo, nome, conta e moeda iguais contam como o mesmo bem.',
       ...(balances.length < input.patrimonyAccountIds.length
-        ? ['Nem toda conta com patrimônio habilitado possui composição informada no período.']
+        ? ['Nem toda conta com patrimônio habilitado possui composição informada até a data final.']
         : []),
     ],
     algorithmVersion: LIFE_ALGORITHMS.finance,

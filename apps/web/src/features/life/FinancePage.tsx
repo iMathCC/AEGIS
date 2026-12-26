@@ -226,7 +226,7 @@ export function FinanceAdvanced() {
         <LifeRecordPanel
           domain="finance_balance_items"
           title="Composição do patrimônio"
-          description="Ativos e dívidas informados por data. Patrimônio é nulo quando não há composição informada."
+          description="Ativos e dívidas informados por data. Vale a avaliação mais recente de cada bem: para atualizar um valor, repita o mesmo tipo, nome e conta (R$ 0 se o bem saiu). Patrimônio é nulo quando não há composição informada."
           fields={balanceFields}
           columns={[
             ...commonColumns,
