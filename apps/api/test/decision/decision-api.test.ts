@@ -398,7 +398,7 @@ describe('Rotas de decisão (Delivery 18)', () => {
 
       const algorithms = data.algorithms as Record<string, unknown>;
       expect(algorithms.earlyWarning).toBe('early-warning-v1');
-      expect(algorithms.review).toBe('performance-review-v1');
+      expect(algorithms.review).toBe('performance-review-v2');
       for (const value of Object.values(algorithms)) {
         expect(typeof value).toBe('string');
       }

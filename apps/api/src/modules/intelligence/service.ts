@@ -22,6 +22,7 @@ import {
   INTELLIGENCE_ALGORITHMS,
   isOverdue,
   localDateFor,
+  localDayStart,
   makeMetric,
   notFound,
   shiftLocalDate,
@@ -1329,28 +1330,6 @@ function parseEventCursor(cursor: string): number {
   return id;
 }
 
-function localDayStartMs(localDate: string, timezone: string): number {
-  const noon = Date.parse(`${localDate}T12:00:00.000Z`);
-  if (Number.isNaN(noon)) throw validationError('Data local inválida.');
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: timezone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-  }).formatToParts(new Date(noon));
-  const part = (type: Intl.DateTimeFormatPartTypes): number => {
-    const value = parts.find((item) => item.type === type)?.value;
-    return value === undefined ? 0 : Number(value);
-  };
-  const elapsed =
-    (part('hour') % 24) * 3_600_000 + part('minute') * 60_000 + part('second') * 1_000;
-  return noon - elapsed;
-}
-
 function eventMapping(entityType: string): {
   kind: IntelligenceTimelineEventDto['kind'];
   area: IntelligenceTimelineEventDto['area'];
@@ -1422,13 +1401,11 @@ export async function getIntelligenceTimeline(
     sql`${auditLog.action} IN ('create', 'update')`,
   ];
   if (query.from !== undefined) {
-    conditions.push(
-      sql`${auditLog.createdAt} >= ${new Date(localDayStartMs(query.from, ctx.timezone)).toISOString()}`,
-    );
+    conditions.push(sql`${auditLog.createdAt} >= ${localDayStart(query.from, ctx.timezone)}`);
   }
   if (query.to !== undefined) {
     conditions.push(
-      sql`${auditLog.createdAt} < ${new Date(localDayStartMs(shiftLocalDate(query.to, 1), ctx.timezone)).toISOString()}`,
+      sql`${auditLog.createdAt} < ${localDayStart(shiftLocalDate(query.to, 1), ctx.timezone)}`,
     );
   }
   if (query.cursor !== undefined)

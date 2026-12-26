@@ -6,9 +6,9 @@ export const LIFE_ALGORITHMS = Object.freeze({
   import: 'life-import-dedupe-v1',
   finance: 'finance-summary-v2',
   health: 'health-summary-v1',
-  training: 'training-summary-v1',
+  training: 'training-summary-v2',
   reading: 'reading-summary-v1',
-  time: 'time-summary-v1',
+  time: 'time-summary-v2',
   integration: 'life-integration-v1',
 });
 
@@ -513,7 +513,7 @@ export function computeTrainingSummary(
     byActivity.set(row.activityType, bucket);
   }
   const weeks = new Set(inRange.map((row) => weekOf(row.date)));
-  const expectedWeeks = Math.max(1, Math.ceil((dayCount(from, to) + 1) / 7));
+  const expectedWeeks = Math.max(1, Math.ceil(dayCount(from, to) / 7));
   return {
     sessionCount: inRange.length,
     durationMinutes: inRange.reduce((sum, row) => sum + row.durationMinutes, 0),
@@ -658,7 +658,7 @@ export interface TimeSummary {
   readonly algorithmVersion: string;
 }
 
-/** Intervalos idênticos não são somados duas vezes; sobreposições são sinalizadas. */
+/** Só o mesmo id é repetição: registros iguais são trabalho real. Sobreposições são sinalizadas. */
 export function dedupeTimeIntervals(entries: readonly TimeEntryLike[]): {
   unique: TimeEntryLike[];
   duplicatesIgnored: number;
@@ -668,12 +668,11 @@ export function dedupeTimeIntervals(entries: readonly TimeEntryLike[]): {
   const unique: TimeEntryLike[] = [];
   let duplicatesIgnored = 0;
   for (const entry of entries) {
-    const key = `${entry.startAt ?? ''}|${entry.endAt ?? ''}|${entry.date}|${entry.durationMinutes}|${entry.taskId ?? ''}|${entry.projectId ?? ''}`;
-    if (seen.has(key)) {
+    if (seen.has(entry.id)) {
       duplicatesIgnored += 1;
       continue;
     }
-    seen.add(key);
+    seen.add(entry.id);
     unique.push(entry);
   }
   let overlappingPairs = 0;
@@ -718,10 +717,15 @@ export function computeTimeSummary(
     (sum, task) => sum + (task.estimateMinutes ?? 0),
     0,
   );
+  // Os dois lados da diferença usam as mesmas tarefas.
+  const comparableIds = new Set(comparableTasks.map((task) => task.id));
+  const comparableMinutes = unique
+    .filter((entry) => entry.taskId !== null && comparableIds.has(entry.taskId))
+    .reduce((sum, entry) => sum + entry.durationMinutes, 0);
   return {
     observedMinutes,
     estimatedMinutes,
-    differenceMinutes: comparableTasks.length > 0 ? observedMinutes - estimatedMinutes : null,
+    differenceMinutes: comparableTasks.length > 0 ? comparableMinutes - estimatedMinutes : null,
     byProject: sumBy(unique.map((row) => row.projectId)).map((row) => ({
       projectId: row.id,
       minutes: row.minutes,
@@ -744,7 +748,7 @@ export function computeTimeSummary(
     ),
     limitations: [
       'Tempo observado é registrado manualmente ou importado; não há rastreamento do sistema.',
-      'Estimativa sem registro observado não entra na comparação.',
+      'A diferença compara só tarefas com estimativa e tempo registrado no período.',
       'Capacidade configurada não é igual a tempo efetivamente dedicado.',
     ],
     algorithmVersion: LIFE_ALGORITHMS.time,

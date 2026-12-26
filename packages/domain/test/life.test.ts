@@ -187,7 +187,7 @@ describe('camada de dados pessoais — domínio puro', () => {
     expect(time.byProject[0]?.minutes).toBe(60);
   });
 
-  it('não soma intervalos idênticos e conta sobreposições sem apagar registros', () => {
+  it('não soma o mesmo registro duas vezes e conta sobreposições sem apagar registros', () => {
     const base = {
       date: FROM,
       startAt: '2026-11-01T09:00:00.000Z',
@@ -199,7 +199,7 @@ describe('camada de dados pessoais — domínio puro', () => {
     };
     const result = dedupeTimeIntervals([
       { ...base, id: 'a' },
-      { ...base, id: 'b' },
+      { ...base, id: 'a' },
       {
         ...base,
         id: 'c',
@@ -230,5 +230,73 @@ describe('camada de dados pessoais — domínio puro', () => {
     expect(result.coverage.coverageRatio).toBeNull();
     expect(result.limitations.join(' ')).toMatch(/nenhuma causalidade/);
     expect(result.limitations.join(' ')).toMatch(/Poucas observações/);
+  });
+});
+
+describe('correções de cálculo de tempo e treino', () => {
+  const entry = (
+    id: string,
+    extra: Partial<Parameters<typeof dedupeTimeIntervals>[0][number]> = {},
+  ) => ({
+    id,
+    date: '2026-12-08',
+    durationMinutes: 25,
+    startAt: null,
+    endAt: null,
+    projectId: null,
+    taskId: 'tarefa',
+    areaId: null,
+    ...extra,
+  });
+
+  it('dois registros iguais com ids diferentes somam; o mesmo id conta uma vez', () => {
+    const interval = { startAt: '2026-12-08T10:00:00.000Z', endAt: '2026-12-08T10:25:00.000Z' };
+    const result = computeTimeSummary(
+      '2026-12-07',
+      '2026-12-13',
+      [entry('a'), entry('b'), entry('b'), entry('c', interval), entry('d', interval)],
+      [],
+    );
+    expect(result.observedMinutes).toBe(100);
+    expect(result.duplicateIntervalsIgnored).toBe(1);
+    expect(result.overlappingPairs).toBe(1);
+    expect(result.algorithmVersion).toBe('time-summary-v2');
+  });
+
+  it('a diferença compara só as tarefas com estimativa', () => {
+    const result = computeTimeSummary(
+      '2026-12-07',
+      '2026-12-13',
+      [
+        entry('a'),
+        entry('b', { taskId: null, durationMinutes: 300 }),
+        entry('c', { taskId: 'livre' }),
+      ],
+      [
+        { id: 'tarefa', estimateMinutes: 60 },
+        { id: 'livre', estimateMinutes: null },
+      ],
+    );
+    expect(result.observedMinutes).toBe(350);
+    expect(result.estimatedMinutes).toBe(60);
+    expect(result.differenceMinutes).toBe(-35);
+  });
+
+  it.each([
+    ['2026-12-07', '2026-12-13', 1],
+    ['2026-12-07', '2026-12-20', 0.5],
+    ['2026-12-07', '2026-12-14', 0.5],
+  ])('consistência de treino de %s a %s: %d', (from, to, expected) => {
+    const session = {
+      activityType: 'corrida',
+      date: '2026-12-08',
+      durationMinutes: 30,
+      volume: null,
+      distanceMeters: null,
+      intensity: null,
+    };
+    const result = computeTrainingSummary(from, to, [session]);
+    expect(result.consistencyRatio).toBe(expected);
+    expect(result.algorithmVersion).toBe('training-summary-v2');
   });
 });

@@ -94,6 +94,61 @@ export function assertIanaTimezone(timezone: string): string {
   return timezone;
 }
 
+const HALF_HOUR_MS = 30 * 60_000;
+
+/**
+ * Instante UTC em que o dia local começa no fuso informado. Dias com mudança de horário são
+ * conferidos: o resultado é sempre o primeiro instante daquela data local.
+ */
+export function localDayStart(localDate: string, timezone: string): string {
+  const noon = Date.parse(`${localDate}T12:00:00.000Z`);
+  if (Number.isNaN(noon)) throw validationError('Data local inválida.');
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: timezone,
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hourCycle: 'h23',
+  }).formatToParts(new Date(noon));
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    Number(parts.find((item) => item.type === type)?.value ?? 0);
+  const localNoon = Date.UTC(
+    part('year'),
+    part('month') - 1,
+    part('day'),
+    part('hour'),
+    part('minute'),
+    part('second'),
+  );
+  // Meia-noite pelo deslocamento do meio-dia; em volta dela, procura a virada real.
+  const estimate = Date.parse(`${localDate}T00:00:00.000Z`) - (localNoon - noon);
+  for (let step = -4; step <= 4; step += 1) {
+    const candidate = estimate + step * HALF_HOUR_MS;
+    if (
+      localDateFor(candidate, timezone) === localDate &&
+      localDateFor(candidate - 1, timezone) !== localDate
+    ) {
+      return new Date(candidate).toISOString();
+    }
+  }
+  return new Date(estimate).toISOString();
+}
+
+/** Limites UTC `[start, end)` do período local fechado `[from, to]`. */
+export function localPeriodBounds(
+  from: string,
+  to: string,
+  timezone: string,
+): { start: string; end: string } {
+  return {
+    start: localDayStart(from, timezone),
+    end: localDayStart(shiftLocalDate(to, 1), timezone),
+  };
+}
+
 /** `local_date` no fuso do usuário — nunca no fuso do servidor. */
 export function localDateFor(instantMs: number, timezone: string): string {
   assertIanaTimezone(timezone);
