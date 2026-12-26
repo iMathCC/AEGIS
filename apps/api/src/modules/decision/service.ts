@@ -150,6 +150,7 @@ interface ProjectRow {
 
 interface TaskRow {
   id: string;
+  title: string;
   status: string;
   priority: DecisionTask['priority'];
   project_id: string | null;
@@ -158,7 +159,7 @@ interface TaskRow {
   estimate_minutes: number | null;
   updated_at: string | null;
   completed_at: string | null;
-  dependency_ids: string | null;
+  dependencies: string | null;
 }
 
 interface AlertStateRow {
@@ -200,6 +201,16 @@ function text(value: unknown): string {
 
 function nullableText(value: unknown): string | null {
   return value === null || value === undefined ? null : String(value);
+}
+
+function dependenciesOf(row: TaskRow): { id: string; status: TaskStatus }[] {
+  return text(row.dependencies)
+    .split(',')
+    .filter((value) => value !== '')
+    .map((value) => {
+      const separator = value.lastIndexOf(':');
+      return { id: value.slice(0, separator), status: taskStatus(value.slice(separator + 1)) };
+    });
 }
 
 function taskStatus(value: string): TaskStatus {
@@ -457,17 +468,21 @@ async function gatherProjects(ctx: DecisionContext): Promise<readonly ProjectRow
   `)) as ProjectRow[];
 }
 
+/** As abertas vêm primeiro: tarefas concluídas recentes não podem esconder uma pendência antiga. */
+const TASK_LIMIT = 1_000;
+
 async function gatherTasks(ctx: DecisionContext): Promise<readonly TaskRow[]> {
   return (await ctx.db.all(sql`
-    SELECT t.id, t.status, t.priority, t.project_id, t.goal_id, t.due_date,
+    SELECT t.id, t.title, t.status, t.priority, t.project_id, t.goal_id, t.due_date,
       t.estimate_minutes, COALESCE(t.updated_at, t.created_at) AS updated_at, t.completed_at,
-      (SELECT group_concat(d.depends_on_task_id, ',') FROM task_dependencies d
-        WHERE d.task_id = t.id
-          AND d.depends_on_task_id IN (SELECT id FROM tasks WHERE deleted_at IS NULL)) AS dependency_ids
+      (SELECT group_concat(d.depends_on_task_id || ':' || p.status, ',')
+        FROM task_dependencies d JOIN tasks p ON p.id = d.depends_on_task_id
+        WHERE d.task_id = t.id AND p.deleted_at IS NULL) AS dependencies
     FROM tasks t
     WHERE t.deleted_at IS NULL
-    ORDER BY COALESCE(t.updated_at, t.created_at) DESC
-    LIMIT 200
+    ORDER BY t.status IN ('todo','in_progress','blocked') DESC,
+      COALESCE(t.updated_at, t.created_at) DESC
+    LIMIT ${TASK_LIMIT}
   `)) as TaskRow[];
 }
 
@@ -761,13 +776,13 @@ export async function compute(
     estimateMinutes: nullableCount(row.estimate_minutes),
     updatedAt: text(row.updated_at),
     completedAt: nullableText(row.completed_at),
-    dependencyIds: text(row.dependency_ids)
-      .split(',')
-      .map((value) => value.trim())
-      .filter((value) => value.length > 0),
+    dependencyIds: dependenciesOf(row).map(({ id }) => id),
   }));
+  // O estado da dependência vem junto dela: ela pode estar fora da lista de tarefas lida.
   const statusByTaskId: Record<string, TaskStatus> = {};
-  for (const task of tasks) statusByTaskId[task.id] = taskStatus(task.status);
+  for (const row of taskRows) {
+    for (const { id, status } of dependenciesOf(row)) statusByTaskId[id] = status;
+  }
   const blockedTaskIds = tasks
     .filter((task) => {
       const execution = deriveTaskExecution(
@@ -780,6 +795,7 @@ export async function compute(
       return !execution.executable;
     })
     .map((task) => task.id);
+  const titles = new Map(taskRows.map((row) => [row.id, text(row.title).slice(0, 160)]));
   const nextInputs = tasks
     .filter((task) => task.status === 'todo' || task.status === 'in_progress')
     .filter((task) => !blockedTaskIds.includes(task.id))
@@ -788,7 +804,7 @@ export async function compute(
       return {
         task: {
           id: task.id,
-          title: `Tarefa ${task.id}`,
+          title: titles.get(task.id) ?? 'Tarefa sem título',
           status: task.status === 'in_progress' ? ('in_progress' as const) : ('todo' as const),
           priority: task.priority,
           projectId: task.projectId,
@@ -1082,7 +1098,8 @@ export async function getLifeDashboard(
         direction: hasTrendEvidence ? indicator.direction : ('unknown' as const),
         observedPoints: indicator.observedPoints,
         coverage: indicator.coverage,
-        confidence: hasTrendEvidence ? indicator.confidence : indicator.confidence,
+        // Sem tendência não há o que confiar: a tela mostra "dados insuficientes".
+        confidence: hasTrendEvidence ? indicator.confidence : null,
         period: indicator.period,
         previousPeriod: indicator.previousPeriod,
         limitations: limitationsForIndicator,

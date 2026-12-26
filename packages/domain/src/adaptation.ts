@@ -21,14 +21,16 @@ import type { PerformancePeriods } from './performance';
  */
 
 export const ADAPTATION_ALGORITHMS = Object.freeze({
-  deviation: 'adaptation-deviation-v1',
+  deviation: 'adaptation-deviation-v2',
   impact: 'adaptation-impact-v1',
   proposal: 'adaptation-proposal-v1',
   alternative: 'adaptation-alternative-v1',
   simulation: 'adaptation-simulation-v1',
   decision: 'adaptation-decision-v1',
-  outcome: 'adaptation-outcome-v1',
+  outcome: 'adaptation-outcome-v2',
 });
+
+const OVERDUE_LABEL = 'Tarefas atrasadas';
 
 export type AdaptationSeverity = 'info' | 'attention' | 'risk' | 'critical';
 export type AdaptationProposalStatus = 'open' | 'accepted' | 'rejected' | 'deferred';
@@ -374,6 +376,14 @@ export function detectAdaptationDeviations(input: AdaptationInput): AdaptationDe
           `${overdue} atrasadas, ${blocked} bloqueadas`,
           period,
           'Contagem determinística de tarefas abertas, atrasadas e bloqueadas.',
+        ),
+        // Número puro: é a linha de base guardada com a decisão.
+        evidence(
+          'execution.facts',
+          OVERDUE_LABEL,
+          String(overdue),
+          period,
+          'Contagem determinística de tarefas abertas com prazo vencido.',
         ),
       ],
       sources: ['tasks', 'execution'],
@@ -858,6 +868,35 @@ export interface AdaptationOutcomeInput {
   readonly metricLabel: string;
   readonly source: string;
   readonly higherIsBetter: boolean;
+}
+
+/** Métrica que acompanha cada tipo de proposta; `null` quando não há uma comparável. */
+export function adaptationOutcomeMetric(
+  kind: string,
+  proposal: { readonly evidence: readonly { readonly label: string; readonly value: string }[] },
+  facts: { readonly tasksOverdue: number },
+): Pick<
+  AdaptationOutcomeInput,
+  'baselineMetric' | 'followUpMetric' | 'metricLabel' | 'source' | 'higherIsBetter'
+> {
+  if (kind !== 'execution') {
+    return {
+      baselineMetric: null,
+      followUpMetric: null,
+      metricLabel: 'Métrica de acompanhamento',
+      source: 'adaptation.history',
+      higherIsBetter: true,
+    };
+  }
+  // Decisões antigas não guardaram o número: ficam sem linha de base.
+  const stored = proposal.evidence.find((item) => item.label === OVERDUE_LABEL)?.value ?? '';
+  return {
+    baselineMetric: /^\d+$/.test(stored) ? Number(stored) : null,
+    followUpMetric: facts.tasksOverdue,
+    metricLabel: OVERDUE_LABEL,
+    source: 'execution.facts',
+    higherIsBetter: false,
+  };
 }
 
 export function compareAdaptationOutcome(
