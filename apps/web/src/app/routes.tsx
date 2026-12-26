@@ -102,7 +102,7 @@ export function AppRoutes({ account, onSignOut, onAccountRefresh }: AppRoutesPro
       <Route path="/projetos" element={<ProjectsPage account={account} />} />
       <Route path="/tarefas" element={<TasksPage account={account} />} />
       <Route path="/execucao" element={<ExecutionPage account={account} />} />
-      <Route path="/inteligencia" element={<IntelligencePage timezone={account.user.timezone} />} />
+      <Route path="/inteligencia" element={<IntelligencePage />} />
       <Route path="/inteligencia/vida" element={<DecisionDashboardPage />} />
       <Route path="/inteligencia/alertas" element={<DecisionAlertsPage />} />
       <Route path="/inteligencia/decisoes" element={<DecisionDecisionsPage />} />

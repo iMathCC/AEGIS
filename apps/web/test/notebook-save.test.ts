@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  parseNotebook,
-  type HealthEntry,
-  type TrainingEntry,
-} from '../src/features/notebook/parse';
+import { parseNotebook } from '../src/features/notebook/parse';
+import type { HealthEntry, TrainingEntry } from '../src/features/notebook/types';
 import {
   externalIdFor,
   isSavable,
