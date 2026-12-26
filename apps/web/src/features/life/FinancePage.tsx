@@ -26,7 +26,6 @@ const accountFields: readonly FieldDef[] = [
       { value: 'investment', label: 'Investimento' },
     ],
   },
-  { key: 'currency', label: 'Moeda', placeholder: 'BRL' },
   { key: 'initialBalanceCents', label: 'Saldo inicial (centavos)', type: 'number' },
   { key: 'includeInPatrimony', label: 'Incluir no patrimônio', type: 'boolean' },
   {
@@ -73,7 +72,6 @@ const transactionFields: readonly FieldDef[] = [
   },
   { key: 'amountCents', label: 'Valor (centavos)', type: 'number', required: true },
   { key: 'categoryId', label: 'ID da categoria', nullable: true },
-  { key: 'currency', label: 'Moeda', placeholder: 'BRL' },
   { key: 'description', label: 'Descrição', required: true },
   { key: 'notes', label: 'Observações', type: 'textarea', nullable: true },
   { key: 'transferPairId', label: 'ID da transferência pareada', nullable: true },
@@ -95,7 +93,6 @@ const balanceFields: readonly FieldDef[] = [
   { key: 'amountCents', label: 'Valor (centavos)', type: 'number', required: true },
   { key: 'date', label: 'Data', type: 'date', required: true },
   { key: 'accountId', label: 'ID da conta', nullable: true },
-  { key: 'currency', label: 'Moeda', placeholder: 'BRL' },
   { key: 'externalId', label: 'ID externo', nullable: true },
 ];
 

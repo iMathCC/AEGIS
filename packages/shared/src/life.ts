@@ -15,6 +15,12 @@ const cents = z.number().int().nonnegative();
 const signedCents = z.number().int();
 const positiveInt = z.number().int().positive();
 const identifier = z.string().min(1).max(64);
+/** Os totais somam centavos sem conversão: outra moeda não entra. */
+const brl = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .pipe(z.literal('BRL', { error: 'Só valores em reais (BRL) são aceitos.' }));
 
 export const lifeDomainSchema = z.enum([
   'finance_accounts',
@@ -96,7 +102,7 @@ export const createFinanceAccountSchema = z
   .object({
     name: text(200),
     type: z.enum(['checking', 'savings', 'cash', 'investment']).optional(),
-    currency: z.string().length(3).optional(),
+    currency: brl.optional(),
     initialBalanceCents: signedCents.optional(),
     includeInPatrimony: z.boolean().optional(),
     externalId: identifier.nullable().optional(),
@@ -149,7 +155,7 @@ export const createFinanceTransactionSchema = z
     categoryId: identifier.nullable().optional(),
     kind: z.enum(['income', 'expense', 'transfer']),
     amountCents: cents,
-    currency: z.string().length(3).optional(),
+    currency: brl.optional(),
     date: localDate,
     description: text(300),
     notes: nullableText(1_000).optional(),
@@ -181,7 +187,7 @@ export const createFinanceBalanceItemSchema = z
     accountId: identifier.nullable().optional(),
     name: text(200),
     amountCents: cents,
-    currency: z.string().length(3).optional(),
+    currency: brl.optional(),
     date: localDate,
     externalId: identifier.nullable().optional(),
   })

@@ -278,6 +278,9 @@ export function listActiveObservationsForMetric(
     sql`${metricObservations.localDate} BETWEEN ${from} AND ${to}`,
     sql`${metricObservations.supersededBy} IS NULL`,
     sql`${metricObservations.valueNum} IS NOT NULL`,
+    // Sessão excluída leva junto os minutos que ela gerou.
+    sql`(${metricObservations.studySessionId} IS NULL OR ${metricObservations.studySessionId} IN
+      (SELECT ${studySessions.id} FROM ${studySessions} WHERE ${studySessions.deletedAt} IS NULL))`,
   ];
   if (courseId !== undefined) {
     conditions.push(sql`${metricObservations.courseId} = ${courseId}`);
