@@ -3,6 +3,7 @@ import { inList, auditStatement, newId } from '@personal-os/db';
 import {
   buildAdaptationDashboard,
   buildPerformancePeriods,
+  adaptationOutcomeMetric,
   compareAdaptationOutcome,
   expectedPeriodEnd,
   expectedPreviousPeriodEnd,
@@ -68,7 +69,7 @@ function decisionRecord(row: AdaptationDecisionRow) {
   });
 }
 
-async function buildDashboard(ctx: AdaptationContext, query: AdaptationDashboardQuery) {
+async function computeDashboard(ctx: AdaptationContext, query: AdaptationDashboardQuery) {
   const comparison = query.comparison ?? 'month';
   const computation = await compute(ctx, {
     comparison,
@@ -125,7 +126,14 @@ async function buildDashboard(ctx: AdaptationContext, query: AdaptationDashboard
       decisionVersion: Number(row.version),
     };
   });
-  return adaptationDashboardDtoSchema.parse({ ...dashboard, proposals });
+  return {
+    dashboard: adaptationDashboardDtoSchema.parse({ ...dashboard, proposals }),
+    facts: computation.facts,
+  };
+}
+
+async function buildDashboard(ctx: AdaptationContext, query: AdaptationDashboardQuery) {
+  return (await computeDashboard(ctx, query)).dashboard;
 }
 
 export async function getAdaptationDashboard(
@@ -337,43 +345,23 @@ function decodeCursor(cursor: string | undefined): { updatedAt: string; id: stri
   }
 }
 
+type AdaptationProposalSnapshot = NonNullable<ReturnType<typeof parseSnapshot>>;
+
 function outcomeFor(
   row: AdaptationDecisionRow,
-  dashboard: ReturnType<typeof adaptationDashboardDtoSchema.parse>,
+  proposal: AdaptationProposalSnapshot,
+  now: Awaited<ReturnType<typeof computeDashboard>>,
 ): AdaptationHistoryItemDto['outcome'] {
-  const baselinePeriod = { from: row.period_from, to: row.period_to };
-  const followUpPeriod = dashboard.periods.current;
-  // Use a conservative, explainable metric by proposal kind.
-  const metric =
-    row.proposal_kind === 'execution'
-      ? {
-          label: 'Tarefas atrasadas',
-          value:
-            dashboard.proposals.length >= 0
-              ? Number(
-                  dashboard.deviations
-                    .find((d) => d.kind === 'execution_pressure')
-                    ?.observed.match(/Atrasadas: (\d+)/)?.[1] ?? NaN,
-                )
-              : NaN,
-          source: 'execution.facts',
-          higherIsBetter: false,
-        }
-      : null;
-  // We don't have stored baseline metric; report insufficient_data honestly.
-  const comparison = compareAdaptationOutcome({
-    proposalId: row.proposal_id,
-    decisionAction: row.action,
-    decidedAt: row.updated_at,
-    baselinePeriod,
-    followUpPeriod,
-    baselineMetric: null,
-    followUpMetric: Number.isFinite(metric?.value ?? NaN) ? (metric?.value as number) : null,
-    metricLabel: metric?.label ?? 'Métrica de acompanhamento',
-    source: metric?.source ?? 'adaptation.history',
-    higherIsBetter: metric?.higherIsBetter ?? true,
-  });
-  return adaptationOutcomeDtoSchema.parse(comparison);
+  return adaptationOutcomeDtoSchema.parse(
+    compareAdaptationOutcome({
+      proposalId: row.proposal_id,
+      decisionAction: row.action,
+      decidedAt: row.updated_at,
+      baselinePeriod: { from: row.period_from, to: row.period_to },
+      followUpPeriod: now.dashboard.periods.current,
+      ...adaptationOutcomeMetric(row.proposal_kind, proposal, now.facts),
+    }),
+  );
 }
 
 export async function getAdaptationHistory(
@@ -405,13 +393,13 @@ export async function getAdaptationHistory(
 
   const hasMore = rows.length > limit;
   const page = hasMore ? rows.slice(0, limit) : rows;
-  const dashboard = await buildDashboard(ctx, {});
+  const now = await computeDashboard(ctx, {});
   const items = page.map((row) => {
     const proposal = parseSnapshot(row.proposal_snapshot_json);
     return adaptationHistoryItemDtoSchema.parse({
       decision: decisionRecord(row),
       proposal,
-      outcome: proposal ? outcomeFor(row, dashboard) : null,
+      outcome: proposal ? outcomeFor(row, proposal, now) : null,
     });
   });
   const last = page[page.length - 1];
