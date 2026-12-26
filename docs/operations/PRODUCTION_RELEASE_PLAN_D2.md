@@ -330,3 +330,13 @@ Nenhuma etapa contrata serviço. Limites a observar no plano Free: D1 (leituras/
 - **Metas, finanças, datas e caderninho:** estado único em resposta, banco e auditoria; conta arquivada recusa lançamento novo; patrimônio usa a última avaliação de cada bem; o dia segue o fuso da conta; leitura incerta do caderninho pede confirmação.
 - **Dados históricos:** nenhum foi regravado. Os cálculos mudam só na leitura, com nova versão de algoritmo. Depois do deploy, nenhum registro novo na auditoria do banco e contagens iguais.
 - Smoke: nove páginas 200, health 200 com `db: ok`, oito rotas protegidas 401, bundle `index-Dw9ApOJ5.js` igual ao build local. Os fluxos foram verificados em testes, não com a conta real.
+
+### 6.45 Quadragésimo terceiro deploy: dados digitados e itens menores da auditoria (2026-12-26)
+
+- Commit `9c75728` (PRs #136 a #141; CI, CodeQL e E2E verdes em cada um). **Versão: `efcf5b10-96da-439a-a813-05029c379a3b`.** Rollback: `db60974a-def1-4b0f-86b6-5834e8d83b68`. Sem migration, sem mudança de secrets.
+- **Dados digitados:** corrigir um intervalo recalcula a duração; valor diferente no mesmo dia do caderninho oferece a troca; saldo inicial negativo é aceito; a importação recusa colunas sem unidade.
+- **Vida e estudos:** totais só em reais, resumos sem corte em 200 registros, sessão excluída fora dos minutos e revisão espaçada preservada ao corrigir uma nota.
+- **Decisão e adaptação:** tarefas abertas antigas entram nas recomendações e o acompanhamento compara números reais.
+- **Acesso:** remover uma passkey desconecta os outros aparelhos.
+- **Outros:** busca sem acento, ordem das metas por progresso, virada do dia com o app aberto, nome do erro nos logs e restauração de backup anterior a uma migration.
+- Smoke: dez páginas 200, health 200 com `db: ok`, oito rotas protegidas 401, bundle `index-CEV-G4zW.js` igual ao build local. Os fluxos foram verificados em testes, não com a conta real.
