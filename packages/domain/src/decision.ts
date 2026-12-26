@@ -12,7 +12,7 @@ export const DECISION_ALGORITHMS = Object.freeze({
   sufficiency: 'decision-sufficiency-v1',
   period: 'decision-period-v2',
   crossDomain: 'cross-domain-analysis-v1',
-  earlyWarning: 'early-warning-v1',
+  earlyWarning: 'early-warning-v2',
   alertDedupe: 'alert-dedupe-v1',
   recommendation: 'decision-recommendation-v1',
   priority: 'decision-priority-v1',
@@ -217,6 +217,7 @@ export interface DecisionTask {
   readonly estimateMinutes: number | null;
   readonly updatedAt: string;
   readonly completedAt: string | null;
+  /** Só as dependências ainda abertas: as concluídas e canceladas não bloqueiam. */
   readonly dependencyIds: readonly string[];
 }
 
@@ -868,7 +869,10 @@ export function detectDecisionAlerts(input: DecisionAlertInput): DecisionAlert[]
   }
 
   const blocked = input.tasks.filter(
-    (task) => task.status === 'blocked' || task.dependencyIds.length > 0,
+    (task) =>
+      task.status !== 'completed' &&
+      task.status !== 'cancelled' &&
+      (task.status === 'blocked' || task.dependencyIds.length > 0),
   );
   if (blocked.length >= 5) {
     push({
@@ -876,10 +880,11 @@ export function detectDecisionAlerts(input: DecisionAlertInput): DecisionAlert[]
       severity: 'attention',
       area: 'execution',
       title: 'Dependências acumuladas',
-      reason: `${blocked.length} tarefas têm bloqueio ou dependência registrada.`,
+      reason: `${blocked.length} tarefas abertas têm bloqueio ou dependência pendente.`,
       sources: ['tasks', 'task_dependencies'],
       evidence: [{ label: 'Tarefas com dependência', value: String(blocked.length) }],
-      calculation: 'Contagem de tarefas bloqueadas ou com aresta em task_dependencies.',
+      calculation:
+        'Contagem de tarefas abertas bloqueadas ou com dependência aberta em task_dependencies.',
       href: '/execucao',
     });
   }

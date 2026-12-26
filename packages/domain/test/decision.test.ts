@@ -836,6 +836,20 @@ describe('motor de decisão determinística', () => {
       expect(detectDecisionAlerts(alertInput({ tasks: finished }))).toHaveLength(0);
     });
 
+    it('tarefa encerrada não conta como dependência acumulada', () => {
+      const withDependency = (status: string) =>
+        Array.from({ length: 5 }, (_, index) =>
+          task({ id: `${status}-${index}`, status, dependencyIds: ['outra'] }),
+        );
+      const types = (status: string) =>
+        detectDecisionAlerts(alertInput({ tasks: withDependency(status) })).map(
+          (item) => item.type,
+        );
+      expect(types('completed')).not.toContain('TASK_BLOCKED_ACCUMULATION');
+      expect(types('cancelled')).not.toContain('TASK_BLOCKED_ACCUMULATION');
+      expect(types('todo')).toContain('TASK_BLOCKED_ACCUMULATION');
+    });
+
     it('distingue capacidade excedida de capacidade sem medição', () => {
       const over = detectDecisionAlerts(
         alertInput({

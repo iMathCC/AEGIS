@@ -23,6 +23,7 @@ describe('evidências de decisão e adaptação', () => {
 
   const dashboard = async () => {
     const result = await send<{
+      alerts: { type: string }[];
       nextAction: { id: string; title: string };
       longitudinalIndicators: { direction: string; confidence: number | null }[];
     }>('GET', '/intelligence/life-dashboard');
@@ -50,6 +51,21 @@ describe('evidências de decisão e adaptação', () => {
       `INSERT INTO task_dependencies (task_id, depends_on_task_id, created_at) VALUES ('presa','dependencia','${AT}');`,
     );
     expect((await dashboard()).nextAction.id).not.toBe('task:presa');
+  });
+
+  it('só dependência ainda aberta entra no alerta de dependências acumuladas', async () => {
+    await executeSql(task('base', 'completed'));
+    for (let index = 0; index < 5; index += 1) {
+      await executeSql(task(`tarefa-${index}`, 'todo'));
+      await executeSql(
+        `INSERT INTO task_dependencies (task_id, depends_on_task_id, created_at) VALUES ('tarefa-${index}','base','${AT}');`,
+      );
+    }
+    const accumulated = async () =>
+      (await dashboard()).alerts.some((alert) => alert.type === 'TASK_BLOCKED_ACCUMULATION');
+    expect(await accumulated()).toBe(false);
+    await executeSql(`UPDATE tasks SET status = 'todo', completed_at = NULL WHERE id = 'base';`);
+    expect(await accumulated()).toBe(true);
   });
 
   it('tendência suprimida não exibe confiança', async () => {
