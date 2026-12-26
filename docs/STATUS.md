@@ -2,8 +2,8 @@
 
 Documento vivo: é a fonte de verdade do "onde estamos". O registro de cada entrega fica na descrição do PR correspondente.
 
-## Fase atual: manutenção (desde 2026-12-26)
-O projeto só recebe correções de **segurança**, **perda de dados** ou **bloqueio de login**. Nenhuma funcionalidade nova está planejada; as que faltavam estão em "Ideias futuras", sem compromisso.
+## Fase atual: auditoria em andamento (desde 2026-12-26)
+O projeto está ativo. Está em curso uma auditoria de segurança, integridade de dados, cálculos e qualidade, em duas fases: primeiro o levantamento, sem alterar código nem produção; depois as correções, em PRs próprios e por ordem de gravidade. Funcionalidades novas esperam o fim das correções; as candidatas estão em "Ideias futuras".
 
 ## Produção (verificado por smoke test; sem escrita de dados)
 - URL: `https://personal-os.imathscc.workers.dev` (Worker `personal-os`; a URL é o `RP_ID` das passkeys e não muda).
