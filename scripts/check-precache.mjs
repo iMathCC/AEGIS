@@ -17,7 +17,9 @@ const required = [
   ['um arquivo .css em assets/', (url) => /^assets\/.+\.css$/.test(url)],
   ['manifest.webmanifest', (url) => url === 'manifest.webmanifest'],
 ];
-const missing = required.filter(([, test]) => !urls.some(test)).map(([label]) => label);
+const missing = required
+  .filter(([, test]) => !urls.some((url) => test(url)))
+  .map(([label]) => label);
 if (missing.length > 0) {
   console.error(`check-precache: precache incompleto, faltando: ${missing.join(', ')}.`);
   process.exit(1);

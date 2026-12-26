@@ -8,7 +8,7 @@ Documento operacional para configuração local, validação e preparação de p
 | Ambiente | Config | Origem/RP | Uso | Estado remoto |
 |---|---|---|---|---|
 | Desenvolvimento local | `apps/api/wrangler.local.example.toml` / `wrangler.local.toml` (local) | `localhost` / `https://localhost:8787` ou conforme local | dev/test local | não aplicável |
-| Teste E2E isolado | gerado por `scripts/prepare-browser-env.mjs` em `/tmp/opencode/browser-env` | `localhost` / `https://localhost:8788` | E2E isolado; não tocar 8788 manual do usuário | não aplicável |
+| Teste E2E isolado | gerado por `scripts/prepare-browser-env.mjs` em `.wrangler/e2e/browser-env` | `localhost` / `https://localhost:8788` | E2E isolado; não tocar 8788 manual do usuário | não aplicável |
 | Produção (modelo) | `apps/api/wrangler.toml` | placeholders `REPLACE_WITH_*` | modelo versionado | não usar diretamente |
 | Produção (efetiva) | `apps/api/wrangler.production.toml` (gitignored) | valores reais fornecidos por env | deploy/check | gerado localmente; deploy só com autorização |
 

@@ -11,7 +11,7 @@ import { localDatabaseFile, wipeAndSeed } from '../../../../scripts/lib/local-db
  * Todos os caminhos são derivados da worktree atual (`process.cwd()`), nunca de
  * outro checkout. Nenhum recurso de produção é tocado.
  */
-const BROWSER_ENV_DIR = '/tmp/opencode/browser-env';
+export const BROWSER_ENV_DIR = resolve(process.cwd(), '.wrangler/e2e/browser-env');
 const LOCAL_CERT = join(BROWSER_ENV_DIR, 'localhost.crt');
 const BROWSER_CONFIG = join(BROWSER_ENV_DIR, 'wrangler.browser.toml');
 const BROWSER_PORT = 8788;
@@ -20,7 +20,7 @@ export const SETUP_TOKEN = 'browser-setup-token';
 
 const WRANGLER = resolve(process.cwd(), 'node_modules/wrangler/bin/wrangler.js');
 const SEED_SQL = resolve(process.cwd(), 'packages/db/src/seed.sql');
-const SERVER_LOG = '/tmp/opencode/d2p2-wrangler.log';
+const SERVER_LOG = join(BROWSER_ENV_DIR, 'wrangler-dev.log');
 
 const AUTHENTICATOR_OPTIONS = {
   protocol: 'ctap2',
@@ -178,7 +178,7 @@ async function startLocalServer(): Promise<void> {
 
 /**
  * Reinicia o servidor local com D1 limpo (schema migrado + seed mínimo).
- * Uso exclusivo do ambiente `/tmp/opencode/browser-env`; não toca remoto.
+ * Uso exclusivo do ambiente `.wrangler/e2e/browser-env`; não toca remoto.
  */
 export async function resetIsolatedBrowserEnv(): Promise<void> {
   if (!existsSync(BROWSER_CONFIG)) {

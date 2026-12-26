@@ -11,7 +11,7 @@ import {
 import { injectApiFault } from './helpers/fault-injection';
 
 const TIMEZONE = 'America/Sao_Paulo';
-const EVIDENCE_DIR = '/tmp/opencode/d2p2-evidence';
+const EVIDENCE_DIR = 'test-results/cockpit-evidence';
 
 function formattedTodayPt(timezone: string): string {
   const value = new Intl.DateTimeFormat('pt-BR', {

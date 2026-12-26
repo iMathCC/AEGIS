@@ -14,7 +14,7 @@ Para publicação no endereço gratuito, use [free-deployment.md](free-deploymen
 npm run check
 npm run test:integration
 npm run build
-npm run test:e2e:env -- --reset   # ambiente isolado em /tmp/opencode/browser-env
+npm run test:e2e:env -- --reset   # ambiente isolado em .wrangler/e2e/browser-env
 npm run test:e2e                  # Chromium + Firefox
 ```
 
@@ -24,10 +24,10 @@ O teste E2E usa HTTPS local autoassinado em `https://localhost:8788` com `RP_ID 
 iniciar o servidor antes de `npm run test:e2e`, usando o comando impresso pelo próprio script:
 
 ```bash
-cd /tmp/opencode/browser-env && node <caminho-do-repositório>/node_modules/wrangler/bin/wrangler.js dev \
-  --config /tmp/opencode/browser-env/wrangler.browser.toml --port 8788 --local --local-protocol https \
-  --https-key-path /tmp/opencode/browser-env/localhost.key \
-  --https-cert-path /tmp/opencode/browser-env/localhost.crt
+cd <caminho-do-repositório>/.wrangler/e2e/browser-env && node <caminho-do-repositório>/node_modules/wrangler/bin/wrangler.js dev \
+  --config wrangler.browser.toml --port 8788 --local --local-protocol https \
+  --https-key-path localhost.key \
+  --https-cert-path localhost.crt
 ```
 
 Se o servidor não estiver ativo, os testes falham com `ECONNREFUSED ::1:8788` / `ERR_CONNECTION_REFUSED`. Além
