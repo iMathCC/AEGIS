@@ -125,6 +125,8 @@ export const adaptationProposalDtoSchema = z
     limitations,
     cannotConclude: z.array(z.string().max(300)).max(16),
     algorithmVersion: z.string().max(80),
+    /** Versão da decisão já registrada, a enviar para mudá-la; ausente se ainda não há decisão. */
+    decisionVersion: z.number().int().positive().optional(),
   })
   .strict();
 
