@@ -44,7 +44,7 @@ async function loadScenarioBase(ctx: PlanningContext, weekStart: string): Promis
   const [unavailability, commitments, items] = await Promise.all([
     profile === undefined ? Promise.resolve([]) : loadUnavailability(ctx, profile.id),
     loadCommitments(ctx, shiftLocalDate(weekStart, 6)),
-    loadPrioritizationRows(ctx, shiftLocalDate(weekStart, 6)),
+    loadPrioritizationRows(ctx),
   ]);
   const today = todayFor(ctx);
   return {

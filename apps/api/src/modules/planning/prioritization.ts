@@ -3,7 +3,6 @@ import {
   analyzeTradeoffs,
   DEFAULT_PLANNING_WEIGHTS,
   prioritizeItems,
-  shiftLocalDate,
   weekStartFor,
   type PrioritizationItem,
 } from '@personal-os/domain';
@@ -31,10 +30,7 @@ interface PrioritizationRow {
   contribution: number;
 }
 
-export async function loadPrioritizationRows(
-  ctx: PlanningContext,
-  weekEnd: string,
-): Promise<PrioritizationRow[]> {
+export async function loadPrioritizationRows(ctx: PlanningContext): Promise<PrioritizationRow[]> {
   const goals = (await ctx.db.all(sql`
     SELECT s.goal_id AS "id", g.title AS "title", g.priority AS "declaredPriority",
       s.importance AS "importance", g.target_date AS "dueDate", g.manual_progress AS "progressPercent",
@@ -43,7 +39,7 @@ export async function loadPrioritizationRows(
       (SELECT COUNT(*) FROM goal_milestones m WHERE m.goal_id = g.id AND m.status = 'pending') AS "risk",
       s.importance AS "contribution", 'goal' AS "kind"
     FROM strategic_goals s INNER JOIN goals g ON g.id = s.goal_id
-    WHERE g.deleted_at IS NULL ORDER BY s.goal_id ASC LIMIT ${READ_LIMIT}
+    WHERE g.deleted_at IS NULL AND g.status IN ('draft','active','paused') ORDER BY s.goal_id ASC LIMIT ${READ_LIMIT}
   `)) as Array<
     Omit<PrioritizationRow, 'risk' | 'contribution'> & {
       risk: number | null;
@@ -54,7 +50,7 @@ export async function loadPrioritizationRows(
     SELECT p.id AS "id", p.title AS "title", p.priority AS "declaredPriority",
       (SELECT MAX(s.importance) FROM project_goals pg JOIN strategic_goals s ON s.goal_id = pg.goal_id WHERE pg.project_id = p.id) AS "importance",
       p.target_date AS "dueDate", NULL AS "progressPercent",
-      (SELECT COUNT(*) FROM task_dependencies td JOIN tasks t ON t.id = td.task_id JOIN tasks dep ON dep.id = td.depends_on_task_id WHERE t.project_id = p.id AND t.deleted_at IS NULL AND dep.deleted_at IS NULL) AS "pendingDependencies",
+      (SELECT COUNT(*) FROM task_dependencies td JOIN tasks t ON t.id = td.task_id JOIN tasks dep ON dep.id = td.depends_on_task_id WHERE t.project_id = p.id AND t.deleted_at IS NULL AND dep.deleted_at IS NULL AND t.status NOT IN ('completed','cancelled') AND dep.status NOT IN ('completed','cancelled')) AS "pendingDependencies",
       (SELECT SUM(t.estimate_minutes) FROM tasks t WHERE t.project_id = p.id AND t.deleted_at IS NULL AND t.status NOT IN ('completed','cancelled')) AS "minutes",
       (SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id AND t.status = 'blocked' AND t.deleted_at IS NULL) AS "risk",
       COALESCE((SELECT MAX(s.importance) FROM project_goals pg JOIN strategic_goals s ON s.goal_id = pg.goal_id WHERE pg.project_id = p.id), 1) AS "contribution",
@@ -68,7 +64,6 @@ export async function loadPrioritizationRows(
       contribution: number | null;
     }
   >;
-  void weekEnd;
   return [...goals, ...projects].map((row) => ({
     ...row,
     importance: row.importance ?? 1,
@@ -91,8 +86,7 @@ async function buildPrioritization(
   areas: readonly StrategicAreaDto[],
 ): Promise<PrioritizationDto> {
   const today = query.asOf ?? todayFor(ctx);
-  const weekStart = query.weekStart ?? weekStartFor(today);
-  const rows = await loadPrioritizationRows(ctx, shiftLocalDate(weekStart, 6));
+  const rows = await loadPrioritizationRows(ctx);
   const items: PrioritizationItem[] = rows.map((row) => ({
     id: row.id,
     title: row.title,

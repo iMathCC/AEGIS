@@ -354,7 +354,7 @@ function snapshotStatement(window: { from: string; to: string }, weekEnd: string
         (SELECT COUNT(*) FROM goal_milestones m WHERE m.goal_id = g.id AND m.status = 'pending') AS risk,
         s.importance AS contribution, 'goal' AS kind
       FROM strategic_goals s INNER JOIN goals g ON g.id = s.goal_id
-      WHERE g.deleted_at IS NULL
+      WHERE g.deleted_at IS NULL AND g.status IN ('draft','active','paused')
       ORDER BY s.goal_id ASC
       LIMIT ${READ_LIMIT}
     ),
@@ -362,7 +362,7 @@ function snapshotStatement(window: { from: string; to: string }, weekEnd: string
       SELECT p.id, p.title, p.priority,
         (SELECT MAX(s.importance) FROM project_goals pg JOIN strategic_goals s ON s.goal_id = pg.goal_id WHERE pg.project_id = p.id) AS importance,
         p.target_date, NULL AS manual_progress,
-        (SELECT COUNT(*) FROM task_dependencies td JOIN tasks t ON t.id = td.task_id JOIN tasks dep ON dep.id = td.depends_on_task_id WHERE t.project_id = p.id AND t.deleted_at IS NULL AND dep.deleted_at IS NULL) AS pending_dependencies,
+        (SELECT COUNT(*) FROM task_dependencies td JOIN tasks t ON t.id = td.task_id JOIN tasks dep ON dep.id = td.depends_on_task_id WHERE t.project_id = p.id AND t.deleted_at IS NULL AND dep.deleted_at IS NULL AND t.status NOT IN ('completed','cancelled') AND dep.status NOT IN ('completed','cancelled')) AS pending_dependencies,
         (SELECT SUM(t.estimate_minutes) FROM tasks t WHERE t.project_id = p.id AND t.deleted_at IS NULL AND t.status NOT IN ('completed','cancelled')) AS minutes,
         (SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id AND t.status = 'blocked' AND t.deleted_at IS NULL) AS risk,
         COALESCE((SELECT MAX(s.importance) FROM project_goals pg JOIN strategic_goals s ON s.goal_id = pg.goal_id WHERE pg.project_id = p.id), 1) AS contribution,
