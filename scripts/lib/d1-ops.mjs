@@ -79,10 +79,25 @@ export const EXCLUDED_TABLES = Object.freeze([
 export const MANAGED_TABLES = Object.freeze(['d1_migrations']);
 
 /**
- * Tabelas criadas pela migration ainda não aplicada em produção (0016). Um banco em 0015 não as tem; só com
+ * Tabelas criadas por migration ainda não aplicada em produção; hoje, nenhuma. Só com
  * --pre-migration o backup tolera a ausência delas (e de nenhuma outra).
  */
-export const PENDING_TABLES = Object.freeze(['personal_records']);
+export const PENDING_TABLES = Object.freeze([]);
+
+/**
+ * Tabelas a restaurar. Um backup comum precisa ter todas; um feito antes de uma migration pode não
+ * ter as que ela criou, e a lista é a do próprio manifest.
+ */
+export function restorableTables(manifest) {
+  const names = (manifest.tables ?? []).map((table) => table.name);
+  const unknown = names.filter((name) => !BACKUP_TABLES.includes(name));
+  const missing = BACKUP_TABLES.filter((name) => !names.includes(name));
+  const complete = missing.length === 0 || manifest.preMigration === true;
+  if (new Set(names).size !== names.length || unknown.length > 0 || !complete) {
+    throw new Error('Lista de tabelas do manifest não corresponde ao allowlist.');
+  }
+  return BACKUP_TABLES.filter((name) => names.includes(name));
+}
 
 export const EXPECTED_TRIGGERS = Object.freeze([
   'audit_log_no_update',

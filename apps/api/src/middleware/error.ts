@@ -30,7 +30,10 @@ function httpStatusIsAuthFailure(status: number): boolean {
 
 function safeErrorName(err: unknown): string {
   const name = err instanceof Error ? err.name : 'UnknownError';
-  return /^[A-Z][A-Z0-9_]{1,39}$/.test(name) ? name : 'UnknownError';
+  // `TypeError`, `D1_ERROR`: só o formato de um nome de erro, nunca texto livre.
+  return /^[A-Z](?:[A-Z0-9_]{1,39}|[A-Za-z]{0,34}(?:Error|Exception))$/.test(name)
+    ? name
+    : 'UnknownError';
 }
 
 /**

@@ -57,3 +57,20 @@ test('o ensaio acusa a tabela que ficou sem dados', () => {
   delete counts.weekly_plans;
   assert.deepEqual(ops.emptyTables(counts), ['weekly_plans']);
 });
+
+test('nenhuma tabela já aplicada em produção consta como pendente', () => {
+  assert.deepEqual(ops.PENDING_TABLES, []);
+});
+
+test('restaura backup comum só completo e aceita o anterior a uma migration', () => {
+  const manifest = (names, preMigration) => ({
+    preMigration,
+    tables: names.map((name) => ({ name, rows: 0 })),
+  });
+  const older = BACKUP_TABLES.filter((name) => name !== 'personal_records');
+  assert.deepEqual(ops.restorableTables(manifest(BACKUP_TABLES)), [...BACKUP_TABLES]);
+  assert.deepEqual(ops.restorableTables(manifest(older, true)), older);
+  assert.throws(() => ops.restorableTables(manifest(older)), /allowlist/);
+  assert.throws(() => ops.restorableTables(manifest([...older, 'sessions'], true)), /allowlist/);
+  assert.throws(() => ops.restorableTables(manifest([...older, older[0]], true)), /allowlist/);
+});

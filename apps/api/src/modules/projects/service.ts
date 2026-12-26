@@ -1,4 +1,4 @@
-import { escapeLike } from '../../lib/like';
+import { titleContains } from '../../lib/title-search';
 import { and, sql, type SQL } from 'drizzle-orm';
 import {
   inList,
@@ -355,9 +355,7 @@ async function listProjectRows(
     );
   }
   if (query.search !== undefined) {
-    conditions.push(
-      sql`lower(${projects.title}) LIKE ${`%${escapeLike(query.search.toLocaleLowerCase('pt-BR'))}%`} ESCAPE ${'\\'}`,
-    );
+    conditions.push(titleContains(projects.title, query.search));
   }
   if (query.cursor !== undefined) {
     const cursor = parseProjectCursor(query.cursor, query.status);
