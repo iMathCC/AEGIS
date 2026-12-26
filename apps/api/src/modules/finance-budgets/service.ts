@@ -11,7 +11,7 @@ import {
   validationError,
 } from '@personal-os/domain';
 import type { FinanceBudgetsDto, SaveFinanceBudgetRequest } from '@personal-os/shared';
-import { envelope, type MutatingRequest } from '../goals/service';
+import { envelope, type MutatingRequest } from '../../lib/route-helpers';
 import { executeIdempotent, type IdempotentResult } from '../operations/idempotency';
 
 export type { MutatingRequest };

@@ -1,6 +1,6 @@
 import { auditStatement, type Database } from '@personal-os/db';
 import { localDateFor, validationError, conflict } from '@personal-os/domain';
-import type { MutatingRequest } from '../goals/service';
+import type { MutatingRequest } from '../../lib/route-helpers';
 
 export const MANUAL_SOURCE_ID = 'src_manual';
 

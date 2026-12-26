@@ -1,3 +1,4 @@
+import { envelope, type MutatingRequest } from '../../lib/route-helpers';
 import {
   assertObservationKind,
   assertObservationRange,
@@ -47,18 +48,6 @@ export interface ObservationsContext {
   subject: string;
   now: string;
   timezone: string;
-}
-
-export interface MutatingRequest {
-  clientKey: string;
-  method: string;
-  path: string;
-  query: string;
-  rawBody: string;
-}
-
-function envelope<T>(requestId: string, data: T): string {
-  return JSON.stringify({ data, meta: { requestId } });
 }
 
 function mutationContext(ctx: ObservationsContext, request: MutatingRequest) {

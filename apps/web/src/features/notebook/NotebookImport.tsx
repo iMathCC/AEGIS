@@ -4,7 +4,8 @@ import { TEXTAREA_CLASS, FIELD_CLASS } from '@/features/planning/fields';
 import { failureMessage, formatMinutes } from '@/features/life/shared-helpers';
 import { formatHealthValue, healthLabel } from './health-metrics';
 import { AEGIS_TRAINING_PROMPT } from './aegis-format';
-import { parseNotebook, type NotebookEntry, type ParseResult } from './parse';
+import { parseNotebook } from './parse';
+import type { NotebookEntry, ParseResult } from './types';
 import {
   ensureHealthMetrics,
   isSavable,

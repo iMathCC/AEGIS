@@ -1,4 +1,4 @@
-import type { TrainingEntry } from './parse';
+import type { TrainingEntry } from './types';
 
 /**
  * Formato `AEGIS-TREINO`: texto estruturado que uma IA externa (ex.: Gemini) gera a partir da

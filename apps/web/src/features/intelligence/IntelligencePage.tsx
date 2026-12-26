@@ -7,10 +7,6 @@ import type { IntelligenceAlertDto, IntelligenceSeriesDto } from '@personal-os/s
 import { formatMetricValue, formatProjection, formatTrend, metricLabel } from './format';
 import { useIntelligenceDashboard, useIntelligenceTimeline } from './use-intelligence';
 
-interface IntelligencePageProps {
-  timezone: string;
-}
-
 const WEEKS = [4, 6, 8] as const;
 const MIN_CHART_POINTS = 3;
 
@@ -62,9 +58,8 @@ function AlertCard({ alert }: { alert: IntelligenceAlertDto }) {
   );
 }
 
-export function IntelligencePage({ timezone }: IntelligencePageProps) {
+export function IntelligencePage() {
   const [weeks, setWeeks] = useWeeksState();
-  void timezone;
   const dashboard = useIntelligenceDashboard(weeks);
   const timeline = useIntelligenceTimeline();
   const data = dashboard.data;

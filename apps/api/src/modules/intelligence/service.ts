@@ -59,7 +59,7 @@ import {
   type WeeklyReflections,
 } from '@personal-os/shared';
 import { executeIdempotent, type IdempotentResult } from '../operations/idempotency';
-import { envelope, type MutatingRequest } from '../goals/service';
+import { envelope, type MutatingRequest } from '../../lib/route-helpers';
 
 const READ_LIMIT = 200;
 const SESSION_LIMIT = 2_000;
