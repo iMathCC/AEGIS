@@ -127,6 +127,13 @@
       "when": 1797972445713,
       "tag": "0017_remarkable_the_initiative",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1798304504300,
+      "tag": "0018_session_browser_summary",
+      "breakpoints": true
     }
   ]
 }

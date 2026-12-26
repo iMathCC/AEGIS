@@ -814,6 +814,7 @@ UNIQUE (`habit_id`, `local_date`). Índice: `idx_habit_logs_date(local_date)`.
 | `expires_at` | TEXT | NOT NULL |
 | `revoked_at` | TEXT | NULL |
 | `user_agent_hash` | TEXT | NULL |
+| `user_agent_summary` | TEXT | NULL (migration 0018); resumo como "Firefox · Linux", nunca o User-Agent |
 | `ip_hash` | TEXT | NULL |
 
 Índices: `idx_sessions_user(user_id, expires_at)`, `idx_sessions_expiry(expires_at)`.

@@ -51,6 +51,8 @@ export const sessions = sqliteTable(
     revokedAt: nullableTimestamp('revoked_at'),
     lastReauthenticatedAt: nullableTimestamp('last_reauthenticated_at'),
     userAgentHash: text('user_agent_hash'),
+    /** Resumo legível ("Firefox · Linux"); nulo nas sessões anteriores à 0018. Nunca o User-Agent. */
+    userAgentSummary: text('user_agent_summary'),
     ipHash: text('ip_hash'),
   },
   (table) => [

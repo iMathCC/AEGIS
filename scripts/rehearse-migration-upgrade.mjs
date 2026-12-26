@@ -251,6 +251,12 @@ try {
       .c === 0,
   );
 
+  check(
+    'coluna nova sessions.user_agent_summary nula nas sessões antigas',
+    db.prepare('SELECT count(*) c FROM sessions WHERE user_agent_summary IS NOT NULL').get().c ===
+      0,
+  );
+
   db.exec('PRAGMA foreign_keys=ON');
   const rejects = (sql) => {
     try {

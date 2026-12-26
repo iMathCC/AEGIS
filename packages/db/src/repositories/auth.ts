@@ -55,6 +55,12 @@ export interface SessionRow {
   lastReauthenticatedAt: string | null;
 }
 
+/** Sessão da lista do usuário, com o que identifica o navegador que a criou. */
+export interface ListedSessionRow extends SessionRow {
+  userAgentHash: string | null;
+  userAgentSummary: string | null;
+}
+
 export interface RecoveryCodeRow {
   id: string;
   userId: string;
@@ -203,7 +209,7 @@ export function findSessionById(db: Database, id: string): Promise<SessionRow | 
     .then((rows) => rows[0]);
 }
 
-export function listActiveSessions(db: Database, userId: string): Promise<SessionRow[]> {
+export function listActiveSessions(db: Database, userId: string): Promise<ListedSessionRow[]> {
   return db
     .select({
       id: sessions.id,
@@ -214,6 +220,8 @@ export function listActiveSessions(db: Database, userId: string): Promise<Sessio
       expiresAt: sessions.expiresAt,
       revokedAt: sessions.revokedAt,
       lastReauthenticatedAt: sessions.lastReauthenticatedAt,
+      userAgentHash: sessions.userAgentHash,
+      userAgentSummary: sessions.userAgentSummary,
     })
     .from(sessions)
     .where(sql`${sessions.userId} = ${userId} AND ${sessions.revokedAt} IS NULL`);
@@ -367,11 +375,12 @@ export function insertSessionStatement(input: {
   expiresAt: string;
   lastReauthenticatedAt?: string | null;
   userAgentHash: string | null;
+  userAgentSummary: string;
   ipHash: string | null;
 }): SQL {
   return sql`INSERT INTO sessions
-    (id, user_id, token_hash, created_at, last_seen_at, expires_at, last_reauthenticated_at, user_agent_hash, ip_hash)
-    VALUES (${input.id}, ${input.userId}, ${input.tokenHash}, ${input.createdAt}, ${input.lastSeenAt}, ${input.expiresAt}, ${input.lastReauthenticatedAt ?? null}, ${input.userAgentHash}, ${input.ipHash})`;
+    (id, user_id, token_hash, created_at, last_seen_at, expires_at, last_reauthenticated_at, user_agent_hash, user_agent_summary, ip_hash)
+    VALUES (${input.id}, ${input.userId}, ${input.tokenHash}, ${input.createdAt}, ${input.lastSeenAt}, ${input.expiresAt}, ${input.lastReauthenticatedAt ?? null}, ${input.userAgentHash}, ${input.userAgentSummary}, ${input.ipHash})`;
 }
 
 export function markSessionReauthenticatedStatement(id: string, at: string): SQL {
