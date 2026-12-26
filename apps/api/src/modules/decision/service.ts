@@ -399,6 +399,8 @@ async function gatherSeries(
           NULL AS area_ref, SUM(COALESCE(mo.value_num, 0)) AS metric_value
         FROM metric_observations mo JOIN courses c ON c.id = mo.course_id
         WHERE mo.superseded_by IS NULL
+          AND (mo.study_session_id IS NULL
+            OR mo.study_session_id IN (SELECT id FROM study_sessions WHERE deleted_at IS NULL))
           AND mo.local_date BETWEEN ${start} AND ${end}
         GROUP BY mo.local_date
         UNION ALL

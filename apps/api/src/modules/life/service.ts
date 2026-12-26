@@ -480,13 +480,22 @@ const CHILD_REFERENCES: Partial<
 };
 
 function repointStatements(domain: LifeDomainDto, oldId: string, newId: string): SQL[] {
-  return (CHILD_REFERENCES[domain] ?? []).map(({ table, column, activeOnly }) =>
+  // A revisão espaçada é guardada pelo id da nota: sem isto, ela voltaria ao início da fila.
+  const review =
+    domain === 'reading_notes'
+      ? [
+          sql`UPDATE personal_records SET ref_id = ${newId}
+            WHERE kind = 'reading_review' AND ref_id = ${oldId}`,
+        ]
+      : [];
+  const children = (CHILD_REFERENCES[domain] ?? []).map(({ table, column, activeOnly }) =>
     activeOnly
       ? sql`UPDATE ${identifier(table)} SET ${identifier(column)} = ${newId}
           WHERE ${identifier(column)} = ${oldId} AND ${identifier('status')} = 'active'`
       : sql`UPDATE ${identifier(table)} SET ${identifier(column)} = ${newId}
           WHERE ${identifier(column)} = ${oldId}`,
   );
+  return [...review, ...children];
 }
 
 export async function correctRecord(
@@ -742,7 +751,12 @@ function rawObjects(input: ImportInput, adapter: LifeAdapter): { row: number; ra
       return { row: rowNumber, raw };
     });
   }
-  const parsed: unknown = JSON.parse(input.content);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(input.content);
+  } catch {
+    throw validationError('O conteúdo não é um JSON válido.');
+  }
   if (!Array.isArray(parsed)) throw validationError('JSON deve conter uma lista de registros.');
   return parsed.map((entry, index) => {
     if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) {
@@ -1097,15 +1111,17 @@ export async function getFinanceSummary(ctx: LifeContext, query: LifePeriodQuery
       .filter((row) => Number(row.include_in_patrimony) === 1)
       .map((row) => String(row.id)),
   });
-  const limitations = [
-    ...result.limitations,
-    ...(transactions.length === SUMMARY_LIMIT || balanceItems.length === SUMMARY_LIMIT
-      ? [
-          `Consulta limitada a ${SUMMARY_LIMIT} registros por origem; o período pode estar incompleto.`,
-        ]
-      : []),
-  ];
+  const limitations = [...result.limitations, ...limitNotice(transactions, balanceItems)];
   return financeSummaryDtoSchema.parse({ ...result, limitations });
+}
+
+/** Aviso quando a consulta do resumo parou no teto e pode faltar registro. */
+export function limitNotice(...results: readonly (readonly unknown[])[]): string[] {
+  return results.some((rows) => rows.length >= SUMMARY_LIMIT)
+    ? [
+        `Consulta limitada a ${SUMMARY_LIMIT} registros por origem; o período pode estar incompleto.`,
+      ]
+    : [];
 }
 
 export async function getHealthSummary(ctx: LifeContext, query: LifePeriodQuery) {
@@ -1114,19 +1130,21 @@ export async function getHealthSummary(ctx: LifeContext, query: LifePeriodQuery)
     SELECT m.key AS metric_key, o.date AS date, o.value AS value
     FROM health_observations o INNER JOIN health_metrics m ON m.id = o.metric_id
     WHERE o.status = 'active' AND o.date >= ${from} AND o.date <= ${to}
-    ORDER BY o.date DESC LIMIT ${READ_LIMIT}
+    ORDER BY o.date DESC LIMIT ${SUMMARY_LIMIT}
   `)) as LifeRow[];
-  return healthSummaryDtoSchema.parse(
-    computeHealthSummary(
-      from,
-      to,
-      rows.map((row) => ({
-        metricKey: String(row.metric_key),
-        date: String(row.date),
-        value: Number(row.value),
-      })),
-    ),
+  const result = computeHealthSummary(
+    from,
+    to,
+    rows.map((row) => ({
+      metricKey: String(row.metric_key),
+      date: String(row.date),
+      value: Number(row.value),
+    })),
   );
+  return healthSummaryDtoSchema.parse({
+    ...result,
+    limitations: [...result.limitations, ...limitNotice(rows)],
+  });
 }
 
 export async function getTrainingSummary(ctx: LifeContext, query: LifePeriodQuery) {
@@ -1134,7 +1152,7 @@ export async function getTrainingSummary(ctx: LifeContext, query: LifePeriodQuer
   const rows = (await ctx.db.all(sql`
     SELECT activity_type, date, duration_minutes, volume, distance_meters, intensity
     FROM training_sessions WHERE status = 'active' AND date >= ${from} AND date <= ${to}
-    ORDER BY date DESC LIMIT ${READ_LIMIT}
+    ORDER BY date DESC LIMIT ${SUMMARY_LIMIT}
   `)) as LifeRow[];
   const result = computeTrainingSummary(
     from,
@@ -1150,10 +1168,7 @@ export async function getTrainingSummary(ctx: LifeContext, query: LifePeriodQuer
   );
   return trainingSummaryDtoSchema.parse({
     ...result,
-    limitations: [
-      ...result.limitations,
-      ...(rows.length === READ_LIMIT ? ['Consulta limitada a 200 sessões.'] : []),
-    ],
+    limitations: [...result.limitations, ...limitNotice(rows)],
   });
 }
 
@@ -1161,14 +1176,14 @@ export async function getReadingSummary(ctx: LifeContext, query: LifePeriodQuery
   const { from, to } = toPeriod(query);
   const materials = (await ctx.db.all(sql`
     SELECT id, reading_status, total_pages FROM reading_materials
-    WHERE status = 'active' LIMIT ${READ_LIMIT}
+    WHERE status = 'active' LIMIT ${SUMMARY_LIMIT}
   `)) as LifeRow[];
   const sessions = (await ctx.db.all(sql`
     SELECT material_id, date, minutes, pages_read FROM reading_sessions
-    WHERE status = 'active' AND date >= ${from} AND date <= ${to} LIMIT ${READ_LIMIT}
+    WHERE status = 'active' AND date >= ${from} AND date <= ${to} LIMIT ${SUMMARY_LIMIT}
   `)) as LifeRow[];
   const notes = (await ctx.db.all(sql`
-    SELECT id FROM reading_notes WHERE status = 'active' AND date >= ${from} AND date <= ${to} LIMIT ${READ_LIMIT}
+    SELECT id FROM reading_notes WHERE status = 'active' AND date >= ${from} AND date <= ${to} LIMIT ${SUMMARY_LIMIT}
   `)) as LifeRow[];
   const result = computeReadingSummary(
     from,
@@ -1186,7 +1201,10 @@ export async function getReadingSummary(ctx: LifeContext, query: LifePeriodQuery
     })),
     notes.length,
   );
-  return readingSummaryDtoSchema.parse(result);
+  return readingSummaryDtoSchema.parse({
+    ...result,
+    limitations: [...result.limitations, ...limitNotice(materials, sessions, notes)],
+  });
 }
 
 export async function getTimeSummary(ctx: LifeContext, query: LifePeriodQuery) {
@@ -1194,7 +1212,7 @@ export async function getTimeSummary(ctx: LifeContext, query: LifePeriodQuery) {
   const entries = (await ctx.db.all(sql`
     SELECT id, date, start_at, end_at, duration_minutes, project_id, task_id, area_id
     FROM time_entries WHERE status = 'active' AND date >= ${from} AND date <= ${to}
-    ORDER BY date DESC LIMIT ${READ_LIMIT}
+    ORDER BY date DESC LIMIT ${SUMMARY_LIMIT}
   `)) as LifeRow[];
   const taskIds = [
     ...new Set(entries.map((row) => nullableString(row.task_id)).filter((id) => id !== null)),
@@ -1226,10 +1244,7 @@ export async function getTimeSummary(ctx: LifeContext, query: LifePeriodQuery) {
   );
   return timeSummaryDtoSchema.parse({
     ...result,
-    limitations: [
-      ...result.limitations,
-      ...(entries.length === READ_LIMIT ? ['Consulta limitada a 200 registros de tempo.'] : []),
-    ],
+    limitations: [...result.limitations, ...limitNotice(entries)],
   });
 }
 
