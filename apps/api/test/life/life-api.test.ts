@@ -117,7 +117,7 @@ describe('API de Dados Pessoais e Integração — Entrega 17', () => {
       version: 1,
       sourceId: 'src_manual',
       originKind: 'observed',
-      algorithmVersion: 'finance-summary-v1',
+      algorithmVersion: 'finance-summary-v2',
       initialBalanceCents: 10_000,
     });
 
@@ -481,7 +481,7 @@ describe('API de Dados Pessoais e Integração — Entrega 17', () => {
       netCents: 7_500,
       transfersExcluded: 1,
       patrimonyCents: null,
-      algorithmVersion: 'finance-summary-v1',
+      algorithmVersion: 'finance-summary-v2',
     });
     expect(finance.limitations.join(' ')).toMatch(/composição informada/);
     expect(finance.coverage.limitations.join(' ')).toMatch(/Ausência de registro/);

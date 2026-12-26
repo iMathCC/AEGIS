@@ -128,7 +128,8 @@ function commonInsertValues(ctx: LifeContext, opId: string, imported: boolean): 
   };
 }
 
-function insertStatement(table: string, values: LifeRow): SQL {
+/** `guard`: condição conferida na própria gravação; quem chama confere a linha com `assertChangedAt`. */
+function insertStatement(table: string, values: LifeRow, guard?: SQL): SQL {
   const entries = Object.entries(values).filter(([, value]) => value !== undefined);
   const columns = sql.join(
     entries.map(([key]) => identifier(key)),
@@ -138,7 +139,9 @@ function insertStatement(table: string, values: LifeRow): SQL {
     entries.map(([, value]) => sql`${value ?? null}`),
     sql`, `,
   );
-  return sql`INSERT INTO ${identifier(table)} (${columns}) VALUES (${params})`;
+  return guard === undefined
+    ? sql`INSERT INTO ${identifier(table)} (${columns}) VALUES (${params})`
+    : sql`INSERT INTO ${identifier(table)} (${columns}) SELECT ${params} WHERE ${guard}`;
 }
 
 /** Só altera a versão lida e ainda ativa; quem chama confere a linha com `assertChangedAt`. */
@@ -147,6 +150,7 @@ function updateActiveStatement(
   values: LifeRow,
   id: string,
   expectedVersion: number,
+  guard: SQL = sql`1`,
 ): SQL {
   const entries = Object.entries(values).filter(([, value]) => value !== undefined);
   if (entries.length === 0) throw validationError('Nenhum campo informado.');
@@ -156,7 +160,28 @@ function updateActiveStatement(
   );
   return sql`UPDATE ${identifier(table)} SET ${assignments}
     WHERE ${identifier('id')} = ${id} AND ${identifier('version')} = ${expectedVersion}
-      AND ${identifier('status')} = 'active'`;
+      AND ${identifier('status')} = 'active' AND ${guard}`;
+}
+
+/** Tabelas em que `account_id` aponta para a conta do lançamento ou do bem. */
+const ACCOUNT_CHILDREN: ReadonlySet<LifeDomainDto> = new Set([
+  'finance_transactions',
+  'finance_balance_items',
+]);
+
+/** A conta segue ativa no momento da gravação: cobre a disputa com arquivar ou corrigir a conta. */
+function activeAccountGuard(domain: LifeDomainDto, accountId: string | null): SQL | undefined {
+  if (accountId === null || !ACCOUNT_CHILDREN.has(domain)) return undefined;
+  return sql`EXISTS (SELECT 1 FROM finance_accounts WHERE id = ${accountId} AND status = 'active')`;
+}
+
+async function assertAccountActive(ctx: LifeContext, accountId: string): Promise<void> {
+  const rows = (await ctx.db.all(
+    sql`SELECT status FROM finance_accounts WHERE id = ${accountId}`,
+  )) as { status: string }[];
+  if (rows[0]?.status !== 'active') {
+    throw conflict('Esta conta foi arquivada ou alterada. Recarregue e escolha uma conta ativa.');
+  }
 }
 
 interface ListOptions {
@@ -388,11 +413,14 @@ export async function createRecord(
   const adapter = adapterFor(domain);
   const parsed = adapter.createSchema.parse(input);
   const columns = adapter.toCreateColumns(parsed);
+  const accountId = nullableString(columns.account_id);
+  const guard = activeAccountGuard(domain, accountId);
   return executeIdempotent(
     {
       ...mutationContext(ctx, request),
       validate: async () => {
         await assertRelations(ctx, adapter, { ...columns, ...(parsed as LifeRow) });
+        if (guard !== undefined && accountId !== null) await assertAccountActive(ctx, accountId);
       },
     },
     ({ opId }) => {
@@ -406,8 +434,9 @@ export async function createRecord(
       return {
         status: 201 as const,
         bodyJson: envelope(ctx.requestId, adapter.toDto(values)),
+        assertChangedAt: [0],
         statements: [
-          insertStatement(adapter.table, values),
+          insertStatement(adapter.table, values, guard),
           audit(ctx, adapter.entityType, id, 'create', {
             id,
             version: 1,
@@ -471,6 +500,7 @@ export async function correctRecord(
   const parsed = adapter.updateSchema.parse(input);
   const changes = adapter.toUpdateColumns(parsed);
   let current: LifeRow | undefined;
+  let guard: SQL | undefined;
 
   return executeIdempotent(
     {
@@ -482,6 +512,12 @@ export async function correctRecord(
         }
         if (current.status !== 'active') throw conflict('Registro não está ativo.');
         await assertRelations(ctx, adapter, { ...current, ...changes });
+        // Só a mudança de conta exige conta ativa: corrigir um lançamento antigo segue permitido.
+        const accountId = nullableString(changes.account_id);
+        if (accountId !== null && accountId !== current.account_id) {
+          guard = activeAccountGuard(domain, accountId);
+          if (guard !== undefined) await assertAccountActive(ctx, accountId);
+        }
       },
     },
     ({ opId }) => {
@@ -522,7 +558,7 @@ export async function correctRecord(
       return {
         status: 201 as const,
         bodyJson: envelope(ctx.requestId, adapter.toDto(corrected)),
-        assertChangedAt: [0],
+        assertChangedAt: [0, 1],
         statements: [
           // Primeiro a antiga deixa de ser ativa: índices únicos parciais (ex.: chave da métrica
           // de saúde) só admitem uma linha ativa por vez.
@@ -537,7 +573,7 @@ export async function correctRecord(
             id,
             Number(previous.version),
           ),
-          insertStatement(adapter.table, corrected),
+          insertStatement(adapter.table, corrected, guard),
           ...repointStatements(domain, id, correctedId),
           audit(ctx, adapter.entityType, correctedId, 'create', auditMeta),
           audit(ctx, adapter.entityType, id, 'update', { id, supersededBy: correctedId }),
@@ -604,6 +640,11 @@ export async function archiveRecord(
             },
             id,
             Number(current.version),
+            // Repetida aqui: um lançamento pode chegar entre a validação e a gravação.
+            domain === 'finance_accounts'
+              ? sql`NOT EXISTS (SELECT 1 FROM finance_transactions WHERE account_id = ${id} AND status = 'active')
+                  AND NOT EXISTS (SELECT 1 FROM finance_balance_items WHERE account_id = ${id} AND status = 'active')`
+              : undefined,
           ),
           audit(ctx, adapter.entityType, id, 'delete', { id, version, status: 'archived' }),
         ],
@@ -640,9 +681,18 @@ interface ImportInput {
   readonly content: string;
 }
 
+/** `amount` não diz se é real ou centavo: recusar é melhor que gravar um valor 100 vezes menor. */
+function assertUnambiguousAmount(headers: readonly string[], adapter: LifeAdapter): void {
+  if (adapter.importMap.amount_cents === undefined || !headers.includes('amount')) return;
+  throw validationError(
+    'A coluna "amount" não diz se o valor está em reais ou centavos. Use "amount_cents" ou "valor_centavos", com o valor em centavos (R$ 12,50 = 1250).',
+  );
+}
+
 function rawObjects(input: ImportInput, adapter: LifeAdapter): { row: number; raw: LifeRow }[] {
   if (input.format === 'csv') {
     const parsed = parseCsv(input.content);
+    assertUnambiguousAmount(parsed.headers, adapter);
     const unknownColumns = parsed.headers.filter(
       (header) => adapter.importMap[header] === undefined,
     );
@@ -665,6 +715,7 @@ function rawObjects(input: ImportInput, adapter: LifeAdapter): { row: number; ra
     if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) {
       return { row: index + 1, raw: {} };
     }
+    assertUnambiguousAmount(Object.keys(entry).map(normalizeHeader), adapter);
     const raw: LifeRow = {};
     for (const [key, value] of Object.entries(entry)) {
       const field = adapter.importMap[normalizeHeader(key)];
@@ -672,6 +723,22 @@ function rawObjects(input: ImportInput, adapter: LifeAdapter): { row: number; ra
     }
     return { row: index + 1, raw };
   });
+}
+
+/** Contas ativas entre as citadas no arquivo; `null` quando o domínio não usa conta. */
+async function activeAccountIds(
+  ctx: LifeContext,
+  domain: LifeDomainDto,
+  objects: readonly { raw: LifeRow }[],
+): Promise<ReadonlySet<string> | null> {
+  if (!ACCOUNT_CHILDREN.has(domain)) return null;
+  const ids = [
+    ...new Set(objects.map(({ raw }) => nullableString(raw.accountId)).filter((id) => id !== null)),
+  ];
+  const rows = (await ctx.db.all(
+    sql`SELECT id FROM finance_accounts WHERE status = 'active' AND ${inList(sql`id`, ids)}`,
+  )) as { id: string }[];
+  return new Set(rows.map((row) => row.id));
 }
 
 async function parseImport(
@@ -695,6 +762,7 @@ async function parseImport(
     existingRows.map((row) => dedupeKeyFor(adapter.domain, adapter.toDto(row) as LifeRow)),
   );
 
+  const activeAccounts = await activeAccountIds(ctx, adapter.domain, objects);
   const issues: ImportIssueDto[] = [];
   const rows: ParsedImportRow[] = [];
   const seen = new Set<string>(existingKeys);
@@ -723,6 +791,18 @@ async function parseImport(
           message: `Campo inválido: ${issue.path.join('.') || 'registro'}.`,
         });
       }
+    }
+    const accountId = nullableString(raw.accountId);
+    if (
+      localIssues.length === 0 &&
+      accountId !== null &&
+      activeAccounts?.has(accountId) === false
+    ) {
+      localIssues.push({
+        row: rowNumber,
+        code: 'invalid_row',
+        message: 'Conta inexistente ou arquivada.',
+      });
     }
     issues.push(...localIssues);
     if (localIssues.length > 0 || parsed === null) {
@@ -849,7 +929,13 @@ export async function commitImport(
           : { [adapter.importBatchColumn]: batchId }),
         algorithm_version: algorithmVersionFor(adapter.domain),
       };
-      statements.push(insertStatement(adapter.table, values));
+      statements.push(
+        insertStatement(
+          adapter.table,
+          values,
+          activeAccountGuard(adapter.domain, nullableString(columns.account_id)),
+        ),
+      );
     }
     statements.push(
       audit(ctx, 'life_import_batch', batchId, 'create', {
@@ -873,6 +959,8 @@ export async function commitImport(
         duplicates: duplicates.length,
         issues: rows.flatMap((row) => row.issues),
       }),
+      // O lote (0) e cada registro: uma conta arquivada durante a importação cancela tudo.
+      assertChangedAt: accepted.map((_, index) => index + 1),
       statements,
     };
   });
@@ -898,8 +986,11 @@ export async function getFinanceSummary(ctx: LifeContext, query: LifePeriodQuery
     WHERE status = 'active' AND date >= ${from} AND date <= ${to} LIMIT ${SUMMARY_LIMIT}
   `)) as LifeRow[];
   const balanceItems = (await ctx.db.all(sql`
-    SELECT kind, amount_cents, date FROM finance_balance_items
-    WHERE status = 'active' AND date >= ${from} AND date <= ${to} LIMIT ${SUMMARY_LIMIT}
+    SELECT kind, amount_cents, date, name, account_id, currency FROM (
+      SELECT * FROM finance_balance_items
+      WHERE status = 'active' AND date <= ${to}
+      ORDER BY date DESC, created_at DESC, id DESC LIMIT ${SUMMARY_LIMIT}
+    ) ORDER BY date ASC, created_at ASC, id ASC
   `)) as LifeRow[];
   const accounts = (await ctx.db.all(sql`
     SELECT id, include_in_patrimony FROM finance_accounts
@@ -918,6 +1009,9 @@ export async function getFinanceSummary(ctx: LifeContext, query: LifePeriodQuery
       kind: String(row.kind) as 'asset' | 'debt',
       amountCents: Number(row.amount_cents),
       date: String(row.date),
+      name: String(row.name),
+      accountId: nullableString(row.account_id),
+      currency: String(row.currency),
     })),
     patrimonyAccountIds: accounts
       .filter((row) => Number(row.include_in_patrimony) === 1)

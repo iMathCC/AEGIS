@@ -111,8 +111,22 @@ describe('camada de dados pessoais — domínio puro', () => {
       to: TO,
       transactions: [],
       balanceItems: [
-        { kind: 'asset', amountCents: 50000, date: TO },
-        { kind: 'debt', amountCents: 12000, date: TO },
+        {
+          kind: 'asset',
+          amountCents: 50000,
+          date: TO,
+          name: 'asset',
+          accountId: null,
+          currency: 'BRL',
+        },
+        {
+          kind: 'debt',
+          amountCents: 12000,
+          date: TO,
+          name: 'debt',
+          accountId: null,
+          currency: 'BRL',
+        },
       ],
       patrimonyAccountIds: ['acc-1'],
     });
