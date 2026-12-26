@@ -85,3 +85,18 @@ describe('abreviação de km', () => {
     expect(entry).toMatchObject({ distanceMeters: 5000, durationMinutes: 25, doubts: [] });
   });
 });
+
+describe('linha longa demais', () => {
+  it.each(['1'.repeat(19_000), 'AEGIS-TREINO\n1. Supino: ' + '1'.repeat(19_000)])(
+    'não trava a tela e aparece como não entendida',
+    (text) => {
+      const started = performance.now();
+      const result = parseNotebook(`peso 72\n${text}`, '2026-12-26');
+      expect(performance.now() - started).toBeLessThan(500);
+      expect(result.entries).toContainEqual(
+        expect.objectContaining({ kind: 'health', value: 72_000 }),
+      );
+      expect(result.unrecognized.some((item) => item.text.endsWith('…'))).toBe(true);
+    },
+  );
+});
