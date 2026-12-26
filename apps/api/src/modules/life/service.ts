@@ -819,6 +819,86 @@ function unitProblem(
     : `O valor está em "${text.slice(0, 20)}", mas esta métrica usa "${unit}".`;
 }
 
+interface ImportReferences {
+  readonly units: ReadonlyMap<string, string> | null;
+  readonly activeAccounts: ReadonlySet<string> | null;
+}
+
+function hasUnsafeCell(raw: LifeRow): boolean {
+  return Object.values(raw).some((value) => {
+    if (typeof value !== 'string') return false;
+    try {
+      assertSafeImportCell(value);
+      return false;
+    } catch {
+      return true;
+    }
+  });
+}
+
+type RowReading =
+  | { readonly ok: true; readonly data: LifeRow; readonly externalId: string | null }
+  | { readonly ok: false; readonly issues: ImportIssueDto[] };
+
+/** Lê uma linha do arquivo; os motivos de recusa voltam juntos, para o relatório. */
+function readImportRow(
+  adapter: LifeAdapter,
+  row: number,
+  input: LifeRow,
+  { units, activeAccounts }: ImportReferences,
+): RowReading {
+  const invalid = (message: string): ImportIssueDto => ({ row, code: 'invalid_row', message });
+  const issues: ImportIssueDto[] = [];
+  if (hasUnsafeCell(input)) {
+    issues.push({
+      row,
+      code: 'unsafe_content',
+      message: 'Conteúdo potencialmente executável rejeitado.',
+    });
+  }
+  let raw = input;
+  if (units !== null) {
+    const { unit, ...fields } = input;
+    raw = fields;
+    const problem = unitProblem(units, raw.metricId, unit);
+    if (problem !== null) issues.push(invalid(problem));
+  }
+  if (issues.length > 0) return { ok: false, issues };
+
+  const parsed = adapter.createSchema.safeParse(raw);
+  if (!parsed.success) {
+    const problems = parsed.error.issues
+      .slice(0, 5)
+      .map((issue) => invalid(`Campo inválido: ${issue.path.join('.') || 'registro'}.`));
+    return { ok: false, issues: problems };
+  }
+  const accountId = nullableString(raw.accountId);
+  if (accountId !== null && activeAccounts?.has(accountId) === false) {
+    return { ok: false, issues: [invalid('Conta inexistente ou arquivada.')] };
+  }
+  try {
+    const record = adapter.toCreateColumns(parsed.data);
+    return {
+      ok: true,
+      data: parsed.data as LifeRow,
+      externalId: nullableString(record.external_id),
+    };
+  } catch (error) {
+    if (!(error instanceof DomainError)) throw error;
+    return { ok: false, issues: [invalid(error.message)] };
+  }
+}
+
+/** Chaves dos registros ativos, para reconhecer o que já foi importado. */
+async function existingImportKeys(ctx: LifeContext, adapter: LifeAdapter): Promise<Set<string>> {
+  const rows = (await ctx.db.all(sql`
+    SELECT ${sql.join(adapter.fields.map(identifier), sql`, `)}
+    FROM ${identifier(adapter.table)} WHERE ${identifier('status')} = 'active'
+    ORDER BY ${identifier('created_at')} DESC LIMIT ${READ_LIMIT}
+  `)) as LifeRow[];
+  return new Set(rows.map((row) => dedupeKeyFor(adapter.domain, adapter.toDto(row) as LifeRow)));
+}
+
 async function parseImport(
   ctx: LifeContext,
   input: ImportInput,
@@ -831,111 +911,44 @@ async function parseImport(
   const objects = rawObjects(input, adapter);
   assertImportLimits(input.content, objects.length);
 
-  const existingRows = (await ctx.db.all(sql`
-    SELECT ${sql.join(adapter.fields.map(identifier), sql`, `)}
-    FROM ${identifier(adapter.table)} WHERE ${identifier('status')} = 'active'
-    ORDER BY ${identifier('created_at')} DESC LIMIT ${READ_LIMIT}
-  `)) as LifeRow[];
-  const existingKeys = new Set(
-    existingRows.map((row) => dedupeKeyFor(adapter.domain, adapter.toDto(row) as LifeRow)),
-  );
-
-  const units = await metricUnits(ctx, adapter.domain, objects);
-  const activeAccounts = await activeAccountIds(ctx, adapter.domain, objects);
-  const issues: ImportIssueDto[] = [];
-  const rows: ParsedImportRow[] = [];
-  const seen = new Set<string>(existingKeys);
-  for (const { row: rowNumber, raw } of objects) {
-    const localIssues: ImportIssueDto[] = [];
-    for (const value of Object.values(raw)) {
-      if (typeof value === 'string') {
-        try {
-          assertSafeImportCell(value);
-        } catch {
-          localIssues.push({
-            row: rowNumber,
-            code: 'unsafe_content',
-            message: 'Conteúdo potencialmente executável rejeitado.',
-          });
-          break;
-        }
-      }
-    }
-    if (units !== null) {
-      const { unit } = raw;
-      delete raw.unit;
-      const problem = unitProblem(units, raw.metricId, unit);
-      if (problem !== null) {
-        localIssues.push({ row: rowNumber, code: 'invalid_row', message: problem });
-      }
-    }
-    const parsed = localIssues.length === 0 ? adapter.createSchema.safeParse(raw) : null;
-    if (parsed !== null && !parsed.success) {
-      for (const issue of parsed.error.issues.slice(0, 5)) {
-        localIssues.push({
-          row: rowNumber,
-          code: 'invalid_row',
-          message: `Campo inválido: ${issue.path.join('.') || 'registro'}.`,
-        });
-      }
-    }
-    const accountId = nullableString(raw.accountId);
-    if (
-      localIssues.length === 0 &&
-      accountId !== null &&
-      activeAccounts?.has(accountId) === false
-    ) {
-      localIssues.push({
-        row: rowNumber,
-        code: 'invalid_row',
-        message: 'Conta inexistente ou arquivada.',
-      });
-    }
-    let record: LifeRow | null = null;
-    if (localIssues.length === 0 && parsed?.success === true) {
-      try {
-        record = adapter.toCreateColumns(parsed.data);
-      } catch (error) {
-        if (!(error instanceof DomainError)) throw error;
-        localIssues.push({ row: rowNumber, code: 'invalid_row', message: error.message });
-      }
-    }
-    issues.push(...localIssues);
-    if (record === null || parsed === null) {
-      rows.push({
-        row: rowNumber,
+  const seen = await existingImportKeys(ctx, adapter);
+  const references: ImportReferences = {
+    units: await metricUnits(ctx, adapter.domain, objects),
+    activeAccounts: await activeAccountIds(ctx, adapter.domain, objects),
+  };
+  const rows = objects.map(({ row, raw }): ParsedImportRow => {
+    const reading = readImportRow(adapter, row, raw, references);
+    if (!reading.ok) {
+      return {
+        row,
         record: {},
         key: '',
         externalId: null,
         valid: false,
-        issues: localIssues,
-      });
-      continue;
-    }
-    const key = dedupeKeyFor(adapter.domain, parsed.data as LifeRow);
-    const duplicate = seen.has(key);
-    if (!duplicate) seen.add(key);
-    if (duplicate) {
-      const duplicateIssue: ImportIssueDto = {
-        row: rowNumber,
-        code: 'duplicate',
-        message: 'Registro já existe ou já foi incluído neste arquivo.',
+        issues: reading.issues,
       };
-      // O problema precisa constar na linha: preview, contadores e relatório
-      // leem `row.issues`, não apenas a lista global de problemas.
-      localIssues.push(duplicateIssue);
-      issues.push(duplicateIssue);
     }
-    rows.push({
-      row: rowNumber,
-      record: parsed.data as LifeRow,
+    const key = dedupeKeyFor(adapter.domain, reading.data);
+    const duplicate = seen.has(key);
+    seen.add(key);
+    return {
+      row,
+      record: reading.data,
       key,
-      externalId: nullableString(record.external_id),
-      valid: localIssues.length === 0,
-      issues: localIssues,
-    });
-  }
-  return { rows, issues };
+      externalId: reading.externalId,
+      valid: !duplicate,
+      issues: duplicate
+        ? [
+            {
+              row,
+              code: 'duplicate',
+              message: 'Registro já existe ou já foi incluído neste arquivo.',
+            },
+          ]
+        : [],
+    };
+  });
+  return { rows, issues: rows.flatMap((row) => row.issues) };
 }
 
 export async function previewImport(

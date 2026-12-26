@@ -86,6 +86,35 @@ describe('formato AEGIS-TREINO', () => {
     expect(w).toContain('Duração');
   });
 
+  it.each([
+    ['data: 99/99', { date: TODAY }, 'doubts', 'Data "99/99" não entendida: usei a de hoje.'],
+    ['data: 30/12/2026', { date: '2026-12-30' }, 'doubts', 'A data "30/12/2026" está no futuro.'],
+    ['esforço: 14', { intensity: null }, 'warnings', 'Intensidade "14" ignorada (use 1 a 10).'],
+    ['tempo: xx', { durationMinutes: null }, 'warnings', 'Duração "xx" não entendida'],
+    ['2. Rosca ilegível: 10x12', {}, 'warnings', 'Exercício 2 com nome ilegível: corrigir.'],
+    ['linha solta', {}, 'warnings', 'Linha não entendida: "linha solta".'],
+  ] as const)('"%s" é lido com aviso', (line, fields, list, message) => {
+    const [read] = parseNotebook(`AEGIS-TREINO\n${line}\n1. Supino: 10x50`, TODAY).entries;
+    expect(read).toMatchObject(fields);
+    expect(read?.[list].join('\n')).toContain(message);
+  });
+
+  it('campos vazios e alternativos', () => {
+    const [read] = parseNotebook(
+      'AEGIS-TREINO\ntipo:\nintensidade: 7/10\n1. Supino: 10x50',
+      TODAY,
+    ).entries;
+    expect(read).toMatchObject({ activityType: 'treino', intensity: 7, volume: 500 });
+  });
+
+  it('corta a anotação acima de 1000 caracteres e avisa', () => {
+    const lines = Array.from({ length: 30 }, (_, i) => `${i + 1}. ${'Nome '.repeat(8)}: 10x5`);
+    const [read] = parseNotebook(['AEGIS-TREINO', ...lines].join('\n'), TODAY).entries;
+    expect(read?.kind === 'training' && read.note).toHaveLength(1000);
+    expect(read?.warnings.join()).toContain('Anotação longa demais');
+    expect(read?.kind === 'training' && read.volume).toBe(1500);
+  });
+
   it('é determinístico e o prompt descreve o mesmo cabeçalho', () => {
     expect(parseNotebook(BLOCK, TODAY)).toEqual(parseNotebook(BLOCK, TODAY));
     expect(AEGIS_TRAINING_PROMPT).toContain('AEGIS-TREINO');

@@ -159,11 +159,23 @@ export interface CapacityResult {
 
 const CLOSED_STATUSES = new Set(['completed', 'done', 'cancelled', 'canceled']);
 
-/**
- * Capacidade configurada ≠ tempo observado. Estimativas ausentes reduzem a
- * cobertura, nunca viram zero. Tarefas duplicadas por join são contadas uma vez.
- */
-export function calculateCapacity(input: CapacityInput): CapacityResult {
+interface AreaTally {
+  minutes: number;
+  estimated: number;
+  unestimated: number;
+}
+
+interface CommitmentTally {
+  committedMinutes: number;
+  estimatedTaskCount: number;
+  unestimatedTaskCount: number;
+  blockedTaskCount: number;
+  skippedCompletedCount: number;
+  skippedCancelledCount: number;
+  perArea: Map<string, AreaTally>;
+}
+
+function assertCapacityInput(input: CapacityInput): void {
   if (!isLocalDate(input.weekStart)) throw validationError('Início da semana inválido.');
   if (!Number.isFinite(input.configuredMinutes) || input.configuredMinutes < 0) {
     throw validationError('Capacidade semanal inválida.');
@@ -175,46 +187,57 @@ export function calculateCapacity(input: CapacityInput): CapacityResult {
   ) {
     throw validationError('Reserva para imprevistos deve estar entre 0% e 50%.');
   }
-  const weekEnd = shiftLocalDate(input.weekStart, 6);
-  const seen = new Set<string>();
-  let committedMinutes = 0;
-  let estimatedTaskCount = 0;
-  let unestimatedTaskCount = 0;
-  let blockedTaskCount = 0;
-  let skippedCompletedCount = 0;
-  let skippedCancelledCount = 0;
-  const warnings: string[] = [];
-  const perArea = new Map<string, { minutes: number; estimated: number; unestimated: number }>();
+}
 
-  for (const task of input.commitments) {
+/** Cada tarefa conta uma vez; encerradas e bloqueadas não são compromisso. */
+function tallyCommitments(commitments: readonly CapacityCommitment[]): CommitmentTally {
+  const tally: CommitmentTally = {
+    committedMinutes: 0,
+    estimatedTaskCount: 0,
+    unestimatedTaskCount: 0,
+    blockedTaskCount: 0,
+    skippedCompletedCount: 0,
+    skippedCancelledCount: 0,
+    perArea: new Map(),
+  };
+  const seen = new Set<string>();
+  for (const task of commitments) {
     if (seen.has(task.id)) continue;
     seen.add(task.id);
     if (task.status === 'cancelled') {
-      skippedCancelledCount += 1;
+      tally.skippedCancelledCount += 1;
       continue;
     }
     if (CLOSED_STATUSES.has(task.status)) {
-      skippedCompletedCount += 1;
+      tally.skippedCompletedCount += 1;
       continue;
     }
     if (task.blocked) {
-      blockedTaskCount += 1;
+      tally.blockedTaskCount += 1;
       continue;
     }
-    const bucket = perArea.get(task.areaId) ?? { minutes: 0, estimated: 0, unestimated: 0 };
+    const bucket = tally.perArea.get(task.areaId) ?? { minutes: 0, estimated: 0, unestimated: 0 };
     if (task.estimateMinutes === null || !Number.isFinite(task.estimateMinutes)) {
-      unestimatedTaskCount += 1;
+      tally.unestimatedTaskCount += 1;
       bucket.unestimated += 1;
     } else {
       if (task.estimateMinutes < 0) throw validationError('Estimativa negativa.');
-      committedMinutes += task.estimateMinutes;
+      tally.committedMinutes += task.estimateMinutes;
       bucket.minutes += task.estimateMinutes;
-      estimatedTaskCount += 1;
+      tally.estimatedTaskCount += 1;
       bucket.estimated += 1;
     }
-    perArea.set(task.areaId, bucket);
+    tally.perArea.set(task.areaId, bucket);
   }
+  return tally;
+}
 
+/** Soma só os dias dentro da semana; faixa sem minutos por dia vira aviso, não dedução. */
+function sumUnavailability(
+  input: CapacityInput,
+  weekEnd: string,
+): { unavailableMinutes: number; warnings: string[] } {
+  const warnings: string[] = [];
   let unavailableMinutes = 0;
   for (const period of input.unavailability) {
     if (!isLocalDate(period.from) || !isLocalDate(period.to) || period.to < period.from) {
@@ -233,6 +256,26 @@ export function calculateCapacity(input: CapacityInput): CapacityResult {
     }
     unavailableMinutes += days * period.minutesPerDay;
   }
+  return { unavailableMinutes, warnings };
+}
+
+/**
+ * Capacidade configurada ≠ tempo observado. Estimativas ausentes reduzem a
+ * cobertura, nunca viram zero. Tarefas duplicadas por join são contadas uma vez.
+ */
+export function calculateCapacity(input: CapacityInput): CapacityResult {
+  assertCapacityInput(input);
+  const weekEnd = shiftLocalDate(input.weekStart, 6);
+  const {
+    committedMinutes,
+    estimatedTaskCount,
+    unestimatedTaskCount,
+    blockedTaskCount,
+    skippedCompletedCount,
+    skippedCancelledCount,
+    perArea,
+  } = tallyCommitments(input.commitments);
+  const { unavailableMinutes, warnings } = sumUnavailability(input, weekEnd);
 
   const contingencyMinutes = Math.round((input.configuredMinutes * input.contingencyPercent) / 100);
   const availableMinutes = Math.max(

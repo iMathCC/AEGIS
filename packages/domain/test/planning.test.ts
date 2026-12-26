@@ -150,6 +150,71 @@ describe('motor de planejamento', () => {
     expect(result.warnings.join(' ')).toMatch(/não configurada/i);
   });
 
+  describe('capacidade: entradas de borda', () => {
+    const capacity = (overrides: Partial<Parameters<typeof calculateCapacity>[0]> = {}) =>
+      calculateCapacity({
+        weekStart: WEEK,
+        configuredMinutes: 600,
+        contingencyPercent: 0,
+        allocations: [],
+        unavailability: [],
+        commitments: [],
+        ...overrides,
+      });
+
+    it.each([
+      [{ weekStart: '2026-02-30' }, 'Início da semana inválido.'],
+      [{ configuredMinutes: -1 }, 'Capacidade semanal inválida.'],
+      [{ configuredMinutes: Number.NaN }, 'Capacidade semanal inválida.'],
+      [{ contingencyPercent: 51 }, 'Reserva para imprevistos'],
+      [{ contingencyPercent: -1 }, 'Reserva para imprevistos'],
+      [{ commitments: [commitment({ estimateMinutes: -1 })] }, 'Estimativa negativa.'],
+      [
+        { unavailability: [{ from: '2026-11-26', to: '2026-11-25', minutesPerDay: 60 }] },
+        'Período de indisponibilidade inválido.',
+      ],
+      [
+        { unavailability: [{ from: '2026-11-25', to: '2026-11-26', minutesPerDay: -5 }] },
+        'Minutos por dia',
+      ],
+    ])('recusa %o', (overrides, message) => {
+      expect(() => capacity(overrides)).toThrow(message);
+    });
+
+    it('deduz só os dias de indisponibilidade dentro da semana', () => {
+      const result = capacity({
+        unavailability: [
+          { from: '2026-11-20', to: WEEK, minutesPerDay: 30 },
+          { from: '2026-11-29', to: '2026-12-05', minutesPerDay: 30 },
+          { from: '2026-12-07', to: '2026-12-08', minutesPerDay: 30 },
+        ],
+      });
+      expect(result.unavailableMinutes).toBe(60);
+    });
+
+    it('avisa, sem deduzir, quando a indisponibilidade não informa minutos', () => {
+      const result = capacity({
+        unavailability: [{ from: '2026-11-25', to: '2026-11-26', minutesPerDay: null }],
+      });
+      expect(result.unavailableMinutes).toBe(0);
+      expect(result.warnings).toEqual([
+        'Indisponibilidade 2026-11-25 → 2026-11-26 sem minutos por dia: não foi deduzida.',
+      ]);
+    });
+
+    it('mostra a sobrecarga e o saldo de cada área', () => {
+      const result = capacity({
+        allocations: [{ areaId: 'area-b', percent: 50 }],
+        commitments: [commitment({ estimateMinutes: 700 })],
+      });
+      expect(result).toMatchObject({ overloadMinutes: 100, remainingMinutes: -100 });
+      expect(result.byArea.map((area) => [area.areaId, area.remainingMinutes])).toEqual([
+        ['area-a', -700],
+        ['area-b', 300],
+      ]);
+    });
+  });
+
   it('preserva prioridade declarada e produz score determinístico explicável', () => {
     const [first] = prioritizeItems([item(), item({ id: 'goal-2', importance: 5 })]);
     if (first === undefined) throw new Error('A priorização deveria retornar ao menos um item.');

@@ -43,6 +43,25 @@ describe('status das áreas do dashboard', () => {
     expect(deriveAreaStatus(studies, { health: healthy, counts, loading: true })).toBe('loading');
   });
 
+  it.each([
+    ['goals', { goals: { total: 0 } }, 'no-data'],
+    ['goals', { goals: { total: 1 } }, 'active'],
+    ['projects', { execution: { activeProjects: 0, taskSignals: 5, projects: 5 } }, 'no-data'],
+    ['projects', { execution: { activeProjects: 1, taskSignals: 0, projects: 1 } }, 'active'],
+    ['tasks', { execution: { activeProjects: 1, taskSignals: 0, projects: 1 } }, 'no-data'],
+    ['tasks', { execution: { activeProjects: 0, taskSignals: 1, projects: 0 } }, 'active'],
+    ['execution', {}, 'no-data'],
+    ['execution', { execution: { activeProjects: 0, taskSignals: 0, projects: 0 } }, 'no-data'],
+    ['execution', { execution: { activeProjects: 0, taskSignals: 0, projects: 1 } }, 'active'],
+    ['settings', { loading: true }, 'active'],
+    ['finance', {}, 'available'],
+    ['finance', { loading: true }, 'loading'],
+  ] as const)('%s com %o fica %s', (key, signals, expected) => {
+    const item = NAVIGATION_ITEMS.find((candidate) => candidate.key === key);
+    if (item === undefined) throw new Error(`Área ${key} não existe na navegação.`);
+    expect(deriveAreaStatus(item, { health: healthy, counts, ...signals })).toBe(expected);
+  });
+
   it('nunca inventa atividade em módulos sem endpoint', () => {
     const planned = NAVIGATION_ITEMS.filter((item) => item.availability === 'planned');
     const notConfigured = NAVIGATION_ITEMS.filter((item) => item.availability === 'not-configured');

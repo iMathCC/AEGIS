@@ -188,124 +188,142 @@ export interface PriorityInput {
   readonly intelligence: IntelligenceDashboardData | null;
 }
 
+type TaskIndex = ReadonlyMap<string, TaskDto>;
+type NextAction = NonNullable<ExecutionDashboardData['nextAction']>;
+type ExecutionRisk = ExecutionDashboardData['risks'][number];
+type IntelligenceAlert = IntelligenceDashboardData['alerts'][number];
+
+function nextActionItem(next: NextAction, tasks: TaskIndex): PriorityItem | null {
+  const task = tasks.get(next.taskId);
+  // A API calcula elegibilidade; quando a tarefa está na leitura local,
+  // uma dependência bloqueadora impede sugerir a ação.
+  if (task !== undefined && !task.executable) return null;
+  const ctx = [
+    next.projectTitle ? `Projeto: ${next.projectTitle}` : null,
+    next.dueDate ? `Prazo: ${next.dueDate}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  return {
+    id: `task:${next.taskId}`,
+    kind: 'next-action',
+    title: next.taskTitle,
+    detail: `${next.explanation}${ctx ? ` ${ctx}.` : ''} Motivos: ${next.reasonCodes.join(', ') || 'sem código adicional'}. Regra ${next.algorithmVersion}.`,
+    source: 'Próxima ação calculada pela execução',
+    href: taskHref(next.taskId),
+    taskId: next.taskId,
+    version: task?.version ?? null,
+    taskStatus: task?.status ?? (next.taskStatus as TaskStatus | undefined) ?? null,
+    declaredPriority: next.priority,
+    calculatedScore: next.score,
+    rank: 0,
+  };
+}
+
+function riskItem(risk: ExecutionRisk, tasks: TaskIndex): PriorityItem {
+  const isTask = risk.kind === 'OVERDUE_TASK';
+  const task = isTask ? tasks.get(risk.entityId) : undefined;
+  return {
+    id: `risk:${risk.kind}:${risk.entityId}`,
+    kind: 'risk',
+    title: risk.title,
+    detail: `${risk.reasons.join(' ') || 'Sem razões adicionais.'} Gravidade ${risk.severity}. Regra ${risk.algorithmVersion}.`,
+    source: 'Risco calculado pela execução',
+    href: isTask ? taskHref(risk.entityId) : '/execucao',
+    taskId: isTask ? risk.entityId : null,
+    version: task?.version ?? null,
+    taskStatus: task?.status ?? null,
+    declaredPriority: null,
+    calculatedScore: null,
+    rank: risk.severity === 'high' ? 1 : 2,
+  };
+}
+
+const DECISION_RANK: Readonly<Record<string, number>> = { critical: 0, risk: 1 };
+
+function decisionAlertItem(alert: DecisionAlertDto): PriorityItem {
+  return {
+    id: `decision:${alert.id}`,
+    kind: 'decision-alert',
+    title: alert.title,
+    detail: `${alert.reason} Evidência: ${alert.evidence.map((item) => `${item.label}: ${item.value}`).join('; ') || 'sem evidência adicional'}. Regra ${alert.ruleVersion}.`,
+    source: `Alerta de decisão (${alert.severity}, ${alert.area})`,
+    href: safeInternalHref(alert.href, '/inteligencia/alertas'),
+    taskId: null,
+    version: null,
+    taskStatus: null,
+    declaredPriority:
+      alert.declaredPriority === null ? null : `${alert.declaredPriority}/5 (declarada)`,
+    calculatedScore: null,
+    rank: DECISION_RANK[alert.severity] ?? 3,
+  };
+}
+
+function intelligenceItem(alert: IntelligenceAlert): PriorityItem {
+  return {
+    id: `intel:${alert.code}`,
+    kind: 'intelligence',
+    title: alert.title,
+    detail: `${alert.explanation} Origem ${alert.source}. Regra ${alert.algorithmVersion}.`,
+    source: `Inteligência determinística (${alert.severity}, ${alert.category})`,
+    href: safeInternalHref(alert.href, '/inteligencia'),
+    taskId: null,
+    version: null,
+    taskStatus: null,
+    declaredPriority: null,
+    calculatedScore: null,
+    rank: alert.severity === 'high' ? 2 : 4,
+  };
+}
+
+function actionItem(action: DecisionNextActionDto): PriorityItem {
+  return {
+    id: `action:${action.id}`,
+    kind: 'action',
+    title: action.title,
+    detail: `${action.why} Confiança ${action.confidence}. Regra ${action.algorithmVersion}.`,
+    source: 'Próxima ação da camada de decisão',
+    href: action.projectId === null ? '/objetivos' : '/projetos',
+    taskId: null,
+    version: null,
+    taskStatus: null,
+    declaredPriority: null,
+    calculatedScore: null,
+    rank: 5,
+  };
+}
+
 /**
  * Compõe sinais já calculados pela API. Não reexecuta o motor e não altera
  * prioridade declarada: `declaredPriority` e `calculatedScore` convivem.
  */
 export function derivePriorityItems(input: PriorityInput): PriorityItem[] {
-  const items: PriorityItem[] = [];
-  const taskById = new Map(input.tasks.map((task) => [task.id, task]));
+  const tasks: TaskIndex = new Map(input.tasks.map((task) => [task.id, task]));
+  const next = input.execution?.nextAction ?? null;
+  const nextItem = next === null ? null : nextActionItem(next, tasks);
+  const candidates = [
+    ...(nextItem === null ? [] : [nextItem]),
+    // A próxima ação já representa a tarefa: o risco de atraso dela seria repetição.
+    ...(input.execution?.risks ?? [])
+      .map((risk) => riskItem(risk, tasks))
+      .filter((item) => item.taskId === null || item.taskId !== nextItem?.taskId),
+    ...input.alerts
+      .filter((alert) => alert.state === 'open')
+      .slice(0, 5)
+      .map(decisionAlertItem),
+    ...(input.intelligence?.alerts ?? []).slice(0, 4).map(intelligenceItem),
+    ...input.nextActions
+      .slice(0, 4)
+      .filter((action) => action.kind !== 'task' || action.blockers.length === 0)
+      .map(actionItem),
+  ];
+
   const used = new Set<string>();
-  const push = (item: PriorityItem): void => {
-    if (used.has(item.id)) return;
-    used.add(item.id);
-    items.push(item);
-  };
-
-  const next = input.execution?.nextAction;
-  if (next !== undefined && next !== null) {
-    const task = taskById.get(next.taskId);
-    // A API calcula elegibilidade; quando a tarefa está na leitura local,
-    // uma dependência bloqueadora impede sugerir a ação.
-    if (task === undefined || task.executable) {
-      const taskVersion = task?.version ?? null;
-      const ctx = [
-        next.projectTitle ? `Projeto: ${next.projectTitle}` : null,
-        next.dueDate ? `Prazo: ${next.dueDate}` : null,
-      ]
-        .filter(Boolean)
-        .join(' · ');
-      push({
-        id: `task:${next.taskId}`,
-        kind: 'next-action',
-        title: next.taskTitle,
-        detail: `${next.explanation}${ctx ? ` ${ctx}.` : ''} Motivos: ${next.reasonCodes.join(', ') || 'sem código adicional'}. Regra ${next.algorithmVersion}.`,
-        source: 'Próxima ação calculada pela execução',
-        href: taskHref(next.taskId),
-        taskId: next.taskId,
-        version: taskVersion,
-        taskStatus: task?.status ?? (next.taskStatus as TaskStatus | undefined) ?? null,
-        declaredPriority: next.priority,
-        calculatedScore: next.score,
-        rank: 0,
-      });
-    }
-  }
-
-  for (const risk of input.execution?.risks ?? []) {
-    if (risk.kind === 'OVERDUE_TASK' && used.has(`task:${risk.entityId}`)) continue;
-    push({
-      id: `risk:${risk.kind}:${risk.entityId}`,
-      kind: 'risk',
-      title: risk.title,
-      detail: `${risk.reasons.join(' ') || 'Sem razões adicionais.'} Gravidade ${risk.severity}. Regra ${risk.algorithmVersion}.`,
-      source: 'Risco calculado pela execução',
-      href: risk.kind === 'OVERDUE_TASK' ? taskHref(risk.entityId) : '/execucao',
-      taskId: risk.kind === 'OVERDUE_TASK' ? risk.entityId : null,
-      version: risk.kind === 'OVERDUE_TASK' ? (taskById.get(risk.entityId)?.version ?? null) : null,
-      taskStatus:
-        risk.kind === 'OVERDUE_TASK' ? (taskById.get(risk.entityId)?.status ?? null) : null,
-      declaredPriority: null,
-      calculatedScore: null,
-      rank: risk.severity === 'high' ? 1 : 2,
-    });
-  }
-
-  for (const alert of input.alerts.filter((item) => item.state === 'open').slice(0, 5)) {
-    push({
-      id: `decision:${alert.id}`,
-      kind: 'decision-alert',
-      title: alert.title,
-      detail: `${alert.reason} Evidência: ${alert.evidence.map((item) => `${item.label}: ${item.value}`).join('; ') || 'sem evidência adicional'}. Regra ${alert.ruleVersion}.`,
-      source: `Alerta de decisão (${alert.severity}, ${alert.area})`,
-      href: safeInternalHref(alert.href, '/inteligencia/alertas'),
-      taskId: null,
-      version: null,
-      taskStatus: null,
-      declaredPriority:
-        alert.declaredPriority === null ? null : `${alert.declaredPriority}/5 (declarada)`,
-      calculatedScore: null,
-      rank: alert.severity === 'critical' ? 0 : alert.severity === 'risk' ? 1 : 3,
-    });
-  }
-
-  for (const alert of (input.intelligence?.alerts ?? []).slice(0, 4)) {
-    const entityKey = alert.entityId === null ? alert.code : `entity:${alert.entityId}`;
-    if (used.has(`intel:${alert.code}`) || used.has(`entity:${entityKey}`)) continue;
-    push({
-      id: `intel:${alert.code}`,
-      kind: 'intelligence',
-      title: alert.title,
-      detail: `${alert.explanation} Origem ${alert.source}. Regra ${alert.algorithmVersion}.`,
-      source: `Inteligência determinística (${alert.severity}, ${alert.category})`,
-      href: safeInternalHref(alert.href, '/inteligencia'),
-      taskId: null,
-      version: null,
-      taskStatus: null,
-      declaredPriority: null,
-      calculatedScore: null,
-      rank: alert.severity === 'high' ? 2 : 4,
-    });
-  }
-
-  for (const action of input.nextActions.slice(0, 4)) {
-    if (action.kind === 'task' && action.blockers.length > 0) continue;
-    push({
-      id: `action:${action.id}`,
-      kind: 'action',
-      title: action.title,
-      detail: `${action.why} Confiança ${action.confidence}. Regra ${action.algorithmVersion}.`,
-      source: 'Próxima ação da camada de decisão',
-      href: action.projectId === null ? '/objetivos' : '/projetos',
-      taskId: null,
-      version: null,
-      taskStatus: null,
-      declaredPriority: null,
-      calculatedScore: null,
-      rank: 5,
-    });
-  }
-
+  const items = candidates.filter(({ id }) => {
+    if (used.has(id)) return false;
+    used.add(id);
+    return true;
+  });
   return items.sort((a, b) => a.rank - b.rank).slice(0, 8);
 }
 
@@ -405,7 +423,7 @@ export function taskStatusLabel(status: TaskStatus): string {
   }
 }
 
-export function deriveDailyReview(input: {
+interface DailyReviewInput {
   readonly indicators: readonly DayIndicator[];
   readonly execution: ExecutionDashboardData | null;
   readonly intelligence: IntelligenceDashboardData | null;
@@ -413,78 +431,92 @@ export function deriveDailyReview(input: {
   readonly priorities: readonly PriorityItem[];
   readonly tasks?: readonly TaskDto[];
   readonly today?: string;
-}): DailyReviewGroups {
+}
+
+function reviewIndicators(indicators: readonly DayIndicator[]) {
   const facts: string[] = [];
-  const calculations: string[] = [];
   const limitations: string[] = [];
+  for (const { id, label, state, value } of indicators) {
+    if (id === 'committed' || id === 'alerts' || state === 'loading') continue;
+    if (state === 'unavailable') limitations.push(`${label}: dado indisponível.`);
+    else facts.push(`${label}: ${value ?? 0}.`);
+  }
+  return { facts, limitations };
+}
+
+function dueLabel(dueDate: string | null, today: string): string {
+  if (dueDate === null) return '';
+  return dueDate === today ? ' (vence hoje)' : ` (prazo ${dueDate})`;
+}
+
+function reviewTasks(tasks: readonly TaskDto[], today: string | null) {
   const planned: string[] = [];
   const executed: string[] = [];
   const pending: string[] = [];
-
-  for (const indicator of input.indicators) {
-    if (indicator.id === 'committed' || indicator.id === 'alerts') continue;
-    if (indicator.state === 'ready' || indicator.state === 'empty') {
-      facts.push(`${indicator.label}: ${indicator.value ?? 0}.`);
-    } else if (indicator.state !== 'loading') {
-      limitations.push(`${indicator.label}: dado indisponível.`);
-    }
+  if (tasks.length === 0 || today === null) {
+    const limitations = ['Lista de tarefas não disponível para comparar planejamento e execução.'];
+    return { planned, executed, pending, limitations };
   }
-
-  const tasks = input.tasks ?? [];
-  const today = input.today ?? input.execution?.date ?? null;
-  if (tasks.length > 0 && today !== null) {
-    for (const task of tasks) {
-      const due =
-        task.dueDate === today ? ' (vence hoje)' : task.dueDate ? ` (prazo ${task.dueDate})` : '';
-      if (task.status === 'completed') {
-        executed.push(`${task.title}${due}.`);
-      } else if (task.status !== 'cancelled') {
-        const label = `${task.title}${due} · ${taskStatusLabel(task.status)}${task.overdue ? ' · atrasada' : ''}`;
-        if (task.dueDate === today || task.status === 'in_progress' || task.overdue) {
-          planned.push(`${label}.`);
-        }
-        pending.push(`${label}.`);
-      }
+  for (const task of tasks) {
+    const title = `${task.title}${dueLabel(task.dueDate, today)}`;
+    if (task.status === 'completed') executed.push(`${title}.`);
+    if (task.status === 'completed' || task.status === 'cancelled') continue;
+    const label = `${title} · ${taskStatusLabel(task.status)}${task.overdue ? ' · atrasada' : ''}.`;
+    if (task.dueDate === today || task.status === 'in_progress' || task.overdue) {
+      planned.push(label);
     }
-    if (planned.length === 0) {
-      limitations.push(
-        'Nenhuma tarefa prevista para hoje foi identificada nos dados consultados; use as tarefas pendentes como referência.',
-      );
-    }
-  } else {
-    limitations.push('Lista de tarefas não disponível para comparar planejamento e execução.');
+    pending.push(label);
   }
+  const limitations =
+    planned.length > 0
+      ? []
+      : [
+          'Nenhuma tarefa prevista para hoje foi identificada nos dados consultados; use as tarefas pendentes como referência.',
+        ];
+  return { planned, executed, pending, limitations };
+}
 
-  const next = input.execution?.nextAction;
-  if (next !== undefined && next !== null) {
+function reviewCalculations({ execution, capacity, intelligence }: DailyReviewInput): string[] {
+  const calculations: string[] = [];
+  const next = execution?.nextAction ?? null;
+  if (next !== null) {
     calculations.push(
       `Próxima ação: pontuação ${next.score}, motivos ${next.reasonCodes.join(', ') || 'sem código adicional'}, regra ${next.algorithmVersion}.`,
     );
   }
-  if (input.capacity !== null) {
+  if (capacity !== null) {
     calculations.push(
-      `Capacidade: ${input.capacity.availableMinutes} min disponíveis, ${input.capacity.committedMinutes} min comprometidos por estimativa, ${input.capacity.remainingMinutes} min restantes (regra ${input.capacity.algorithmVersion}).`,
+      `Capacidade: ${capacity.availableMinutes} min disponíveis, ${capacity.committedMinutes} min comprometidos por estimativa, ${capacity.remainingMinutes} min restantes (regra ${capacity.algorithmVersion}).`,
+      ...capacity.warnings,
     );
-    if (input.capacity.warnings.length > 0) calculations.push(...input.capacity.warnings);
   }
-  for (const metric of (input.intelligence?.metrics ?? []).slice(0, 6)) {
+  for (const metric of (intelligence?.metrics ?? []).slice(0, 6)) {
     calculations.push(`${metric.name}: ${metric.value ?? 'sem dados'} ${metric.unit}.`);
   }
-  for (const source of input.intelligence?.coverage.sources ?? []) {
-    if (source.recordCount === 0) limitations.push(`Sem registros em ${source.label}.`);
-  }
-  if (input.intelligence?.truncated === true || input.execution?.truncated === true) {
+  return calculations;
+}
+
+function reviewCoverage({ execution, intelligence }: DailyReviewInput): string[] {
+  const limitations = (intelligence?.coverage.sources ?? [])
+    .filter((source) => source.recordCount === 0)
+    .map((source) => `Sem registros em ${source.label}.`);
+  if (intelligence?.truncated === true || execution?.truncated === true) {
     limitations.push('A consulta foi parcial; faltam dados para uma conclusão completa.');
   }
+  return limitations;
+}
 
+export function deriveDailyReview(input: DailyReviewInput): DailyReviewGroups {
+  const indicators = reviewIndicators(input.indicators);
+  const tasks = reviewTasks(input.tasks ?? [], input.today ?? input.execution?.date ?? null);
   return {
-    facts,
-    calculations,
+    facts: indicators.facts,
+    calculations: reviewCalculations(input),
     recommendations: [...input.priorities],
-    limitations,
-    planned,
-    executed,
-    pending,
+    limitations: [...indicators.limitations, ...tasks.limitations, ...reviewCoverage(input)],
+    planned: tasks.planned,
+    executed: tasks.executed,
+    pending: tasks.pending,
   };
 }
 

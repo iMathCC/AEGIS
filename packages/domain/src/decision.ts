@@ -728,37 +728,350 @@ function alertExplanation(input: {
   });
 }
 
+interface AlertDraft {
+  readonly type: string;
+  readonly severity: DecisionSeverity;
+  readonly area: string;
+  readonly title: string;
+  readonly reason: string;
+  readonly sources: readonly string[];
+  readonly evidence: readonly { readonly label: string; readonly value: string }[];
+  readonly calculation: string;
+  readonly missing?: readonly string[];
+  readonly limitations?: readonly string[];
+  readonly entityId?: string | null;
+  readonly declaredPriority?: number | null;
+  readonly href?: string | null;
+  readonly confidence?: number;
+}
+
+function staleGoalDrafts(input: DecisionAlertInput, nowMs: number): AlertDraft[] {
+  const drafts: AlertDraft[] = [];
+  for (const goal of input.goals) {
+    const age = daysSinceInstant(goal.updatedAt, nowMs);
+    if (goal.status !== 'active' && goal.status !== 'paused') continue;
+    if (age < 30) continue;
+    const noProgress = goal.manualProgress === null || goal.manualProgress === 0;
+    if (!noProgress) continue;
+    drafts.push({
+      type: 'GOAL_STALE_NO_PROGRESS',
+      severity: 'risk',
+      area: goal.area,
+      title: 'Objetivo sem progresso registrado',
+      reason: `Objetivo sem atualização há ${age} dias e sem progresso informado.`,
+      sources: ['goals'],
+      evidence: [
+        { label: 'Dias sem atualização', value: String(age) },
+        { label: 'Progresso informado', value: 'não' },
+      ],
+      calculation: 'Idade desde updatedAt ≥ 30 dias e manual_progress ausente.',
+      entityId: goal.id,
+      declaredPriority: goal.declaredPriority ?? goal.priority,
+      href: '/objetivos',
+    });
+  }
+  return drafts;
+}
+
+function unproductiveProjectDrafts(input: DecisionAlertInput, nowMs: number): AlertDraft[] {
+  const drafts: AlertDraft[] = [];
+  for (const project of input.projects) {
+    if (project.status !== 'active') continue;
+    const age = daysSinceInstant(project.updatedAt, nowMs);
+    if (age < 14) continue;
+    const logged = input.timeMinutesByProject[project.id] ?? 0;
+    const completed = input.tasks.some(
+      (task) => task.projectId === project.id && task.completedAt !== null,
+    );
+    if (logged < 240 || completed) continue;
+    drafts.push({
+      type: 'PROJECT_EFFORT_WITHOUT_DELIVERY',
+      severity: 'attention',
+      area: 'projects',
+      title: 'Esforço registrado sem entrega observada',
+      reason: 'Projeto ativo com tempo registrado no período e nenhuma conclusão observada.',
+      sources: ['projects', 'tasks', 'time_entries'],
+      evidence: [
+        { label: 'Minutos registrados', value: String(logged) },
+        { label: 'Dias sem atualização', value: String(age) },
+      ],
+      calculation:
+        'Projeto ativo, ≥ 14 dias sem atualização, ≥ 240 minutos registrados e zero tarefas concluídas.',
+      entityId: project.id,
+      declaredPriority: project.declaredPriority ?? null,
+      href: '/projetos',
+    });
+  }
+  return drafts;
+}
+
+function taskDrafts(input: DecisionAlertInput): AlertDraft[] {
+  const today = input.today;
+  const drafts: AlertDraft[] = [];
+  const overdue = input.tasks.filter(
+    (task) =>
+      task.status !== 'completed' &&
+      task.status !== 'cancelled' &&
+      task.dueDate !== null &&
+      task.dueDate < today,
+  );
+  if (overdue.length >= 5) {
+    drafts.push({
+      type: 'TASK_OVERDUE_ACCUMULATION',
+      severity: 'risk',
+      area: 'tasks',
+      title: 'Acúmulo de prazos vencidos',
+      reason: `${overdue.length} tarefas não concluídas com prazo vencido.`,
+      sources: ['tasks'],
+      evidence: [
+        { label: 'Tarefas vencidas', value: String(overdue.length) },
+        { label: 'Tarefas bloqueadas', value: String(input.facts.tasksBlocked) },
+      ],
+      calculation: 'Contagem de tarefas não concluídas com due_date anterior à data atual.',
+      limitations: ['Prazos sem registro não entram na contagem.'],
+      href: '/tarefas',
+    });
+  }
+
+  const blocked = input.tasks.filter(
+    (task) =>
+      task.status !== 'completed' &&
+      task.status !== 'cancelled' &&
+      (task.status === 'blocked' || task.dependencyIds.length > 0),
+  );
+  if (blocked.length >= 5) {
+    drafts.push({
+      type: 'TASK_BLOCKED_ACCUMULATION',
+      severity: 'attention',
+      area: 'execution',
+      title: 'Dependências acumuladas',
+      reason: `${blocked.length} tarefas abertas têm bloqueio ou dependência pendente.`,
+      sources: ['tasks', 'task_dependencies'],
+      evidence: [{ label: 'Tarefas com dependência', value: String(blocked.length) }],
+      calculation:
+        'Contagem de tarefas abertas bloqueadas ou com dependência aberta em task_dependencies.',
+      href: '/execucao',
+    });
+  }
+
+  const dueSoon = input.tasks.filter(
+    (task) =>
+      task.status !== 'completed' &&
+      task.status !== 'cancelled' &&
+      task.dueDate !== null &&
+      task.dueDate >= today &&
+      dayCount(today, task.dueDate) <= 7,
+  );
+  if (dueSoon.length >= 3) {
+    drafts.push({
+      type: 'DEADLINE_CLUSTER',
+      severity: 'attention',
+      area: 'tasks',
+      title: 'Múltiplos prazos próximos',
+      reason: `${dueSoon.length} tarefas vencem nos próximos 7 dias.`,
+      sources: ['tasks'],
+      evidence: [{ label: 'Prazos em 7 dias', value: String(dueSoon.length) }],
+      calculation: 'Contagem de tarefas abertas com prazo entre hoje e 7 dias.',
+      href: '/tarefas',
+    });
+  }
+  return drafts;
+}
+
+function capacityDrafts(input: DecisionAlertInput): AlertDraft[] {
+  const drafts: AlertDraft[] = [];
+  const capacity = input.facts.capacityWeeklyMinutes;
+  const weeks = Math.max(1, input.periods.currentDays / 7);
+  const weeklyLogged = input.facts.timeMinutes / weeks;
+  if (capacity !== null && capacity > 0 && input.sufficiency.time?.status !== 'insufficient') {
+    if (weeklyLogged > capacity * 1.15) {
+      drafts.push({
+        type: 'CAPACITY_OVERCOMMITTED',
+        severity: 'risk',
+        area: 'planning',
+        title: 'Tempo registrado acima da capacidade',
+        reason: `Média semanal registrada equivale a ${Math.round((weeklyLogged / capacity) * 100)}% da capacidade configurada.`,
+        sources: ['capacity_profiles', 'time_entries'],
+        evidence: [
+          { label: 'Capacidade semanal', value: `${capacity} min` },
+          { label: 'Média registrada', value: `${Math.round(weeklyLogged)} min/semana` },
+        ],
+        calculation:
+          'total_de_minutos / (dias_do_período / 7) comparado à capacidade semanal ativa × 1,15.',
+        confidence: input.sufficiency.time?.confidence ?? 0.5,
+        href: '/capacidade',
+      });
+    }
+  } else if (capacity !== null && capacity > 0 && input.facts.tasksOpen > 0) {
+    drafts.push({
+      type: 'CAPACITY_UNMEASURED',
+      severity: 'info',
+      area: 'planning',
+      title: 'Capacidade sem evidência de execução',
+      reason:
+        'Há capacidade configurada e compromissos ativos, mas tempo insuficiente para comparar.',
+      sources: ['capacity_profiles', 'time_entries', 'tasks'],
+      evidence: [
+        { label: 'Compromissos ativos', value: String(input.facts.tasksOpen) },
+        { label: 'Dias observados', value: String(input.sufficiency.time?.observedDays ?? 0) },
+      ],
+      calculation:
+        'Capacidade ativa presente, tarefas abertas presentes e sufficiency.time ≠ sufficient.',
+      missing: input.sufficiency.time?.missing ?? ['registros de tempo'],
+      confidence: 0.4,
+      href: '/tempo',
+    });
+  }
+  return drafts;
+}
+
+function studyDrafts(input: DecisionAlertInput): AlertDraft[] {
+  const drafts: AlertDraft[] = [];
+  if (
+    input.studyTrend.status === 'ok' &&
+    input.studyTrend.direction === 'down' &&
+    input.studyTrend.changePercent !== null &&
+    input.studyTrend.changePercent <= -30 &&
+    input.studyTrend.observedPoints >= 3
+  ) {
+    drafts.push({
+      type: 'STUDY_TIME_DROP',
+      severity: 'attention',
+      area: 'studies',
+      title: 'Queda sustentada no tempo de estudo',
+      reason: `Tempo de estudo caiu ${Math.abs(Math.round(input.studyTrend.changePercent))}% entre janelas comparáveis.`,
+      sources: ['study_sessions', 'metric_observations'],
+      evidence: [
+        { label: 'Variação', value: `${Math.round(input.studyTrend.changePercent)}%` },
+        { label: 'Pontos observados', value: String(input.studyTrend.observedPoints) },
+      ],
+      calculation:
+        'Tendência das Entregas 14/15: direção down, variação ≤ −30% e ≥ 3 pontos observados.',
+      confidence: 0.8,
+      limitations: ['Tendência não é previsão nem explica causa.'],
+      href: '/estudos',
+    });
+  }
+  return drafts;
+}
+
+function financeDrafts(input: DecisionAlertInput): AlertDraft[] {
+  const drafts: AlertDraft[] = [];
+  if (
+    input.financeLimitCents !== null &&
+    input.financeLimitCents > 0 &&
+    input.facts.financeExpenseCents > input.financeLimitCents
+  ) {
+    drafts.push({
+      type: 'FINANCE_LIMIT_EXCEEDED',
+      severity: 'risk',
+      area: 'finance',
+      title: 'Limite financeiro informado excedido',
+      reason: 'Despesas observadas no período ultrapassam o limite definido pelo usuário.',
+      sources: ['finance_transactions'],
+      evidence: [
+        { label: 'Limite (centavos)', value: String(input.financeLimitCents) },
+        { label: 'Despesas (centavos)', value: String(input.facts.financeExpenseCents) },
+      ],
+      calculation: 'soma de amount_cents com kind=expense e transfer_pair_id nulo no período.',
+      limitations: ['Nenhum limite é assumido quando o usuário não o informou.'],
+      href: '/financas',
+    });
+  }
+  return drafts;
+}
+
+function missingAreaDrafts(input: DecisionAlertInput): AlertDraft[] {
+  const drafts: AlertDraft[] = [];
+  const strategicAreas = new Set(input.goals.map((goal) => goal.area));
+  const areaCounts: Record<string, number> = {
+    finance: input.facts.financeExpenses,
+    health: input.facts.healthObservations,
+    training: input.facts.trainingObservations,
+    reading: input.facts.readingObservations,
+    time: input.facts.timeObservations,
+  };
+  for (const [area, count] of Object.entries(areaCounts)) {
+    if (count > 0 || !strategicAreas.has(area)) continue;
+    drafts.push({
+      type: 'STRATEGIC_AREA_WITHOUT_DATA',
+      severity: 'info',
+      area,
+      title: 'Área estratégica sem dados no período',
+      reason: 'Existe objetivo estratégico na área, mas não há observações no período analisado.',
+      sources: ['goals', 'life_import_batches'],
+      evidence: [
+        { label: 'Área', value: area },
+        { label: 'Observações', value: '0' },
+      ],
+      calculation: 'Objetivo ativo na área e zero registros na tabela de domínio correspondente.',
+      missing: [`observações de ${area}`],
+      limitations: ['Ausência de registro não significa ausência de atividade.'],
+      confidence: 0.5,
+    });
+  }
+  return drafts;
+}
+
+function divergenceDrafts(input: DecisionAlertInput): AlertDraft[] {
+  const drafts: AlertDraft[] = [];
+  const divergences = input.crossDomain.find(
+    (analysis) => analysis.id === 'execution_time_vs_project_progress' && analysis.status === 'ok',
+  );
+  if (divergences !== undefined && input.projects.some((project) => project.status === 'active')) {
+    const stalledWithTime = input.projects.filter(
+      (project) =>
+        project.status === 'active' &&
+        (input.timeMinutesByProject[project.id] ?? 0) >= 240 &&
+        !input.tasks.some((task) => task.projectId === project.id && task.completedAt !== null),
+    );
+    if (stalledWithTime.length > 0) {
+      drafts.push({
+        type: 'CROSS_DOMAIN_DIVERGENCE',
+        severity: 'attention',
+        area: 'planning',
+        title: 'Capacidade aplicada sem resultado observável',
+        reason:
+          'Tempo registrado e progresso observado apontam em direções diferentes em projetos ativos.',
+        sources: ['time_entries', 'projects', 'tasks'],
+        evidence: [
+          { label: 'Projetos divergententes', value: String(stalledWithTime.length) },
+          { label: 'Análise', value: divergences.id },
+        ],
+        calculation:
+          'Projetos ativos com ≥ 240 minutos registrados e nenhuma tarefa concluída, somente quando a análise entre domínios tem evidência suficiente.',
+        confidence: divergences.confidence,
+        limitations: ['Diferença observada não estabelece causa.'],
+        href: '/integracao',
+      });
+    }
+  }
+  return drafts;
+}
+
 export function detectDecisionAlerts(input: DecisionAlertInput): DecisionAlert[] {
   const nowMs = Date.parse(input.now);
   if (Number.isNaN(nowMs)) throw validationError('Instante da requisição inválido.');
   if (!isLocalDate(input.today)) throw validationError('Data local de referência inválida.');
-  const today = input.today;
+  const drafts = [
+    ...staleGoalDrafts(input, nowMs),
+    ...unproductiveProjectDrafts(input, nowMs),
+    ...taskDrafts(input),
+    ...capacityDrafts(input),
+    ...studyDrafts(input),
+    ...financeDrafts(input),
+    ...missingAreaDrafts(input),
+    ...divergenceDrafts(input),
+  ];
   const alerts: DecisionAlert[] = [];
   const seen = new Set<string>();
-
-  const push = (draft: {
-    type: string;
-    severity: DecisionSeverity;
-    area: string;
-    title: string;
-    reason: string;
-    sources: readonly string[];
-    evidence: readonly { readonly label: string; readonly value: string }[];
-    calculation: string;
-    missing?: readonly string[];
-    limitations?: readonly string[];
-    entityId?: string | null;
-    declaredPriority?: number | null;
-    href?: string | null;
-    confidence?: number;
-    ruleVersion?: string;
-  }): void => {
-    const ruleVersion = draft.ruleVersion ?? DECISION_ALGORITHMS.earlyWarning;
+  for (const draft of drafts) {
+    const ruleVersion = DECISION_ALGORITHMS.earlyWarning;
     const entity = draft.entityId ?? 'global';
     const id = stableHash(
       `${ruleVersion}|${draft.type}|${entity}|${input.period.from}|${input.period.to}`,
     );
-    if (seen.has(id)) return;
+    if (seen.has(id)) continue;
     seen.add(id);
     const stored = input.states[id];
     const state: DecisionAlertState =
@@ -789,277 +1102,6 @@ export function detectDecisionAlerts(input: DecisionAlertInput): DecisionAlert[]
       }),
       href: draft.href ?? null,
     });
-  };
-
-  for (const goal of input.goals) {
-    const age = daysSinceInstant(goal.updatedAt, nowMs);
-    if (goal.status !== 'active' && goal.status !== 'paused') continue;
-    if (age < 30) continue;
-    const noProgress = goal.manualProgress === null || goal.manualProgress === 0;
-    if (!noProgress) continue;
-    push({
-      type: 'GOAL_STALE_NO_PROGRESS',
-      severity: 'risk',
-      area: goal.area,
-      title: 'Objetivo sem progresso registrado',
-      reason: `Objetivo sem atualização há ${age} dias e sem progresso informado.`,
-      sources: ['goals'],
-      evidence: [
-        { label: 'Dias sem atualização', value: String(age) },
-        { label: 'Progresso informado', value: 'não' },
-      ],
-      calculation: 'Idade desde updatedAt ≥ 30 dias e manual_progress ausente.',
-      entityId: goal.id,
-      declaredPriority: goal.declaredPriority ?? goal.priority,
-      href: '/objetivos',
-    });
-  }
-
-  for (const project of input.projects) {
-    if (project.status !== 'active') continue;
-    const age = daysSinceInstant(project.updatedAt, nowMs);
-    if (age < 14) continue;
-    const logged = input.timeMinutesByProject[project.id] ?? 0;
-    const completed = input.tasks.some(
-      (task) => task.projectId === project.id && task.completedAt !== null,
-    );
-    if (logged < 240 || completed) continue;
-    push({
-      type: 'PROJECT_EFFORT_WITHOUT_DELIVERY',
-      severity: 'attention',
-      area: 'projects',
-      title: 'Esforço registrado sem entrega observada',
-      reason: 'Projeto ativo com tempo registrado no período e nenhuma conclusão observada.',
-      sources: ['projects', 'tasks', 'time_entries'],
-      evidence: [
-        { label: 'Minutos registrados', value: String(logged) },
-        { label: 'Dias sem atualização', value: String(age) },
-      ],
-      calculation:
-        'Projeto ativo, ≥ 14 dias sem atualização, ≥ 240 minutos registrados e zero tarefas concluídas.',
-      entityId: project.id,
-      declaredPriority: project.declaredPriority ?? null,
-      href: '/projetos',
-    });
-  }
-
-  const overdue = input.tasks.filter(
-    (task) =>
-      task.status !== 'completed' &&
-      task.status !== 'cancelled' &&
-      task.dueDate !== null &&
-      task.dueDate < today,
-  );
-  if (overdue.length >= 5) {
-    push({
-      type: 'TASK_OVERDUE_ACCUMULATION',
-      severity: 'risk',
-      area: 'tasks',
-      title: 'Acúmulo de prazos vencidos',
-      reason: `${overdue.length} tarefas não concluídas com prazo vencido.`,
-      sources: ['tasks'],
-      evidence: [
-        { label: 'Tarefas vencidas', value: String(overdue.length) },
-        { label: 'Tarefas bloqueadas', value: String(input.facts.tasksBlocked) },
-      ],
-      calculation: 'Contagem de tarefas não concluídas com due_date anterior à data atual.',
-      limitations: ['Prazos sem registro não entram na contagem.'],
-      href: '/tarefas',
-    });
-  }
-
-  const blocked = input.tasks.filter(
-    (task) =>
-      task.status !== 'completed' &&
-      task.status !== 'cancelled' &&
-      (task.status === 'blocked' || task.dependencyIds.length > 0),
-  );
-  if (blocked.length >= 5) {
-    push({
-      type: 'TASK_BLOCKED_ACCUMULATION',
-      severity: 'attention',
-      area: 'execution',
-      title: 'Dependências acumuladas',
-      reason: `${blocked.length} tarefas abertas têm bloqueio ou dependência pendente.`,
-      sources: ['tasks', 'task_dependencies'],
-      evidence: [{ label: 'Tarefas com dependência', value: String(blocked.length) }],
-      calculation:
-        'Contagem de tarefas abertas bloqueadas ou com dependência aberta em task_dependencies.',
-      href: '/execucao',
-    });
-  }
-
-  const dueSoon = input.tasks.filter(
-    (task) =>
-      task.status !== 'completed' &&
-      task.status !== 'cancelled' &&
-      task.dueDate !== null &&
-      task.dueDate >= today &&
-      dayCount(today, task.dueDate) <= 7,
-  );
-  if (dueSoon.length >= 3) {
-    push({
-      type: 'DEADLINE_CLUSTER',
-      severity: 'attention',
-      area: 'tasks',
-      title: 'Múltiplos prazos próximos',
-      reason: `${dueSoon.length} tarefas vencem nos próximos 7 dias.`,
-      sources: ['tasks'],
-      evidence: [{ label: 'Prazos em 7 dias', value: String(dueSoon.length) }],
-      calculation: 'Contagem de tarefas abertas com prazo entre hoje e 7 dias.',
-      href: '/tarefas',
-    });
-  }
-
-  const capacity = input.facts.capacityWeeklyMinutes;
-  const weeks = Math.max(1, input.periods.currentDays / 7);
-  const weeklyLogged = input.facts.timeMinutes / weeks;
-  if (capacity !== null && capacity > 0 && input.sufficiency.time?.status !== 'insufficient') {
-    if (weeklyLogged > capacity * 1.15) {
-      push({
-        type: 'CAPACITY_OVERCOMMITTED',
-        severity: 'risk',
-        area: 'planning',
-        title: 'Tempo registrado acima da capacidade',
-        reason: `Média semanal registrada equivale a ${Math.round((weeklyLogged / capacity) * 100)}% da capacidade configurada.`,
-        sources: ['capacity_profiles', 'time_entries'],
-        evidence: [
-          { label: 'Capacidade semanal', value: `${capacity} min` },
-          { label: 'Média registrada', value: `${Math.round(weeklyLogged)} min/semana` },
-        ],
-        calculation:
-          'total_de_minutos / (dias_do_período / 7) comparado à capacidade semanal ativa × 1,15.',
-        confidence: input.sufficiency.time?.confidence ?? 0.5,
-        href: '/capacidade',
-      });
-    }
-  } else if (capacity !== null && capacity > 0 && input.facts.tasksOpen > 0) {
-    push({
-      type: 'CAPACITY_UNMEASURED',
-      severity: 'info',
-      area: 'planning',
-      title: 'Capacidade sem evidência de execução',
-      reason:
-        'Há capacidade configurada e compromissos ativos, mas tempo insuficiente para comparar.',
-      sources: ['capacity_profiles', 'time_entries', 'tasks'],
-      evidence: [
-        { label: 'Compromissos ativos', value: String(input.facts.tasksOpen) },
-        { label: 'Dias observados', value: String(input.sufficiency.time?.observedDays ?? 0) },
-      ],
-      calculation:
-        'Capacidade ativa presente, tarefas abertas presentes e sufficiency.time ≠ sufficient.',
-      missing: input.sufficiency.time?.missing ?? ['registros de tempo'],
-      confidence: 0.4,
-      href: '/tempo',
-    });
-  }
-
-  if (
-    input.studyTrend.status === 'ok' &&
-    input.studyTrend.direction === 'down' &&
-    input.studyTrend.changePercent !== null &&
-    input.studyTrend.changePercent <= -30 &&
-    input.studyTrend.observedPoints >= 3
-  ) {
-    push({
-      type: 'STUDY_TIME_DROP',
-      severity: 'attention',
-      area: 'studies',
-      title: 'Queda sustentada no tempo de estudo',
-      reason: `Tempo de estudo caiu ${Math.abs(Math.round(input.studyTrend.changePercent))}% entre janelas comparáveis.`,
-      sources: ['study_sessions', 'metric_observations'],
-      evidence: [
-        { label: 'Variação', value: `${Math.round(input.studyTrend.changePercent)}%` },
-        { label: 'Pontos observados', value: String(input.studyTrend.observedPoints) },
-      ],
-      calculation:
-        'Tendência das Entregas 14/15: direção down, variação ≤ −30% e ≥ 3 pontos observados.',
-      confidence: 0.8,
-      limitations: ['Tendência não é previsão nem explica causa.'],
-      href: '/estudos',
-    });
-  }
-
-  if (
-    input.financeLimitCents !== null &&
-    input.financeLimitCents > 0 &&
-    input.facts.financeExpenseCents > input.financeLimitCents
-  ) {
-    push({
-      type: 'FINANCE_LIMIT_EXCEEDED',
-      severity: 'risk',
-      area: 'finance',
-      title: 'Limite financeiro informado excedido',
-      reason: 'Despesas observadas no período ultrapassam o limite definido pelo usuário.',
-      sources: ['finance_transactions'],
-      evidence: [
-        { label: 'Limite (centavos)', value: String(input.financeLimitCents) },
-        { label: 'Despesas (centavos)', value: String(input.facts.financeExpenseCents) },
-      ],
-      calculation: 'soma de amount_cents com kind=expense e transfer_pair_id nulo no período.',
-      limitations: ['Nenhum limite é assumido quando o usuário não o informou.'],
-      href: '/financas',
-    });
-  }
-
-  const strategicAreas = new Set(input.goals.map((goal) => goal.area));
-  const areaCounts: Record<string, number> = {
-    finance: input.facts.financeExpenses,
-    health: input.facts.healthObservations,
-    training: input.facts.trainingObservations,
-    reading: input.facts.readingObservations,
-    time: input.facts.timeObservations,
-  };
-  for (const [area, count] of Object.entries(areaCounts)) {
-    if (count > 0 || !strategicAreas.has(area)) continue;
-    push({
-      type: 'STRATEGIC_AREA_WITHOUT_DATA',
-      severity: 'info',
-      area,
-      title: 'Área estratégica sem dados no período',
-      reason: 'Existe objetivo estratégico na área, mas não há observações no período analisado.',
-      sources: ['goals', 'life_import_batches'],
-      evidence: [
-        { label: 'Área', value: area },
-        { label: 'Observações', value: '0' },
-      ],
-      calculation: 'Objetivo ativo na área e zero registros na tabela de domínio correspondente.',
-      missing: [`observações de ${area}`],
-      limitations: ['Ausência de registro não significa ausência de atividade.'],
-      confidence: 0.5,
-    });
-  }
-
-  const divergences = input.crossDomain.find(
-    (analysis) => analysis.id === 'execution_time_vs_project_progress' && analysis.status === 'ok',
-  );
-  if (divergences !== undefined && input.projects.some((project) => project.status === 'active')) {
-    const stalledWithTime = input.projects.filter(
-      (project) =>
-        project.status === 'active' &&
-        (input.timeMinutesByProject[project.id] ?? 0) >= 240 &&
-        !input.tasks.some((task) => task.projectId === project.id && task.completedAt !== null),
-    );
-    if (stalledWithTime.length > 0) {
-      push({
-        type: 'CROSS_DOMAIN_DIVERGENCE',
-        severity: 'attention',
-        area: 'planning',
-        title: 'Capacidade aplicada sem resultado observável',
-        reason:
-          'Tempo registrado e progresso observado apontam em direções diferentes em projetos ativos.',
-        sources: ['time_entries', 'projects', 'tasks'],
-        evidence: [
-          { label: 'Projetos divergententes', value: String(stalledWithTime.length) },
-          { label: 'Análise', value: divergences.id },
-        ],
-        calculation:
-          'Projetos ativos com ≥ 240 minutos registrados e nenhuma tarefa concluída, somente quando a análise entre domínios tem evidência suficiente.',
-        confidence: divergences.confidence,
-        limitations: ['Diferença observada não estabelece causa.'],
-        href: '/integracao',
-      });
-    }
   }
 
   return alerts
