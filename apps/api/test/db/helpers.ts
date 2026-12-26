@@ -18,6 +18,7 @@ import d55AuthRecoveryMigration from '../../migrations/0014_black_thunderbolts.s
 import weeklyPlansMigration from '../../migrations/0015_empty_mercury.sql?raw';
 import financeBudgetsMigration from '../../migrations/0016_sparkling_outlaw_kid.sql?raw';
 import personalRecordsMigration from '../../migrations/0017_remarkable_the_initiative.sql?raw';
+import sessionBrowserMigration from '../../migrations/0018_session_browser_summary.sql?raw';
 
 export type Binding = string | number | null | Uint8Array | ArrayBuffer;
 
@@ -357,9 +358,15 @@ export async function applyPersonalRecordsSchema(): Promise<void> {
   await applyPersonalRecordsMigration();
 }
 
+/** Apenas a migração 0018, para testes de upgrade a partir da migração 0017. */
+export async function applySessionBrowserMigration(): Promise<void> {
+  await applyMigration(sessionBrowserMigration);
+}
+
 /** Schema completo até a entrega atual. */
 export async function applyCurrentSchema(): Promise<void> {
   await applyPersonalRecordsSchema();
+  await applySessionBrowserMigration();
 }
 
 export async function all<T>(sql: string, ...values: Binding[]): Promise<T[]> {

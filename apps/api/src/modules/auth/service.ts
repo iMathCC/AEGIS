@@ -40,6 +40,7 @@ import {
   updatePasskeyCounterStatement,
   updateUserTimezoneStatement,
   type Database,
+  type ListedSessionRow,
   type SessionRow,
   recoveryCodes,
 } from '@personal-os/db';
@@ -187,18 +188,14 @@ function userDto(user: UserSnapshot) {
   };
 }
 
-function sessionDto(
-  session: SessionRow,
-  userAgent: string | null,
-  current = true,
-): SessionSnapshot {
+function sessionDto(session: SessionRow, userAgent: string, current = true): SessionSnapshot {
   return {
     id: session.id,
     createdAt: session.createdAt,
     lastSeenAt: session.lastSeenAt,
     expiresAt: session.expiresAt,
     current,
-    userAgent: summarizeUserAgent(userAgent),
+    userAgent,
   };
 }
 
@@ -393,6 +390,7 @@ export class AuthService {
         expiresAt: toIso(this.now + SESSION_ABSOLUTE_TTL_MS),
         lastReauthenticatedAt: nowIso,
         userAgentHash: await hashWithSalt(this.ctx.userAgent, this.ctx.env.IP_HASH_SALT),
+        userAgentSummary: summarizeUserAgent(this.ctx.userAgent),
         ipHash: this.ctx.ipHash,
       }),
       this.audit({
@@ -602,6 +600,7 @@ export class AuthService {
         expiresAt: session.expiresAt,
         lastReauthenticatedAt: nowIso,
         userAgentHash: await hashWithSalt(this.ctx.userAgent, this.ctx.env.IP_HASH_SALT),
+        userAgentSummary: summarizeUserAgent(this.ctx.userAgent),
         ipHash: this.ctx.ipHash,
       }),
       this.audit({
@@ -616,7 +615,7 @@ export class AuthService {
 
     return {
       user: userDto(user),
-      session: sessionDto(session, this.ctx.userAgent),
+      session: sessionDto(session, summarizeUserAgent(this.ctx.userAgent)),
       sessionToken: token,
       csrfToken: await createCsrfToken(this.ctx.env.CSRF_SECRET, `session:${tokenHash}`),
     };
@@ -888,9 +887,18 @@ export class AuthService {
   async sessions(): Promise<SessionSnapshot[]> {
     const session = await this.requireActiveSession();
     const all = await listActiveSessions(this.db, session.userId);
+    const currentHash = await hashWithSalt(this.ctx.userAgent, this.ctx.env.IP_HASH_SALT);
+    const currentSummary = summarizeUserAgent(this.ctx.userAgent);
+    // Sessões anteriores à migração 0018 só têm o hash: o navegador de quem consulta é o único
+    // que se pode reconhecer, e só quando o hash coincide.
+    const label = (item: ListedSessionRow) =>
+      item.userAgentSummary ??
+      (item.userAgentHash !== null && item.userAgentHash === currentHash
+        ? currentSummary
+        : summarizeUserAgent(null));
     return all
       .filter((item) => isSessionActive(item, this.now))
-      .map((item) => sessionDto(item, this.ctx.userAgent, item.id === session.id));
+      .map((item) => sessionDto(item, label(item), item.id === session.id));
   }
 
   async revokeSession(sessionId: string): Promise<void> {
