@@ -131,91 +131,130 @@ interface Exercise {
   readonly sets: ParsedSet[];
 }
 
-function parseBlock(lines: readonly string[], today: string): TrainingEntry {
-  const warnings: string[] = [];
-  const doubts: string[] = [];
-  let date: string | null = null;
-  let type = 'treino';
-  let duration: number | null = null;
-  let intensity: number | null = null;
-  const obs: string[] = [];
-  const exercises: Exercise[] = [];
+interface BlockReading {
+  date: string | null;
+  type: string;
+  duration: number | null;
+  intensity: number | null;
+  readonly obs: string[];
+  readonly exercises: Exercise[];
+  readonly warnings: string[];
+  readonly doubts: string[];
+}
 
-  for (const raw of lines) {
-    const line = raw.trim();
-    if (line === '') continue;
-    const field =
-      /^(data|tipo|treino|dura[cç][aã]o|duracao|tempo|intensidade|esfor[cç]o|obs)\s*:\s*(.*)$/i.exec(
-        line,
-      );
-    if (field !== null) {
-      const name = (field[1] ?? '')
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '');
-      const value = (field[2] ?? '').trim();
-      if (name === 'data') {
-        date = parseDate(value);
-        if (date === null) doubts.push(`Data "${value}" não entendida: usei a de hoje.`);
-        else if (date > today) doubts.push(`A data "${value}" está no futuro.`);
-      } else if (name === 'tipo' || name === 'treino')
-        type = value === '' ? 'treino' : value.slice(0, 80);
-      else if (name === 'duracao' || name === 'tempo') {
-        duration = parseDurationMinutes(value);
-        if (duration === null)
-          warnings.push(`Duração "${value}" não entendida: informe os minutos.`);
-      } else if (name === 'intensidade' || name === 'esforco') {
-        const n = Number(value.replace(/\/10$/, ''));
-        if (Number.isInteger(n) && n >= 1 && n <= 10) intensity = n;
-        else warnings.push(`Intensidade "${value}" ignorada (use 1 a 10).`);
-      } else obs.push(value);
-      continue;
+function readField(name: string, value: string, today: string, block: BlockReading): void {
+  switch (name) {
+    case 'data':
+      block.date = parseDate(value);
+      if (block.date === null) block.doubts.push(`Data "${value}" não entendida: usei a de hoje.`);
+      else if (block.date > today) block.doubts.push(`A data "${value}" está no futuro.`);
+      return;
+    case 'tipo':
+    case 'treino':
+      block.type = value === '' ? 'treino' : value.slice(0, 80);
+      return;
+    case 'duracao':
+    case 'tempo':
+      block.duration = parseDurationMinutes(value);
+      if (block.duration === null)
+        block.warnings.push(`Duração "${value}" não entendida: informe os minutos.`);
+      return;
+    case 'intensidade':
+    case 'esforco': {
+      const n = Number(value.replace(/\/10$/, ''));
+      if (Number.isInteger(n) && n >= 1 && n <= 10) block.intensity = n;
+      else block.warnings.push(`Intensidade "${value}" ignorada (use 1 a 10).`);
+      return;
     }
-    const exercise = /^\s*(\d+)\s*[.)-]\s*(.+?)\s*:\s*(.+)$/.exec(line);
-    if (exercise !== null) {
-      const name = (exercise[2] ?? '').trim();
-      const sets = splitSets(exercise[3] ?? '', name, warnings);
-      for (const set of sets) if (set.warning !== null) warnings.push(`${name}: ${set.warning}.`);
-      if (/ileg[ií]vel/i.test(name))
-        warnings.push(`Exercício ${exercise[1]} com nome ilegível: corrigir.`);
-      exercises.push({ line: `${exercise[1]}. ${name}: ${(exercise[3] ?? '').trim()}`, sets });
-      continue;
-    }
-    warnings.push(`Linha não entendida: "${line}".`);
+    default:
+      block.obs.push(value);
   }
+}
 
-  if (date === null) date = today;
-  if (exercises.length === 0) warnings.push('Nenhum exercício encontrado no bloco.');
-  if (duration === null && !warnings.some((w) => w.startsWith('Duração')))
-    warnings.push('Duração não encontrada: informe os minutos.');
+function readExercise(
+  number: string,
+  rawName: string,
+  rawSets: string,
+  warnings: string[],
+): Exercise {
+  const name = rawName.trim();
+  const sets = splitSets(rawSets, name, warnings);
+  for (const set of sets) if (set.warning !== null) warnings.push(`${name}: ${set.warning}.`);
+  if (/ileg[ií]vel/i.test(name)) warnings.push(`Exercício ${number} com nome ilegível: corrigir.`);
+  return { line: `${number}. ${name}: ${rawSets.trim()}`, sets };
+}
 
-  const volume = Math.round(
-    exercises
-      .flatMap((e) => e.sets)
-      .reduce((sum, s) => (s.kilos !== null && s.reps !== null ? sum + s.kilos * s.reps : sum), 0),
-  );
+function readLine(line: string, today: string, block: BlockReading): void {
+  const field =
+    /^(data|tipo|treino|dura[cç][aã]o|duracao|tempo|intensidade|esfor[cç]o|obs)\s*:\s*(.*)$/i.exec(
+      line,
+    );
+  if (field !== null) {
+    const name = (field[1] ?? '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+    readField(name, (field[2] ?? '').trim(), today, block);
+    return;
+  }
+  const exercise = /^\s*(\d+)\s*[.)-]\s*(.+?)\s*:\s*(.+)$/.exec(line);
+  if (exercise === null) {
+    block.warnings.push(`Linha não entendida: "${line}".`);
+    return;
+  }
+  const [, number = '', name = '', sets = ''] = exercise;
+  block.exercises.push(readExercise(number, name, sets, block.warnings));
+}
+
+/** Carga × repetições; séries sem um dos dois ficam fora do volume. */
+function volumeOf(exercises: readonly Exercise[]): number {
+  let volume = 0;
+  for (const { kilos, reps } of exercises.flatMap((exercise) => exercise.sets)) {
+    if (kilos !== null && reps !== null) volume += kilos * reps;
+  }
+  return Math.round(volume);
+}
+
+function noteOf({ type, exercises, obs, warnings }: BlockReading): string {
   const body = [`${type} — ${exercises.length} exercício(s)`, ...exercises.map((e) => e.line)];
   if (obs.length > 0) body.push(`obs: ${obs.join(' | ')}`);
-  let note = body.join('\n');
-  if (note.length > 1000) {
-    note = `${note.slice(0, 997)}...`;
-    warnings.push('Anotação longa demais: os últimos exercícios foram cortados no texto salvo.');
-  }
+  const note = body.join('\n');
+  if (note.length <= 1000) return note;
+  warnings.push('Anotação longa demais: os últimos exercícios foram cortados no texto salvo.');
+  return `${note.slice(0, 997)}...`;
+}
+
+function parseBlock(rawLines: readonly string[], today: string): TrainingEntry {
+  const lines = rawLines.map((line) => line.trim()).filter((line) => line !== '');
+  const block: BlockReading = {
+    date: null,
+    type: 'treino',
+    duration: null,
+    intensity: null,
+    obs: [],
+    exercises: [],
+    warnings: [],
+    doubts: [],
+  };
+  for (const line of lines) readLine(line, today, block);
+
+  const { exercises, warnings } = block;
+  if (exercises.length === 0) warnings.push('Nenhum exercício encontrado no bloco.');
+  if (block.duration === null && !warnings.some((w) => w.startsWith('Duração')))
+    warnings.push('Duração não encontrada: informe os minutos.');
+
   return {
     kind: 'training',
-    date,
-    activityType: type,
-    durationMinutes: duration,
-    volume: exercises.length === 0 ? null : volume,
+    date: block.date ?? today,
+    activityType: block.type,
+    durationMinutes: block.duration,
+    volume: exercises.length === 0 ? null : volumeOf(exercises),
     distanceMeters: null,
-    intensity,
-    note,
-    sourceText: lines
-      .map((l) => l.trim())
-      .filter((l) => l !== '')
-      .join('\n'),
+    intensity: block.intensity,
+    note: noteOf(block),
+    sourceText: lines.join('\n'),
     warnings,
-    doubts,
+    doubts: block.doubts,
   };
 }
 
