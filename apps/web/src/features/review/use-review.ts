@@ -6,6 +6,7 @@ import {
   type WeeklyReviewDto,
 } from '@personal-os/shared';
 import { ApiError, intelligenceApi, type Page } from '@/lib/api';
+import { useNextPage } from '@/lib/use-next-page';
 import { localDateIn } from '@/features/studies/time';
 import { previousWeekStart, weekStartFor } from './time';
 
@@ -67,7 +68,7 @@ export function useReview(timezone: string): ReviewController {
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [history, setHistory] = useState<Page<WeeklyReviewDto>>({ items: [], hasMore: false });
-  const [historyLoadingMore, setHistoryLoadingMore] = useState(false);
+  const { loadingMore: historyLoadingMore, cancel, request } = useNextPage();
 
   const reload = useCallback(() => setAttempt((value) => value + 1), []);
 
@@ -107,15 +108,18 @@ export function useReview(timezone: string): ReviewController {
   }, [selection, attempt]);
 
   useEffect(() => {
+    cancel();
     const controller = new AbortController();
     void intelligenceApi
       .listSavedReviews({ limit: 25 }, controller.signal)
-      .then((result) => setHistory(result))
+      .then((result) => {
+        if (!controller.signal.aborted) setHistory(result);
+      })
       .catch(() => {
         // Histórico indisponível não invalida a revisão da semana.
       });
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, cancel]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   const selectWeek = useCallback(
@@ -189,22 +193,19 @@ export function useReview(timezone: string): ReviewController {
   }, [busy, reflections, reload, saved]);
 
   const loadHistoryMore = useCallback(() => {
-    if (!history.hasMore || history.nextCursor === undefined || historyLoadingMore) return;
-    setHistoryLoadingMore(true);
-    void intelligenceApi
-      .listSavedReviews({ limit: 25, cursor: history.nextCursor })
-      .then((next) => {
+    const cursor = history.nextCursor;
+    if (!history.hasMore || cursor === undefined) return;
+    // Mantém a página atual em caso de falha.
+    request(
+      (signal) => intelligenceApi.listSavedReviews({ limit: 25, cursor }, signal),
+      (next) =>
         setHistory((current) => ({
           items: [...current.items, ...next.items],
           nextCursor: next.nextCursor,
           hasMore: next.hasMore,
-        }));
-      })
-      .catch(() => {
-        // Mantém a página atual em caso de falha.
-      })
-      .finally(() => setHistoryLoadingMore(false));
-  }, [history.hasMore, history.nextCursor, historyLoadingMore]);
+        })),
+    );
+  }, [history.hasMore, history.nextCursor, request]);
 
   return {
     selection,
