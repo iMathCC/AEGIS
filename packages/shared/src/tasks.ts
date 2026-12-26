@@ -1,11 +1,5 @@
 import { z } from 'zod';
-import {
-  planInstant,
-  planLocalDate,
-  planPriority,
-  projectProgressSchema,
-  taskStatus,
-} from './plan.js';
+import { planInstant, planLocalDate, planPriority, taskStatus } from './plan.js';
 
 export const taskCursorSchema = z
   .string()
@@ -135,8 +129,6 @@ export const taskDetailDtoSchema = taskDtoSchema.extend({
   ),
 });
 
-export const taskProgressSchema = projectProgressSchema;
-
 export type ListTasksQuery = z.infer<typeof listTasksQuerySchema>;
 export type CreateTaskBody = z.infer<typeof createTaskBodySchema>;
 export type UpdateTaskBody = z.infer<typeof updateTaskBodySchema>;
@@ -144,4 +136,3 @@ export type CompleteTaskBody = z.infer<typeof completeTaskBodySchema>;
 export type SetTaskDependenciesBody = z.infer<typeof setTaskDependenciesBodySchema>;
 export type TaskDto = z.infer<typeof taskDtoSchema>;
 export type TaskDetailDto = z.infer<typeof taskDetailDtoSchema>;
-export type TaskDependencyDto = z.infer<typeof taskDependencyDtoSchema>;

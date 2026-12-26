@@ -56,7 +56,7 @@ export function useExecutionDashboard(
   return { data, loading, reload };
 }
 
-export interface TimelineState {
+interface TimelineState {
   status: 'loading' | 'ready' | 'error';
   page: Page<TimelineEventDto>;
   message?: string;

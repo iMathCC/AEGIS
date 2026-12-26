@@ -151,19 +151,6 @@ export const projectDetailDtoSchema = projectSummaryDtoSchema.extend({
   milestoneProgress: projectProgressSchema,
 });
 
-export const projectListItemDtoSchema = projectSummaryDtoSchema;
-
-export const projectActivityDtoSchema = z
-  .object({
-    id: z.string().uuid(),
-    projectId: z.string().uuid(),
-    kind: z.string(),
-    summary: z.string(),
-    detail: z.record(z.string(), z.unknown()).nullable(),
-    occurredAt: planInstant,
-  })
-  .strict();
-
 export type ListProjectsQuery = z.infer<typeof listProjectsQuerySchema>;
 export type CreateProjectBody = z.infer<typeof createProjectBodySchema>;
 export type UpdateProjectBody = z.infer<typeof updateProjectBodySchema>;
@@ -173,4 +160,3 @@ export type UpdateProjectMilestoneBody = z.infer<typeof updateProjectMilestoneBo
 export type ProjectSummaryDto = z.infer<typeof projectSummaryDtoSchema>;
 export type ProjectDetailDto = z.infer<typeof projectDetailDtoSchema>;
 export type ProjectMilestoneDto = z.infer<typeof projectMilestoneDtoSchema>;
-export type ProjectActivityDto = z.infer<typeof projectActivityDtoSchema>;

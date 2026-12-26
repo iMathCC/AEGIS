@@ -6,7 +6,7 @@ import type {
 } from '@personal-os/shared';
 
 /** Teto defensivo: 100 bilhões de reais em centavos, bem abaixo de Number.MAX_SAFE_INTEGER. */
-export const MAX_CENTS = 10_000_000_000_000;
+const MAX_CENTS = 10_000_000_000_000;
 
 /**
  * Converte o que a pessoa digita ("12,50", "1.234,56", "R$ 8", "12.5") em centavos inteiros.

@@ -72,7 +72,6 @@ export const decisionSufficiencyDtoSchema = z
     algorithmVersion: z.string().max(80),
   })
   .strict();
-export type DecisionSufficiencyDto = z.infer<typeof decisionSufficiencyDtoSchema>;
 
 export const decisionCatalogItemDtoSchema = z
   .object({
@@ -82,13 +81,6 @@ export const decisionCatalogItemDtoSchema = z
     minimumObservations: z.number().int().positive(),
     correlationAllowed: z.boolean(),
     condition: decisionText,
-  })
-  .strict();
-
-export const decisionSeriesPointDtoSchema = z
-  .object({
-    date: planLocalDate,
-    value: z.number().finite().nullable(),
   })
   .strict();
 
@@ -278,7 +270,6 @@ export const decisionPlanningExecutionStateSchema = z.enum([
   'insufficient_evidence',
   'not_applicable',
 ]);
-export type DecisionPlanningExecutionState = z.infer<typeof decisionPlanningExecutionStateSchema>;
 
 export const decisionPlanningExecutionItemDtoSchema = z
   .object({
@@ -314,9 +305,6 @@ export const decisionPlanningExecutionItemDtoSchema = z
     fulfillmentPercent: z.number().finite().nullable(),
   })
   .strict();
-export type DecisionPlanningExecutionItemDto = z.infer<
-  typeof decisionPlanningExecutionItemDtoSchema
->;
 
 export const decisionPlanningExecutionDtoSchema = z
   .object({
@@ -327,7 +315,6 @@ export const decisionPlanningExecutionDtoSchema = z
     algorithmVersion: z.string().max(80),
   })
   .strict();
-export type DecisionPlanningExecutionDto = z.infer<typeof decisionPlanningExecutionDtoSchema>;
 
 export const decisionLongitudinalIndicatorDtoSchema = z
   .object({
@@ -351,9 +338,6 @@ export const decisionLongitudinalIndicatorDtoSchema = z
     algorithmVersion: z.string().max(80),
   })
   .strict();
-export type DecisionLongitudinalIndicatorDto = z.infer<
-  typeof decisionLongitudinalIndicatorDtoSchema
->;
 
 export const decisionHumanFeedbackDtoSchema = z
   .object({
@@ -367,7 +351,6 @@ export const decisionHumanFeedbackDtoSchema = z
     algorithmVersion: z.string().max(80),
   })
   .strict();
-export type DecisionHumanFeedbackDto = z.infer<typeof decisionHumanFeedbackDtoSchema>;
 
 export const decisionDashboardDtoSchema = z
   .object({

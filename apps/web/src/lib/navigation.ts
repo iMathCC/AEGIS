@@ -38,7 +38,7 @@ export type NavigationKey =
   | 'performanceReviews'
   | 'adaptation';
 
-export type NavigationGroupId = 'core' | 'life' | 'system';
+type NavigationGroupId = 'core' | 'life' | 'system';
 
 /** Estado real do módulo, derivado do roadmap — nunca de dados simulados. */
 export type ModuleAvailability = 'available' | 'not-configured' | 'planned';
@@ -517,8 +517,4 @@ export function destinationFor(pathname: string): Destination | undefined {
   const item = findNavigationItem(pathname);
   if (item === undefined) return undefined;
   return DESTINATIONS.find((d) => d.keys.includes(item.key));
-}
-
-export function isMoreItem(item: NavigationItem): boolean {
-  return !DESTINATION_KEYS.has(item.key);
 }

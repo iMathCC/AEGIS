@@ -113,9 +113,7 @@ import {
   type ImportPreviewDto,
   type ImportReportDto,
   type ImportBatchDto,
-  type ImportIssueDto,
   type LifeDomainDto,
-  type LifeCoverageDto,
   type PersonalObservationDto,
   type CreatePersonalObservationRequest,
   type CorrectPersonalObservationRequest,
@@ -1346,8 +1344,6 @@ export const lifeApi = {
   imports: (limit = 50, signal?: AbortSignal) =>
     read<ImportBatchDto[]>(withQuery('/life/imports', queryString({ limit })), signal),
 };
-
-export type { ImportIssueDto, LifeCoverageDto };
 
 async function refreshCsrfAfterAuth(): Promise<void> {
   csrfToken = null;

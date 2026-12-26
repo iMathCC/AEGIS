@@ -28,15 +28,7 @@ import { personalRecordRoutes } from './modules/personal-records/routes';
 import { weeklyPlanRoutes } from './modules/weekly-plan/routes';
 import { tasksRoutes } from './modules/tasks/routes';
 
-/**
- * Respostas /api são JSON e nunca devem ser renderizadas como documento. A CSP
- * é de defesa em profundidade: sem origens carregáveis,sem base/formulário e
- * sem framing, mesmo se um cliente abrir a resposta diretamente.
- */
-export const API_CONTENT_SECURITY_POLICY =
-  "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'";
-
-export function createApp() {
+function createApp() {
   const app = new Hono<AppEnv>();
 
   app.onError(errorHandler);

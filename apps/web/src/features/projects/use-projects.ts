@@ -32,7 +32,7 @@ export interface ProjectFilters {
 
 const INITIAL_FILTERS: ProjectFilters = { status: '', priority: '', goalId: '', search: '' };
 
-export type ProjectsState =
+type ProjectsState =
   | { status: 'loading' }
   | { status: 'ready'; page: Page<ProjectSummaryDto>; goals: LifeGoalDto[] }
   | { status: 'error'; message: string; sessionExpired: boolean };
@@ -43,7 +43,7 @@ export type ProjectDetailState =
   | { status: 'ready'; data: ProjectDetailDto }
   | { status: 'error'; message: string };
 
-export interface ProjectMutation {
+interface ProjectMutation {
   busy: boolean;
   message: string | null;
   error: string | null;

@@ -39,7 +39,7 @@ import type { z } from 'zod';
 
 export type LifeRow = Record<string, unknown>;
 
-export const COMMON_FIELDS = [
+const COMMON_FIELDS = [
   'id',
   'version',
   'source_id',

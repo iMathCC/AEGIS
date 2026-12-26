@@ -132,7 +132,7 @@ export function Limitations({ items }: { readonly items: readonly string[] }) {
 
 /* ------------------------------------------------------------- Formulário */
 
-export type FieldType = 'text' | 'number' | 'date' | 'select' | 'boolean' | 'textarea';
+type FieldType = 'text' | 'number' | 'date' | 'select' | 'boolean' | 'textarea';
 
 export interface FieldDef {
   readonly key: string;

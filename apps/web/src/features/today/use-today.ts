@@ -254,14 +254,3 @@ export function useQuickTaskActions(onSuccess: () => void): QuickTaskActionsCont
 
   return { busy, message, error, complete, start, postpone };
 }
-
-/** Compatibilidade: conclusão rápida isolada. */
-export function useQuickComplete(onSuccess: () => void) {
-  const actions = useQuickTaskActions(onSuccess);
-  return {
-    busy: actions.busy,
-    message: actions.message,
-    error: actions.error,
-    complete: actions.complete,
-  };
-}

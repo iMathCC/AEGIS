@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { successSchema } from './auth';
 
 const localDate = z
   .string()
@@ -25,7 +24,6 @@ export const personalObservationKindSchema = z.enum([
 export type PersonalObservationKind = z.infer<typeof personalObservationKindSchema>;
 
 export const personalObservationStatusSchema = z.enum(['active', 'superseded', 'archived']);
-export type PersonalObservationStatus = z.infer<typeof personalObservationStatusSchema>;
 
 export const observationEvidenceRefSchema = z
   .object({
@@ -34,7 +32,6 @@ export const observationEvidenceRefSchema = z
     label: z.string().max(200).optional(),
   })
   .strict();
-export type ObservationEvidenceRef = z.infer<typeof observationEvidenceRefSchema>;
 
 export const personalObservationDtoSchema = z.object({
   id: identifier,
@@ -188,18 +185,3 @@ export const observationSummaryDtoSchema = z.object({
   limitations: z.array(z.string()),
 });
 export type ObservationSummaryDto = z.infer<typeof observationSummaryDtoSchema>;
-
-export const personalObservationResponseSchema = successSchema(personalObservationDtoSchema);
-export const personalObservationsResponseSchema = successSchema(
-  z.array(personalObservationDtoSchema),
-);
-export const personalObservationsPageResponseSchema = z.object({
-  data: z.array(personalObservationDtoSchema),
-  meta: z.object({
-    requestId: z.string(),
-    nextCursor: z.string().optional(),
-    hasMore: z.boolean(),
-    truncated: z.boolean(),
-  }),
-});
-export const observationSummaryResponseSchema = successSchema(observationSummaryDtoSchema);

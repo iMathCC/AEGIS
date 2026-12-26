@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { goalsApi, projectsApi, tasksApi } from '@/lib/api';
 import type { MapGoal, MapProject, MapTask } from './tree';
 
-export interface MapData {
+interface MapData {
   readonly goals: readonly MapGoal[];
   readonly projects: readonly MapProject[];
   readonly tasks: readonly MapTask[];

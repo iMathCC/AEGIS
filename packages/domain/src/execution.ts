@@ -10,7 +10,6 @@ export const TASK_BLOCKING_ALGORITHM = 'task-blocking-v1';
 export const NEXT_ACTION_ALGORITHM = 'next-action-v1';
 export const EXECUTION_RISK_ALGORITHM = 'execution-risk-v1';
 export const PROJECT_STALL_DAYS = 14;
-export const PROJECT_RECENT_DAYS = 7;
 export const DUE_SOON_DAYS = 3;
 export const MAX_RISKS = 50;
 

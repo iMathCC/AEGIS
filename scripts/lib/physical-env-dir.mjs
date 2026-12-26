@@ -9,7 +9,7 @@ import { join } from 'node:path';
  */
 const DATA_HOME = process.env.XDG_DATA_HOME ?? join(homedir(), '.local', 'share');
 
-export const PHYSICAL_BASE_DIR = join(DATA_HOME, 'personal-os');
+const PHYSICAL_BASE_DIR = join(DATA_HOME, 'personal-os');
 export const ENV_DIR = process.env.PHYSICAL_ENV_DIR ?? join(PHYSICAL_BASE_DIR, 'physical-env');
 /** Ferramentas auxiliares sem root (ex.: certutil extraído de .deb). */
 export const TOOLS_DIR = join(PHYSICAL_BASE_DIR, 'tools');

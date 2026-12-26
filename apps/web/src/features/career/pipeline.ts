@@ -8,7 +8,7 @@ export const OPPORTUNITY_STAGE_LABEL = {
   proposta: 'Proposta',
   encerrada: 'Encerrada',
 } as const;
-export type OpportunityStage = keyof typeof OPPORTUNITY_STAGE_LABEL;
+type OpportunityStage = keyof typeof OPPORTUNITY_STAGE_LABEL;
 
 export interface OpportunityLike {
   readonly stage: OpportunityStage;

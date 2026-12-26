@@ -14,9 +14,6 @@ export const PLANNING_ALGORITHMS = Object.freeze({
 export const CYCLE_STATUSES = ['planned', 'active', 'paused', 'completed', 'cancelled'] as const;
 export type CycleStatus = (typeof CYCLE_STATUSES)[number];
 
-export const STRATEGIC_HORIZONS = ['short', 'medium', 'long'] as const;
-export type StrategicHorizon = (typeof STRATEGIC_HORIZONS)[number];
-
 export const SCENARIO_CHANGE_TYPES = [
   'set_goal_importance',
   'set_capacity',
@@ -93,19 +90,6 @@ export function assertCycleTransition(from: CycleStatus, to: CycleStatus): void 
   if (!allowed[from].includes(to)) {
     throw businessRule(`Transição de ciclo inválida: ${from} → ${to}.`);
   }
-}
-
-/** Semanas locais ancoradas na data inicial do ciclo, sem usar fuso do servidor. */
-export function cycleWeeks(start: string, end: string): { from: string; to: string }[] {
-  assertCyclePeriod(start, end);
-  const weeks: { from: string; to: string }[] = [];
-  let cursor = start;
-  while (cursor <= end) {
-    const last = shiftLocalDate(cursor, 6);
-    weeks.push({ from: cursor, to: last > end ? end : last });
-    cursor = shiftLocalDate(cursor, 7);
-  }
-  return weeks;
 }
 
 export interface CapacityCommitment {

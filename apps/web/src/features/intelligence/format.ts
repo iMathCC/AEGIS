@@ -1,9 +1,4 @@
-import type {
-  IntelligenceAlertDto,
-  IntelligenceMetricDto,
-  ProjectionDto,
-  TrendDto,
-} from '@personal-os/shared';
+import type { IntelligenceMetricDto, ProjectionDto, TrendDto } from '@personal-os/shared';
 
 const METRIC_LABELS: Record<string, string> = {
   study_minutes: 'Minutos de estudo',
@@ -51,8 +46,4 @@ export function formatProjection(projection: ProjectionDto): string {
   }
   if (projection.projectedValue === null) return 'Valor indisponível.';
   return `${new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 }).format(projection.projectedValue)} ${projection.unit} em ${projection.horizonDays} dias (R² ${projection.confidence ?? 0}).`;
-}
-
-export function alertHref(alert: IntelligenceAlertDto): string | undefined {
-  return alert.href ?? undefined;
 }

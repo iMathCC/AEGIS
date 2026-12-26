@@ -11,11 +11,11 @@ import { localDatabaseFile, wipeAndSeed } from '../../../../scripts/lib/local-db
  * Todos os caminhos são derivados da worktree atual (`process.cwd()`), nunca de
  * outro checkout. Nenhum recurso de produção é tocado.
  */
-export const BROWSER_ENV_DIR = '/tmp/opencode/browser-env';
+const BROWSER_ENV_DIR = '/tmp/opencode/browser-env';
 const LOCAL_CERT = join(BROWSER_ENV_DIR, 'localhost.crt');
-export const BROWSER_CONFIG = join(BROWSER_ENV_DIR, 'wrangler.browser.toml');
-export const BROWSER_PORT = 8788;
-export const BROWSER_BASE_URL = `https://localhost:${BROWSER_PORT}`;
+const BROWSER_CONFIG = join(BROWSER_ENV_DIR, 'wrangler.browser.toml');
+const BROWSER_PORT = 8788;
+const BROWSER_BASE_URL = `https://localhost:${BROWSER_PORT}`;
 export const SETUP_TOKEN = 'browser-setup-token';
 
 const WRANGLER = resolve(process.cwd(), 'node_modules/wrangler/bin/wrangler.js');
@@ -64,25 +64,6 @@ export function execFileSyncRetry(
   }
 }
 
-export function d1Exec(sql: string): void {
-  execFileSyncRetry(
-    process.execPath,
-    [
-      WRANGLER,
-      'd1',
-      'execute',
-      'DB',
-      '--local',
-      '--yes',
-      '--config',
-      BROWSER_CONFIG,
-      '--command',
-      sql,
-    ],
-    { cwd: BROWSER_ENV_DIR, encoding: 'utf8', stdio: 'pipe' },
-  );
-}
-
 export function d1Json<T>(sql: string): T[] {
   const out = execFileSyncRetry(
     process.execPath,
@@ -105,7 +86,7 @@ export function d1Json<T>(sql: string): T[] {
   return parsed[0]?.results ?? [];
 }
 
-export function isLocalServerHealthy(): Promise<boolean> {
+function isLocalServerHealthy(): Promise<boolean> {
   return new Promise((resolveHealth) => {
     const request = httpsGet(
       `${BROWSER_BASE_URL}/api/v1/health`,
@@ -214,11 +195,6 @@ export async function resetIsolatedBrowserEnv(): Promise<void> {
   }
   await sleep(300);
   wipeAndSeedSqlite();
-  await startLocalServer();
-}
-
-export async function ensureLocalServerRunning(): Promise<void> {
-  if (await isLocalServerHealthy()) return;
   await startLocalServer();
 }
 

@@ -8,7 +8,7 @@ import type { ReadingSessionLike } from './shelf';
  */
 export const READING_REVIEW_VERSION = 'reading-review-v1';
 
-export const REVIEW_STEPS = [1, 3, 7, 14, 30, 60, 120] as const;
+const REVIEW_STEPS = [1, 3, 7, 14, 30, 60, 120] as const;
 export type ReviewRating = 'again' | 'good' | 'easy';
 
 export interface ReviewState {

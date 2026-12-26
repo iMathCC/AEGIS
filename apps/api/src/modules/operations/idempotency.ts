@@ -25,7 +25,7 @@ import { sha256Hex } from '../auth/security';
  * Janela operacional da linha descartável `idempotency_keys`. Não é política de
  * retenção: reserva e resultado são append-only e não são removidos por limpeza.
  */
-export const IDEMPOTENCY_TTL_MS = 24 * 60 * 60 * 1000;
+const IDEMPOTENCY_TTL_MS = 24 * 60 * 60 * 1000;
 
 export interface IdempotencyRequest {
   db: Database;
@@ -74,7 +74,7 @@ export interface IdempotentResult {
 }
 
 /** Hash da requisição: método, caminho, query e corpo — nunca o requestId. */
-export async function requestFingerprint(input: {
+async function requestFingerprint(input: {
   method: string;
   path: string;
   query: string;

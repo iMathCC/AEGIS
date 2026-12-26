@@ -301,22 +301,6 @@ export const reviewSectionItemSchema = z
   })
   .strict();
 
-export const weeklyReviewFactsSchema = z
-  .object({
-    weekStart: planLocalDate,
-    weekEnd: planLocalDate,
-    studyMinutes: z.number().int().nonnegative(),
-    studySessions: z.number().int().nonnegative(),
-    studyObservedDays: z.number().int().nonnegative(),
-    tasksCompleted: z.number().int().nonnegative(),
-    tasksOverdue: z.number().int().nonnegative(),
-    activeProjects: z.number().int().nonnegative(),
-    movedProjects: z.number().int().nonnegative(),
-    goalsUpdated: z.number().int().nonnegative(),
-    milestonesCompleted: z.number().int().nonnegative(),
-  })
-  .strict();
-
 export const weeklyReviewSnapshotDtoSchema = z
   .object({
     schemaVersion: z.literal(1),
@@ -377,20 +361,15 @@ export type IntelligenceQuery = z.infer<typeof intelligenceQuerySchema>;
 export type IntelligenceSeriesDto = z.infer<typeof intelligenceSeriesDtoSchema>;
 export type IntelligenceDashboardData = z.infer<typeof intelligenceDashboardDtoSchema>;
 export type TrendDto = z.infer<typeof trendDtoSchema>;
-export type ConsistencyDto = z.infer<typeof consistencyDtoSchema>;
 export type IntelligenceAlertDto = z.infer<typeof intelligenceAlertDtoSchema>;
-export type RecommendationDto = z.infer<typeof recommendationDtoSchema>;
 export type ProjectionDto = z.infer<typeof projectionDtoSchema>;
-export type CoverageReportDto = z.infer<typeof coverageReportDtoSchema>;
 export type IntelligenceMetricDto = z.infer<typeof intelligenceMetricDtoSchema>;
 export type IntelligenceTimelineQuery = z.infer<typeof intelligenceTimelineQuerySchema>;
 export type IntelligenceTimelineEventDto = z.infer<typeof intelligenceTimelineEventDtoSchema>;
-export type WeeklyReviewQuery = z.infer<typeof weeklyReviewQuerySchema>;
 export type WeeklyReviewListQuery = z.infer<typeof weeklyReviewListQuerySchema>;
 export type WeeklyReflections = z.infer<typeof weeklyReflectionsSchema>;
 export type CreateWeeklyReviewRequest = z.infer<typeof createWeeklyReviewRequestSchema>;
 export type UpdateWeeklyReviewRequest = z.infer<typeof updateWeeklyReviewRequestSchema>;
 export type WeeklyReviewDto = z.infer<typeof weeklyReviewDtoSchema>;
-export type WeeklyReviewSnapshotDto = z.infer<typeof weeklyReviewSnapshotDtoSchema>;
 export type ReviewSectionItem = z.infer<typeof reviewSectionItemSchema>;
 export type ComputedWeeklyReviewDto = z.infer<typeof computedWeeklyReviewDtoSchema>;

@@ -3,14 +3,13 @@ import type { Database } from '../client';
 import {
   authChallenges,
   passkeys,
-  rateLimits,
   recoveryCodeRotations,
   recoveryCodes,
   recoveryTokens,
   sessions,
   users,
 } from '../schema';
-import { MAX_ACTIVE_SESSIONS, type RateLimitState } from '@personal-os/domain';
+import { MAX_ACTIVE_SESSIONS } from '@personal-os/domain';
 import { sanitizeAuditJson } from './audit';
 
 export interface UserRow {
@@ -453,17 +452,6 @@ export function insertUserStatement(input: {
     VALUES (${input.id}, ${input.displayName}, ${input.timezone}, ${input.setupCompletedAt}, ${input.setupCompletedAt}, ${input.setupCompletedAt})`;
 }
 
-export function completeUserSetupStatement(input: {
-  id: string;
-  displayName: string;
-  timezone: string;
-  setupCompletedAt: string;
-}): SQL {
-  return sql`UPDATE users SET display_name = ${input.displayName}, timezone = ${input.timezone},
-    setup_completed_at = ${input.setupCompletedAt}, updated_at = ${input.setupCompletedAt}
-    WHERE id = ${input.id} AND setup_completed_at IS NULL`;
-}
-
 export function updateUserTimezoneStatement(id: string, timezone: string, updatedAt: string): SQL {
   return sql`UPDATE users SET timezone = ${timezone}, updated_at = ${updatedAt} WHERE id = ${id}`;
 }
@@ -550,49 +538,6 @@ export function deleteRecoveryCodesByUserStatement(userId: string): SQL {
   return sql`DELETE FROM recovery_codes WHERE user_id = ${userId}`;
 }
 
-export interface RateLimitRow {
-  count: number;
-  windowStart: number;
-}
-
-async function readCounter(db: Database, key: string): Promise<RateLimitRow | null> {
-  const rows = await db
-    .select({
-      count: rateLimits.count,
-      windowStart: rateLimits.windowStart,
-    })
-    .from(rateLimits)
-    .where(sql`${rateLimits.key} = ${key}`)
-    .limit(1);
-  const row = rows[0];
-  if (row === undefined) {
-    return null;
-  }
-  return { count: row.count, windowStart: Date.parse(row.windowStart) };
-}
-
-/**
- * O schema não possui coluna de falhas: contagem e falhas vivem em duas chaves
- * (`<key>` e `failure:<key>`) na mesma janela, evitando nova migração.
- */
-export async function readRateLimitState(
-  db: Database,
-  key: string,
-): Promise<RateLimitState | null> {
-  const [requests, failures] = await Promise.all([
-    readCounter(db, key),
-    readCounter(db, `failure:${key}`),
-  ]);
-  if (requests === null && failures === null) {
-    return null;
-  }
-  return {
-    count: requests?.count ?? 0,
-    failures: failures?.count ?? 0,
-    windowStart: requests?.windowStart ?? failures?.windowStart ?? 0,
-  };
-}
-
 /**
  * Reserva uma fatia do limite em uma única instrução atômica.
  *
@@ -656,8 +601,4 @@ export async function recordRateLimitFailure(
       expires_at = excluded.expires_at,
       updated_at = excluded.updated_at
   `);
-}
-
-export async function cleanupExpiredRateLimits(db: Database, now: string): Promise<void> {
-  await db.delete(rateLimits).where(sql`${rateLimits.expiresAt} < ${now}`);
 }

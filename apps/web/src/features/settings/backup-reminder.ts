@@ -4,6 +4,7 @@
  * Limite conhecido: o registro é por aparelho/navegador, não por conta.
  */
 export const BACKUP_REMINDER_VERSION = 'backup-reminder-v1';
+
 export const BACKUP_KEY = 'aegis:last-full-export:v1';
 export const BACKUP_REMINDER_DAYS = 30;
 

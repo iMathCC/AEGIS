@@ -22,7 +22,6 @@ export const goalAreaDtoSchema = z.object({
   name: z.string(),
 });
 export type GoalAreaDto = z.infer<typeof goalAreaDtoSchema>;
-export const goalAreasResponseSchema = successSchema(z.array(goalAreaDtoSchema));
 
 export const goalAttentionReasonSchema = z.object({
   code: z.enum([
@@ -72,7 +71,6 @@ export const goalStudyLinkSchema = z.object({
   /** `true` se a leitura de observações atingiu o teto. */
   truncated: z.boolean(),
 });
-export type GoalStudyLinkDto = z.infer<typeof goalStudyLinkSchema>;
 
 export const lifeGoalDtoSchema = z.object({
   id: z.string(),
@@ -124,7 +122,6 @@ export const goalDetailSchema = z.object({
   history: z.array(goalHistoryEntrySchema),
 });
 export type GoalDetailDto = z.infer<typeof goalDetailSchema>;
-export const goalDetailResponseSchema = successSchema(goalDetailSchema);
 
 export const goalListQuerySchema = z
   .object({
@@ -188,7 +185,6 @@ export const updateGoalProgressRequestSchema = z
     manualProgress: z.number().min(0).max(100),
   })
   .strict();
-export type UpdateGoalProgressRequest = z.infer<typeof updateGoalProgressRequestSchema>;
 
 export const createMilestoneRequestSchema = z
   .object({
@@ -288,7 +284,3 @@ export const goalDashboardResponseSchema = successSchema(
   }),
 );
 export type GoalDashboardData = z.infer<typeof goalDashboardResponseSchema>['data'];
-
-export const lifeGoalsResponseSchema = successSchema(z.array(lifeGoalDtoSchema));
-export const createLifeGoalResponseSchema = successSchema(lifeGoalDtoSchema);
-export const createMilestoneResponseSchema = successSchema(goalMilestoneDtoSchema);

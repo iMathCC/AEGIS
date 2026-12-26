@@ -1,10 +1,10 @@
 import { CSRF_TOKEN_BYTES, SESSION_COOKIE_MAX_AGE_SECONDS } from '@personal-os/domain';
 import type { Env } from '../../env';
 
-export const SESSION_COOKIE = '__Host-pos_session';
+const SESSION_COOKIE = '__Host-pos_session';
 export const CSRF_COOKIE = 'pos_csrf';
 export const VID_COOKIE = 'pos_vid';
-export const SESSION_MAX_AGE_SECONDS = SESSION_COOKIE_MAX_AGE_SECONDS;
+const SESSION_MAX_AGE_SECONDS = SESSION_COOKIE_MAX_AGE_SECONDS;
 
 export function bytesToBase64Url(bytes: Uint8Array): string {
   let binary = '';
@@ -25,7 +25,7 @@ export function base64UrlToBytes(value: string): Uint8Array {
   return bytes;
 }
 
-export function bytesToHex(bytes: Uint8Array): string {
+function bytesToHex(bytes: Uint8Array): string {
   let output = '';
   for (const byte of bytes) {
     output += byte.toString(16).padStart(2, '0');

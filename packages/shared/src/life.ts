@@ -83,7 +83,6 @@ export const lifeHistoryQuerySchema = z
     cursor: z.string().max(512).optional(),
   })
   .strict();
-export type LifeHistoryQuery = z.infer<typeof lifeHistoryQuerySchema>;
 
 export const lifeEmptyQuerySchema = z.object({}).strict();
 
@@ -437,7 +436,6 @@ export const lifeImportPreviewRequestSchema = z
     content: z.string().min(1).max(12_000),
   })
   .strict();
-export type LifeImportPreviewRequest = z.infer<typeof lifeImportPreviewRequestSchema>;
 
 export const lifeImportCommitRequestSchema = lifeImportPreviewRequestSchema
   .extend({
@@ -445,7 +443,6 @@ export const lifeImportCommitRequestSchema = lifeImportPreviewRequestSchema
     confirm: z.literal(true),
   })
   .strict();
-export type LifeImportCommitRequest = z.infer<typeof lifeImportCommitRequestSchema>;
 
 export const importIssueDtoSchema = z.object({
   row: z.number().int().positive(),
@@ -460,7 +457,6 @@ export const importPreviewRowDtoSchema = z.object({
   record: z.record(z.string(), z.unknown()).nullable(),
   issues: z.array(importIssueDtoSchema),
 });
-export type ImportPreviewRowDto = z.infer<typeof importPreviewRowDtoSchema>;
 
 export const importPreviewDtoSchema = z.object({
   domain: lifeDomainSchema,

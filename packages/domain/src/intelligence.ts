@@ -26,8 +26,6 @@ export const PROJECTION_MIN_POINTS = 4;
 export const PROJECTION_WINDOW_POINTS = 8;
 export const MAX_ALERTS = 20;
 export const MAX_RECOMMENDATIONS = 6;
-export const MAX_TIMELINE_EVENTS = 200;
-export const REFLECTION_MAX_CHARS = 2_000;
 
 const STUDY_DROP_MIN_PERCENT = 30;
 const STUDY_DROP_MIN_MINUTES = 30;
@@ -1160,9 +1158,4 @@ export function previousPeriod(period: DatePeriod): DatePeriod {
   const length = dayCount(period.from, period.to);
   const from = shiftLocalDate(period.from, -length);
   return { from, to: shiftLocalDate(period.from, -1) };
-}
-
-export function periodLength(period: DatePeriod): number {
-  assertPeriod(period);
-  return dayCount(period.from, period.to);
 }

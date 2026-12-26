@@ -76,7 +76,7 @@ export const EXCLUDED_TABLES = Object.freeze([
 ]);
 
 /** Tabela de controle criada pelo Wrangler; não é dado de domínio nem segredo. */
-export const MANAGED_TABLES = Object.freeze(['d1_migrations']);
+const MANAGED_TABLES = Object.freeze(['d1_migrations']);
 
 /**
  * Tabelas criadas por migration ainda não aplicada em produção; hoje, nenhuma. Só com
@@ -240,7 +240,7 @@ export function sha256(filePath) {
   return createHash('sha256').update(readFileSync(filePath)).digest('hex');
 }
 
-export function fingerprint(values) {
+function fingerprint(values) {
   return createHash('sha256').update(JSON.stringify(values)).digest('hex');
 }
 

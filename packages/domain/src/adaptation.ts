@@ -139,15 +139,6 @@ export interface AdaptationProposal {
   readonly algorithmVersion: string;
 }
 
-export interface AdaptationDecisionRecord {
-  readonly proposalId: string;
-  readonly action: AdaptationDecisionAction;
-  readonly note: string | null;
-  readonly decidedAt: string;
-  readonly actor: string;
-  readonly version: number;
-}
-
 export interface AdaptationOutcomeComparison {
   readonly proposalId: string;
   readonly decisionAction: AdaptationDecisionAction;
