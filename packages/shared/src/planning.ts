@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { successSchema } from './auth';
 
 const localDate = z
   .string()
@@ -157,7 +156,6 @@ export const cycleObjectiveDtoSchema = z.object({
   declaredPriority: z.number().int().min(1).max(5),
   isPriority: z.boolean(),
 });
-export type CycleObjectiveDto = z.infer<typeof cycleObjectiveDtoSchema>;
 
 export const planningCycleDtoSchema = z.object({
   id: z.string(),
@@ -226,7 +224,6 @@ export const cycleListQuerySchema = z
     limit: z.coerce.number().int().min(1).max(200).optional(),
   })
   .strict();
-export type CycleListQuery = z.infer<typeof cycleListQuerySchema>;
 
 /* -------------------------------------------------------------- Capacidade */
 
@@ -330,7 +327,6 @@ export const planningWeightsSchema = z
     contribution: z.number().min(0).max(100),
   })
   .strict();
-export type PlanningWeightsDto = z.infer<typeof planningWeightsSchema>;
 
 export const prioritizationReasonDtoSchema = z.object({
   code: z.string(),
@@ -356,7 +352,6 @@ export const prioritizedItemDtoSchema = z.object({
   reasons: z.array(prioritizationReasonDtoSchema),
   algorithmVersion: z.string(),
 });
-export type PrioritizedItemDto = z.infer<typeof prioritizedItemDtoSchema>;
 
 export const tradeoffDtoSchema = z.object({
   code: z.string(),
@@ -364,7 +359,6 @@ export const tradeoffDtoSchema = z.object({
   detail: z.string(),
   itemIds: z.array(z.string()),
 });
-export type TradeoffDto = z.infer<typeof tradeoffDtoSchema>;
 
 export const prioritizationDtoSchema = z.object({
   items: z.array(prioritizedItemDtoSchema),
@@ -547,18 +541,7 @@ export type StrategyDashboardDto = z.infer<typeof strategyDashboardDtoSchema>;
 export const visionListQuerySchema = z
   .object({ limit: z.coerce.number().int().min(1).max(200).optional() })
   .strict();
-export type VisionListQuery = z.infer<typeof visionListQuerySchema>;
 
 export const scenarioListQuerySchema = z
   .object({ limit: z.coerce.number().int().min(1).max(200).optional() })
   .strict();
-export type ScenarioListQuery = z.infer<typeof scenarioListQuerySchema>;
-
-export const lifeVisionResponseSchema = successSchema(lifeVisionDtoSchema);
-export const planningCycleResponseSchema = successSchema(planningCycleDtoSchema);
-export const capacityProfileResponseSchema = successSchema(capacityProfileDtoSchema);
-export const capacityResultResponseSchema = successSchema(capacityResultDtoSchema);
-export const prioritizationResponseSchema = successSchema(prioritizationDtoSchema);
-export const simulationResponseSchema = successSchema(scenarioComparisonDtoSchema);
-export const quarterlyReviewResponseSchema = successSchema(quarterlyReviewDtoSchema);
-export const strategyDashboardResponseSchema = successSchema(strategyDashboardDtoSchema);

@@ -7,7 +7,7 @@ export interface AccountSummary {
   counts: { passkeys: number; activeSessions: number };
 }
 
-export type SessionState =
+type SessionState =
   | { status: 'loading' }
   | { status: 'anonymous' }
   | { status: 'error'; message: string }

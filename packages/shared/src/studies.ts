@@ -40,7 +40,6 @@ export const areaDtoSchema = z.object({
   version: z.number().int().nonnegative(),
 });
 export type AreaDto = z.infer<typeof areaDtoSchema>;
-export const areasResponseSchema = successSchema(z.array(areaDtoSchema));
 
 export const courseDtoSchema = z.object({
   id: z.string(),
@@ -66,8 +65,6 @@ export const createCourseRequestSchema = z
   })
   .strict();
 export type CreateCourseRequest = z.infer<typeof createCourseRequestSchema>;
-export const createCourseResponseSchema = successSchema(courseDtoSchema);
-export const coursesResponseSchema = successSchema(z.array(courseDtoSchema));
 
 export const studySessionDtoSchema = z.object({
   id: z.string(),
@@ -103,7 +100,6 @@ export const createStudySessionRequestSchema = z
   })
   .strict();
 export type CreateStudySessionRequest = z.infer<typeof createStudySessionRequestSchema>;
-export const createStudySessionResponseSchema = successSchema(studySessionDtoSchema);
 
 export const listSessionsQuerySchema = z
   .object({
@@ -115,7 +111,6 @@ export const listSessionsQuerySchema = z
   })
   .strict();
 export type ListSessionsQuery = z.infer<typeof listSessionsQuerySchema>;
-export const studySessionsResponseSchema = successSchema(z.array(studySessionDtoSchema));
 
 export const observationDtoSchema = z.object({
   id: z.string(),
@@ -134,7 +129,6 @@ export const observationDtoSchema = z.object({
   createdOperationId: z.string().nullable(),
 });
 export type ObservationDto = z.infer<typeof observationDtoSchema>;
-export const observationsResponseSchema = successSchema(z.array(observationDtoSchema));
 
 export const supersedeObservationRequestSchema = z
   .object({
@@ -143,7 +137,6 @@ export const supersedeObservationRequestSchema = z
   })
   .strict();
 export type SupersedeObservationRequest = z.infer<typeof supersedeObservationRequestSchema>;
-export const supersedeObservationResponseSchema = successSchema(observationDtoSchema);
 
 export const seriesQuerySchema = z
   .object({
@@ -217,8 +210,6 @@ export const createGoalRequestSchema = z
     { path: ['targetDate'], message: 'A data-alvo não pode anteceder o início.' },
   );
 export type CreateGoalRequest = z.infer<typeof createGoalRequestSchema>;
-export const goalsResponseSchema = successSchema(z.array(goalDtoSchema));
-export const createGoalResponseSchema = successSchema(goalDtoSchema);
 
 export const courseMinutesSchema = z.object({
   courseId: z.string().nullable(),
@@ -281,17 +272,6 @@ export const dashboardStudiesResponseSchema = successSchema(
     /** `true` se qualquer consulta do painel atingiu o teto de observações. */
     truncated: z.boolean(),
   }),
-);
-
-export const sessionDetailResponseSchema = successSchema(
-  z.object({
-    session: studySessionDtoSchema,
-    observations: z.array(observationDtoSchema),
-  }),
-);
-
-export const softDeleteResponseSchema = successSchema(
-  z.object({ id: z.string(), deleted: z.boolean(), version: z.number().int().positive() }),
 );
 
 export type StudiesSeriesData = z.infer<typeof seriesResponseSchema>['data'];

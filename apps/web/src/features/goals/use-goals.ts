@@ -19,7 +19,7 @@ export const SORT_OPTIONS = [
   { value: 'updated', label: 'Atualização' },
 ] as const;
 
-export interface GoalFilters {
+interface GoalFilters {
   area: string;
   status: '' | LifeGoalDto['status'];
   q: string;
@@ -28,7 +28,7 @@ export interface GoalFilters {
 
 const INITIAL_FILTERS: GoalFilters = { area: '', status: '', q: '', sort: 'priority' };
 
-export type GoalsState =
+type GoalsState =
   | { status: 'loading' }
   | {
       status: 'ready';
@@ -44,7 +44,7 @@ export type DetailState =
   | { status: 'ready'; data: GoalDetailDto }
   | { status: 'error'; message: string };
 
-export interface GoalMutation {
+interface GoalMutation {
   busy: boolean;
   message: string | null;
   error: string | null;

@@ -2,7 +2,7 @@ import type { SessionDto } from '@personal-os/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError, authApi } from '@/lib/api';
 
-export type SessionsState =
+type SessionsState =
   | { status: 'loading' }
   | { status: 'ready'; sessions: SessionDto[] }
   | { status: 'error'; message: string };

@@ -3,9 +3,9 @@ import { useCallback, useSyncExternalStore } from 'react';
 export type ThemePreference = 'system' | 'light' | 'dark';
 export type ResolvedTheme = 'light' | 'dark';
 
-export const THEME_STORAGE_KEY = 'personal-os:theme';
-export const THEME_CHANGE_EVENT = 'personal-os:theme-change';
-export const THEME_META_COLORS: Record<ResolvedTheme, string> = {
+const THEME_STORAGE_KEY = 'personal-os:theme';
+const THEME_CHANGE_EVENT = 'personal-os:theme-change';
+const THEME_META_COLORS: Record<ResolvedTheme, string> = {
   light: '#f1f3f0',
   dark: '#14161a',
 };
@@ -30,7 +30,7 @@ export function resolveTheme(preference: ThemePreference, systemDark: boolean): 
   return systemDark ? 'dark' : 'light';
 }
 
-export function readPreference(): ThemePreference {
+function readPreference(): ThemePreference {
   try {
     return parsePreference(localStorage.getItem(THEME_STORAGE_KEY));
   } catch {
@@ -44,7 +44,7 @@ function systemPrefersDark(): boolean {
     : false;
 }
 
-export function applyTheme(resolved: ResolvedTheme): void {
+function applyTheme(resolved: ResolvedTheme): void {
   const root = document.documentElement;
   root.classList.toggle('dark', resolved === 'dark');
   root.style.colorScheme = resolved;
@@ -54,7 +54,7 @@ export function applyTheme(resolved: ResolvedTheme): void {
   window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
 }
 
-export function setThemePreference(preference: ThemePreference): void {
+function setThemePreference(preference: ThemePreference): void {
   try {
     if (preference === 'system') localStorage.removeItem(THEME_STORAGE_KEY);
     else localStorage.setItem(THEME_STORAGE_KEY, preference);

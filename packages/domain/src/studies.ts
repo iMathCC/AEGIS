@@ -4,12 +4,8 @@ import { businessRule, validationError } from './errors';
 export const MAX_PAGE_SIZE = 200;
 export const DEFAULT_PAGE_SIZE = 50;
 export const MAX_SERIES_DAYS = 366;
-export const MAX_SERIES_WEEKS = 54;
-export const MAX_QUERY_PAGES = 25;
 export const RESULT_BODY_MAX_BYTES = 32_768;
-export const ORIGINAL_BODY_MAX_BYTES = 16_384;
 export const MIRROR_BODY_MAX_BYTES = 8_192;
-export const ENVELOPE_MAX_BYTES = 65_536;
 export const STUDY_MINUTES_ALGORITHM = 'study-minutes-v1';
 export const STUDY_MINUTES_METRIC_KEY = 'study_minutes';
 /** Fonte da observação derivada; nunca `src_manual` para dado gerado pelo sistema. */
@@ -547,12 +543,6 @@ export function assertResultSize(bodyJson: string): void {
   const size = byteLength(bodyJson);
   if (size > RESULT_BODY_MAX_BYTES) {
     throw businessRule('RESULT_STORE_TOO_LARGE');
-  }
-}
-
-export function assertOriginalSize(bodyJson: string): void {
-  if (byteLength(bodyJson) > ORIGINAL_BODY_MAX_BYTES) {
-    throw businessRule('RESPONSE_REPRESENTATION_TOO_LARGE');
   }
 }
 

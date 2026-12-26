@@ -129,7 +129,6 @@ export const timelineEventDtoSchema = z
 
 export type ExecutionQuery = z.infer<typeof executionQuerySchema>;
 export type ExecutionDashboardData = z.infer<typeof executionDashboardDtoSchema>;
-export type NextActionDto = z.infer<typeof nextActionDtoSchema>;
 export type ExecutionRiskDto = z.infer<typeof executionRiskDtoSchema>;
 export type TimelineQuery = z.infer<typeof timelineQuerySchema>;
 export type TimelineEventDto = z.infer<typeof timelineEventDtoSchema>;

@@ -169,10 +169,6 @@ export function rateLimitForRequest() {
  * O contador de falhas só existe quando a regra define `failureLimit`; gravá-lo
  * nas regras de leitura/escrita autenticada seria um write D1 extra sem efeito.
  */
-export function rateLimit(operation: RateLimitOperation, scope: Scope) {
-  return middlewareFor(operation, scope);
-}
-
 function middlewareFor(operation: RateLimitOperation, scope: Scope): MiddlewareHandler<AppEnv> {
   const cacheKey = `${operation}:${scope}`;
   const cached = middlewareCache.get(cacheKey);

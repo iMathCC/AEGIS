@@ -32,49 +32,11 @@ export interface ObservationEvidenceRef {
   label?: string;
 }
 
-export interface PersonalObservationRecord {
-  id: string;
-  areaId: string | null;
-  areaKey: string | null;
-  areaName: string | null;
-  kind: PersonalObservationKind;
-  title: string;
-  content: string | null;
-  observedAt: string;
-  localDate: string;
-  timezone: string;
-  valueNum: number | null;
-  valueText: string | null;
-  unit: string | null;
-  sourceId: string;
-  confidence: number | null;
-  algorithmVersion: string | null;
-  evidence: readonly ObservationEvidenceRef[];
-  relatedTaskId: string | null;
-  relatedProjectId: string | null;
-  relatedGoalId: string | null;
-  relatedStudySessionId: string | null;
-  relatedCourseId: string | null;
-  status: PersonalObservationStatus;
-  supersededBy: string | null;
-  correctsId: string | null;
-  version: number;
-  createdAt: string;
-  updatedAt: string;
-}
-
 export function assertObservationKind(value: string): PersonalObservationKind {
   if ((PERSONAL_OBSERVATION_KINDS as readonly string[]).includes(value)) {
     return value as PersonalObservationKind;
   }
   throw validationError('Tipo de observação inválido.');
-}
-
-export function assertObservationStatus(value: string): PersonalObservationStatus {
-  if ((PERSONAL_OBSERVATION_STATUSES as readonly string[]).includes(value)) {
-    return value as PersonalObservationStatus;
-  }
-  throw validationError('Status de observação inválido.');
 }
 
 export function parseEvidenceJson(raw: string | null): ObservationEvidenceRef[] {

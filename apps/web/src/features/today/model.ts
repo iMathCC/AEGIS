@@ -38,7 +38,7 @@ export function greetingFor(timezone: string, now: Date): string {
 }
 
 /** Nenhum número é inventado: cada indicador diz se o dado existe, falta ou carrega. */
-export type DataState = 'loading' | 'unavailable' | 'empty' | 'ready';
+type DataState = 'loading' | 'unavailable' | 'empty' | 'ready';
 
 export interface DayIndicator {
   readonly id: string;
@@ -141,7 +141,7 @@ export function deriveDayIndicators(input: DayIndicatorInput): DayIndicator[] {
   ];
 }
 
-export type PriorityKind = 'next-action' | 'risk' | 'decision-alert' | 'intelligence' | 'action';
+type PriorityKind = 'next-action' | 'risk' | 'decision-alert' | 'intelligence' | 'action';
 
 export interface PriorityItem {
   readonly id: string;

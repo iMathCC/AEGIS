@@ -21,14 +21,3 @@ export const errorCodeSchema = z.enum([
 ]);
 
 export type ErrorCode = z.infer<typeof errorCodeSchema>;
-
-export const apiErrorSchema = z.object({
-  error: z.object({
-    code: errorCodeSchema,
-    message: z.string().min(1),
-    details: z.unknown().optional(),
-    requestId: z.string().min(1),
-  }),
-});
-
-export type ApiError = z.infer<typeof apiErrorSchema>;

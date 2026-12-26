@@ -139,7 +139,7 @@ export async function listAllCourses(ctx: StudiesContext) {
   return (await listCourses(ctx.db)).map(courseToDto);
 }
 
-export function courseToDto(row: CourseRow): CourseDto {
+function courseToDto(row: CourseRow): CourseDto {
   return {
     id: row.id,
     title: row.title,
@@ -153,7 +153,7 @@ export function courseToDto(row: CourseRow): CourseDto {
   };
 }
 
-export function sessionToDto(row: StudySessionRow): StudySessionDto {
+function sessionToDto(row: StudySessionRow): StudySessionDto {
   return {
     id: row.id,
     courseId: row.courseId ?? null,
@@ -169,7 +169,7 @@ export function sessionToDto(row: StudySessionRow): StudySessionDto {
   };
 }
 
-export function observationToDto(row: ObservationRow): ObservationDto {
+function observationToDto(row: ObservationRow): ObservationDto {
   return {
     id: row.id,
     metricId: row.metricId,
@@ -707,7 +707,7 @@ interface StudySample {
  * (o dashboard já opera no limite de 8 queries). A linha extra nunca é
  * processada: o orçamento de cpu continua sobre 10.000 amostras.
  */
-export function splitTruncatedRows(
+function splitTruncatedRows(
   rows: readonly { localDate: string; valueNum: number; courseId: string | null }[],
   limit = STUDY_SAMPLE_LIMIT,
 ): { samples: StudySample[]; truncated: boolean } {

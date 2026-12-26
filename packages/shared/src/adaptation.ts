@@ -212,32 +212,9 @@ export const adaptationDecisionRequestSchema = z
   })
   .strict();
 
-export const adaptationDashboardResponseSchema = z
-  .object({ data: adaptationDashboardDtoSchema })
-  .strict();
-export const adaptationProposalsResponseSchema = z
-  .object({ data: z.array(adaptationProposalDtoSchema).max(12) })
-  .strict();
-export const adaptationDecisionResponseSchema = z
-  .object({ data: adaptationDecisionRecordDtoSchema })
-  .strict();
-export const adaptationHistoryResponseSchema = z
-  .object({
-    data: z.array(adaptationHistoryItemDtoSchema),
-    meta: z
-      .object({
-        requestId: z.string(),
-        nextCursor: z.string().optional(),
-        hasMore: z.boolean(),
-      })
-      .strict(),
-  })
-  .strict();
-
 export type AdaptationDashboardDto = z.infer<typeof adaptationDashboardDtoSchema>;
 export type AdaptationProposalDto = z.infer<typeof adaptationProposalDtoSchema>;
 export type AdaptationDecisionRecordDto = z.infer<typeof adaptationDecisionRecordDtoSchema>;
-export type AdaptationOutcomeDto = z.infer<typeof adaptationOutcomeDtoSchema>;
 export type AdaptationHistoryItemDto = z.infer<typeof adaptationHistoryItemDtoSchema>;
 export type AdaptationDashboardQuery = z.infer<typeof adaptationDashboardQuerySchema>;
 export type AdaptationHistoryQuery = z.infer<typeof adaptationHistoryQuerySchema>;

@@ -1,6 +1,6 @@
 import type { WeeklyPlanDto } from '@personal-os/shared';
 
-export type AttentionSeverity = 'high' | 'medium' | 'low';
+type AttentionSeverity = 'high' | 'medium' | 'low';
 
 export interface AttentionItem {
   readonly id: string;

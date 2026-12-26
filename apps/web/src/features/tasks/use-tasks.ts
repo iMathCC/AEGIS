@@ -21,7 +21,7 @@ export const TASK_STATUS_OPTIONS = [
   'cancelled',
 ] as const;
 
-export interface TaskFilters {
+interface TaskFilters {
   status: '' | TaskStatus;
   priority: '' | PlanPriority;
   projectId: string;
@@ -41,7 +41,7 @@ const INITIAL_FILTERS: TaskFilters = {
   dueAfter: '',
 };
 
-export type TasksState =
+type TasksState =
   | { status: 'loading' }
   | {
       status: 'ready';
@@ -58,7 +58,7 @@ export type TaskDetailState =
   | { status: 'ready'; data: TaskDetailDto }
   | { status: 'error'; message: string };
 
-export interface TaskMutation {
+interface TaskMutation {
   busy: boolean;
   message: string | null;
   error: string | null;

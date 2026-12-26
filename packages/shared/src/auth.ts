@@ -44,9 +44,6 @@ export const authenticationCredentialSchema = z
   })
   .strict();
 
-export type RegistrationCredential = z.infer<typeof registrationCredentialSchema>;
-export type AuthenticationCredential = z.infer<typeof authenticationCredentialSchema>;
-
 export const setupOptionsRequestSchema = z.object({}).strict();
 export const setupVerifyRequestSchema = z
   .object({
@@ -171,56 +168,6 @@ export const responseMetaSchema = z.object({
 export function successSchema<T extends z.ZodType>(data: T) {
   return z.object({ data, meta: responseMetaSchema });
 }
-
-export const csrfResponseSchema = successSchema(
-  z.object({
-    csrfToken: z.string().min(1),
-    posVid: z.string().min(1),
-  }),
-);
-
-export const setupVerifyResponseSchema = successSchema(
-  z.object({
-    user: userDtoSchema,
-    session: sessionDtoSchema,
-    recoveryCodes: z.array(z.string()).length(10),
-  }),
-);
-
-export const loginVerifyResponseSchema = successSchema(
-  z.object({
-    user: userDtoSchema,
-    session: sessionDtoSchema,
-  }),
-);
-
-export const recoveryVerifyResponseSchema = successSchema(
-  z.object({
-    recoveryToken: z.string().min(1),
-    expiresAt: z.iso.datetime(),
-  }),
-);
-
-export const meResponseSchema = successSchema(
-  z.object({
-    user: userDtoSchema,
-    counts: z.object({
-      passkeys: z.number().int().nonnegative(),
-      activeSessions: z.number().int().nonnegative(),
-    }),
-  }),
-);
-
-export const sessionsResponseSchema = successSchema(z.array(sessionDtoSchema));
-export const passkeysResponseSchema = successSchema(z.array(passkeyDtoSchema));
-export const recoveryStatusResponseSchema = successSchema(recoveryStatusDtoSchema);
-export const recoveryRegeneratePrepareResponseSchema = successSchema(
-  z.object({
-    rotationId: z.string().min(1),
-    expiresAt: z.string(),
-    recoveryCodes: z.array(z.string()).length(10),
-  }),
-);
 
 export type UserDto = z.infer<typeof userDtoSchema>;
 export type SessionDto = z.infer<typeof sessionDtoSchema>;

@@ -8,14 +8,14 @@ import { useCallback, useEffect, useState } from 'react';
 import { decisionApi, fetchHealth, goalsApi, studiesApi } from '@/lib/api';
 import { localDateIn, shiftLocalDate } from '@/features/studies/time';
 
-export interface StudiesSnapshot {
+interface StudiesSnapshot {
   totalMinutes: number;
   sessionCount: number;
   daysStudied: number;
   recentSessions: StudySessionDto[];
 }
 
-export type DashboardState =
+type DashboardState =
   | { status: 'loading' }
   | {
       status: 'ready';

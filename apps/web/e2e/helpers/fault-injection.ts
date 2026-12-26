@@ -30,7 +30,3 @@ export async function injectApiFault(
     });
   });
 }
-
-export async function clearApiFault(page: Page, urlPattern: string | RegExp): Promise<void> {
-  await page.unroute(urlPattern);
-}

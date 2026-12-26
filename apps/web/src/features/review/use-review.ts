@@ -9,7 +9,7 @@ import { ApiError, intelligenceApi, type Page } from '@/lib/api';
 import { localDateIn } from '@/features/studies/time';
 import { previousWeekStart, weekStartFor } from './time';
 
-export type ReviewSelection =
+type ReviewSelection =
   | { readonly mode: 'computed'; readonly weekStart: string }
   | { readonly mode: 'saved'; readonly id: string };
 

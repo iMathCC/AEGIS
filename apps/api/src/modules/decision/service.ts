@@ -35,8 +35,6 @@ import {
   isOverdue,
   localDateFor,
   localPeriodBounds,
-  notFound,
-  stableHash,
   toPerformanceAssociations,
   validationError,
   type DecisionAlert,
@@ -1676,22 +1674,3 @@ export async function setAlertState(
     },
   );
 }
-
-export async function findAlertForState(
-  ctx: DecisionContext,
-  alertId: string,
-  query: DecisionPeriodQuery,
-): Promise<DecisionAlert | undefined> {
-  const computation = await compute(ctx, query);
-  const alert = computation.alerts.find((item) => item.id === alertId);
-  if (alert === undefined) throw notFound('Alerta não encontrado no período informado.');
-  return alert;
-}
-
-function stableAlertId(type: string, entityId: string | null, period: DecisionDatePeriod): string {
-  return stableHash(
-    `${DECISION_ALGORITHMS.earlyWarning}|${type}|${entityId ?? 'global'}|${period.from}|${period.to}`,
-  );
-}
-
-export { stableAlertId };

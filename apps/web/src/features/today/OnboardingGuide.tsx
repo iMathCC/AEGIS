@@ -171,11 +171,3 @@ export function OnboardingGuide({ hasGoals, hasTasks, hasWeeklyPlan }: Onboardin
     </section>
   );
 }
-
-export function OnboardingGuideResume({ onResume }: { readonly onResume: () => void }) {
-  return (
-    <Button type="button" variant="outline" className="min-h-11" onClick={onResume}>
-      Mostrar primeiros passos
-    </Button>
-  );
-}

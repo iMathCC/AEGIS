@@ -181,7 +181,7 @@ function historyChanges(beforeJson: string | null, afterJson: string | null) {
 }
 
 /** Texto livre (descrição e critério) fica fora da auditoria por política. */
-export function goalAuditSnapshot(row: {
+function goalAuditSnapshot(row: {
   id: string;
   areaId: string;
   parentGoalId: string | null;
@@ -261,7 +261,7 @@ function isMilestoneStatus(value: string): value is GoalMilestoneDto['status'] {
   );
 }
 
-export function milestoneToDto(row: GoalMilestoneRow): GoalMilestoneDto {
+function milestoneToDto(row: GoalMilestoneRow): GoalMilestoneDto {
   return {
     id: row.id,
     goalId: row.goalId,

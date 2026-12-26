@@ -58,10 +58,6 @@ export function businessRule(message = 'Regra de negócio violada.'): DomainErro
   return new DomainError('BUSINESS_RULE_VIOLATION', message);
 }
 
-export function rateLimited(message = 'Limite de requisições excedido.'): DomainError {
-  return new DomainError('RATE_LIMITED', message);
-}
-
 export function dependencyUnavailable(message = 'Dependência indisponível.'): DomainError {
   return new DomainError('DEPENDENCY_UNAVAILABLE', message);
 }

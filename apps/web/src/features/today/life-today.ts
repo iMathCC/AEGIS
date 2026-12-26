@@ -15,7 +15,7 @@ export interface LifeSignal {
   readonly tone: 'alert' | 'info';
 }
 
-export interface BudgetLike {
+interface BudgetLike {
   readonly level: 'ok' | 'warning' | 'over';
   readonly atRisk: boolean;
 }

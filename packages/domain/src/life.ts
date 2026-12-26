@@ -27,18 +27,6 @@ export const LIFE_DOMAINS = [
 ] as const;
 export type LifeDomain = (typeof LIFE_DOMAINS)[number];
 
-export const LIFE_ORIGIN_KINDS = [
-  'observed',
-  'estimated',
-  'derived',
-  'imported',
-  'corrected',
-] as const;
-export type LifeOriginKind = (typeof LIFE_ORIGIN_KINDS)[number];
-
-export const IMPORT_FORMATS = ['csv', 'json'] as const;
-export type ImportFormat = (typeof IMPORT_FORMATS)[number];
-
 export const MAX_IMPORT_BYTES = 12_000;
 export const MAX_IMPORT_ROWS = 200;
 export const MAX_SERIES_POINTS = 200;

@@ -32,7 +32,6 @@ export const performanceDomainIdSchema = z.enum([
   'goals',
   'strategy',
 ]);
-export type PerformanceDomainIdDto = z.infer<typeof performanceDomainIdSchema>;
 
 export const performanceCompletenessSchema = z.enum(['complete', 'incomplete', 'unknown']);
 
@@ -62,7 +61,6 @@ export const performancePeriodsDtoSchema = decisionPeriodsDtoSchema
     limitations: performanceLimitations,
   })
   .strict();
-export type PerformancePeriodsDto = z.infer<typeof performancePeriodsDtoSchema>;
 
 export const performanceSeriesPointDtoSchema = z
   .object({
@@ -72,7 +70,6 @@ export const performanceSeriesPointDtoSchema = z
     sampleCount: z.number().int().nonnegative().optional(),
   })
   .strict();
-export type PerformanceSeriesPointDto = z.infer<typeof performanceSeriesPointDtoSchema>;
 
 export const performanceDomainDtoSchema = z
   .object({
@@ -84,7 +81,6 @@ export const performanceDomainDtoSchema = z
     recordCount: z.number().int().nonnegative(),
   })
   .strict();
-export type PerformanceDomainDto = z.infer<typeof performanceDomainDtoSchema>;
 
 export const performanceIndicatorDtoSchema = z
   .object({
@@ -213,7 +209,6 @@ export const performanceSnapshotItemDtoSchema = z
     sources: performanceSources,
   })
   .strict();
-export type PerformanceSnapshotItemDto = z.infer<typeof performanceSnapshotItemDtoSchema>;
 
 export const performanceSnapshotDtoSchema = z
   .object({
@@ -261,7 +256,3 @@ export const performanceDashboardDtoSchema = z
   })
   .strict();
 export type PerformanceDashboardDto = z.infer<typeof performanceDashboardDtoSchema>;
-
-export const performanceDashboardResponseSchema = z
-  .object({ data: performanceDashboardDtoSchema })
-  .strict();

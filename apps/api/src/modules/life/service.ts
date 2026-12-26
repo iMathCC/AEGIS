@@ -1116,7 +1116,7 @@ export async function getFinanceSummary(ctx: LifeContext, query: LifePeriodQuery
 }
 
 /** Aviso quando a consulta do resumo parou no teto e pode faltar registro. */
-export function limitNotice(...results: readonly (readonly unknown[])[]): string[] {
+function limitNotice(...results: readonly (readonly unknown[])[]): string[] {
   return results.some((rows) => rows.length >= SUMMARY_LIMIT)
     ? [
         `Consulta limitada a ${SUMMARY_LIMIT} registros por origem; o período pode estar incompleto.`,

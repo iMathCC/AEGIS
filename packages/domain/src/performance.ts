@@ -11,13 +11,11 @@ import {
   type IntelligenceArea,
 } from './intelligence';
 import {
-  analyzeCrossDomain,
   assessDataSufficiency,
   comparePeriodMetric,
   decisionPeriods,
   MIN_OBSERVED_DAYS,
   type CrossDomainAnalysis,
-  type CrossDomainCandidate,
   type DecisionComparisonMode,
   type DecisionDatePeriod,
   type DecisionPeriods,
@@ -519,29 +517,6 @@ export function toPerformanceAssociations(
   analyses: readonly CrossDomainAnalysis[],
 ): PerformanceAssociation[] {
   return analyses.map((item) => ({
-    id: item.id,
-    label: item.label,
-    status: item.status,
-    relation: item.relation,
-    correlation: item.correlation,
-    observations: item.observations,
-    pairedPoints: item.pairedPoints,
-    coverage: item.coverage,
-    confidence: item.confidence,
-    causality: 'not_claimed',
-    descriptive: item.descriptive,
-    limitations: [...item.explanation.limitations],
-    algorithmVersion: PERFORMANCE_ALGORITHMS.association,
-  }));
-}
-
-/** Associações entre domínios reutilizam `analyzeCrossDomain`, sem causalidade. */
-export function buildPerformanceAssociations(input: {
-  readonly period: DatePeriod;
-  readonly candidates: readonly CrossDomainCandidate[];
-}): PerformanceAssociation[] {
-  assertLocalPeriod(input.period, 'Período das associações');
-  return analyzeCrossDomain({ period: input.period, candidates: input.candidates }).map((item) => ({
     id: item.id,
     label: item.label,
     status: item.status,

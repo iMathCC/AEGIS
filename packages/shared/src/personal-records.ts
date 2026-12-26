@@ -42,12 +42,10 @@ export const readingReviewDataSchema = z
     lastReviewedOn: date.nullable(),
   })
   .strict();
-export type ReadingReviewData = z.infer<typeof readingReviewDataSchema>;
 
 export const readingGoalDataSchema = z
   .object({ pagesPerWeek: z.number().int().min(1).max(10_000) })
   .strict();
-export type ReadingGoalData = z.infer<typeof readingGoalDataSchema>;
 
 export const personalRecordParamsSchema = z
   .object({
@@ -63,7 +61,6 @@ export const personalRecordParamsSchema = z
 export const savePersonalRecordRequestSchema = z
   .object({ data: z.record(z.string(), z.unknown()) })
   .strict();
-export type SavePersonalRecordRequest = z.infer<typeof savePersonalRecordRequestSchema>;
 
 export const personalRecordsQuerySchema = z.object({ kind: personalRecordKindSchema }).strict();
 

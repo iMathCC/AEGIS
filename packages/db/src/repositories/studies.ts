@@ -4,7 +4,6 @@ import {
   courses,
   goalMetrics,
   goals,
-  idempotencyKeys,
   idempotencyKeyReservations,
   metricObservations,
   metrics,
@@ -98,18 +97,6 @@ export interface OperationResultRow {
   statusCode: number;
   bodyJson: string;
   createdAt: string;
-}
-
-export interface IdempotencyStateRow {
-  key: string;
-  opId: string | null;
-  state: string;
-  attempt: number;
-  requestHash: string;
-  responseJson: string | null;
-  errorJson: string | null;
-  statusCode: number;
-  expiresAt: string;
 }
 
 const COURSE_FIELDS = {
@@ -374,28 +361,6 @@ export function findOperationResult(
     })
     .from(operationResults)
     .where(sql`${operationResults.key} = ${key}`)
-    .limit(1)
-    .then((rows) => rows[0]);
-}
-
-export function findIdempotencyState(
-  db: Database,
-  key: string,
-): Promise<IdempotencyStateRow | undefined> {
-  return db
-    .select({
-      key: idempotencyKeys.key,
-      opId: idempotencyKeys.opId,
-      state: idempotencyKeys.state,
-      attempt: idempotencyKeys.attempt,
-      requestHash: idempotencyKeys.requestHash,
-      responseJson: idempotencyKeys.responseJson,
-      errorJson: idempotencyKeys.errorJson,
-      statusCode: idempotencyKeys.statusCode,
-      expiresAt: idempotencyKeys.expiresAt,
-    })
-    .from(idempotencyKeys)
-    .where(sql`${idempotencyKeys.key} = ${key}`)
     .limit(1)
     .then((rows) => rows[0]);
 }

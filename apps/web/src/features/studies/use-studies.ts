@@ -6,7 +6,7 @@ import { localDateIn, shiftLocalDate } from './time';
 export const PERIOD_OPTIONS = [7, 30, 90] as const;
 export type PeriodDays = (typeof PERIOD_OPTIONS)[number];
 
-export type StudiesState =
+type StudiesState =
   | { status: 'loading' }
   | {
       status: 'ready';

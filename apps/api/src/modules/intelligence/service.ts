@@ -219,7 +219,7 @@ function batchRows(results: readonly unknown[]): unknown[] {
  * JSON. O chamador pode incluí-la em um `batch()` maior (painel de estratégia)
  * sem pagar cinco idas adicionais ao D1.
  */
-export function datasetStatement(window: DatePeriod): SQL {
+function datasetStatement(window: DatePeriod): SQL {
   return sql`
     WITH study_rows AS (
       SELECT local_date, started_at, duration_minutes, course_id, timezone
@@ -318,7 +318,7 @@ export function datasetFromPayloads(map: ReadonlyMap<string, string>): Dataset {
   };
 }
 
-export function datasetFromBatch(results: readonly unknown[]): Dataset {
+function datasetFromBatch(results: readonly unknown[]): Dataset {
   const rows = datasetRowSchema.array().parse(batchRows(results));
   return datasetFromPayloads(new Map(rows.map((row) => [row.dataset, row.payload])));
 }

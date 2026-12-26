@@ -186,21 +186,21 @@ const snapshotPayloadSchema = z.object({
 type SnapshotPayload = z.infer<typeof snapshotPayloadSchema>;
 const batchEntrySchema = z.object({ results: z.array(z.unknown()) });
 
-export type VisionSnapshotRow = z.infer<typeof visionRowSchema>;
-export type AreaAggregateSnapshotRow = z.infer<typeof areaAggregateRowSchema>;
-export type AvailableAreaSnapshotRow = z.infer<typeof availableAreaRowSchema>;
-export type AvailableGoalSnapshotRow = z.infer<typeof availableGoalRowSchema>;
-export type StrategicGoalSnapshotRow = z.infer<typeof strategicGoalJoinRowSchema>;
-export type CycleSnapshotRow = z.infer<typeof cycleJoinRowSchema>;
-export type CycleObjectiveSnapshotRow = z.infer<typeof cycleObjectiveRowSchema>;
-export type CycleReviewSnapshotRow = z.infer<typeof cycleReviewRowSchema>;
-export type ScenarioSnapshotRow = z.infer<typeof scenarioRowSchema>;
-export type ReviewSnapshotRow = z.infer<typeof reviewRowSchema>;
-export type ProfileSnapshotRow = z.infer<typeof profileRowSchema>;
-export type UnavailabilitySnapshotRow = z.infer<typeof unavailabilityRowSchema>;
-export type CommitmentSnapshotRow = z.infer<typeof commitmentRowSchema>;
-export type PrioritizationSnapshotRow = z.infer<typeof prioritizationRowSchema>;
-export type WeeklyReviewWeekSnapshotRow = z.infer<typeof weeklyReviewWeekRowSchema>;
+type VisionSnapshotRow = z.infer<typeof visionRowSchema>;
+type AreaAggregateSnapshotRow = z.infer<typeof areaAggregateRowSchema>;
+type AvailableAreaSnapshotRow = z.infer<typeof availableAreaRowSchema>;
+type AvailableGoalSnapshotRow = z.infer<typeof availableGoalRowSchema>;
+type StrategicGoalSnapshotRow = z.infer<typeof strategicGoalJoinRowSchema>;
+type CycleSnapshotRow = z.infer<typeof cycleJoinRowSchema>;
+type CycleObjectiveSnapshotRow = z.infer<typeof cycleObjectiveRowSchema>;
+type CycleReviewSnapshotRow = z.infer<typeof cycleReviewRowSchema>;
+type ScenarioSnapshotRow = z.infer<typeof scenarioRowSchema>;
+type ReviewSnapshotRow = z.infer<typeof reviewRowSchema>;
+type ProfileSnapshotRow = z.infer<typeof profileRowSchema>;
+type UnavailabilitySnapshotRow = z.infer<typeof unavailabilityRowSchema>;
+type CommitmentSnapshotRow = z.infer<typeof commitmentRowSchema>;
+type PrioritizationSnapshotRow = z.infer<typeof prioritizationRowSchema>;
+type WeeklyReviewWeekSnapshotRow = z.infer<typeof weeklyReviewWeekRowSchema>;
 
 export interface PlanningDashboardSnapshot {
   vision: VisionSnapshotRow[];

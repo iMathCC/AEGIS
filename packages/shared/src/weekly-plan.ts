@@ -81,8 +81,6 @@ export const weeklyPlanDtoSchema = z.object({
   candidates: z.array(weeklyCandidateDtoSchema),
   limitations: z.array(z.string()),
 });
-
-export type WeeklyPlanQuery = z.infer<typeof weeklyPlanQuerySchema>;
 export type SaveWeeklyPlanRequest = z.infer<typeof saveWeeklyPlanRequestSchema>;
 export type WeeklyPlanItemDto = z.infer<typeof weeklyPlanItemDtoSchema>;
 export type WeeklyCandidateDto = z.infer<typeof weeklyCandidateDtoSchema>;
