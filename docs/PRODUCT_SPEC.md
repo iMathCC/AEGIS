@@ -46,7 +46,7 @@ O produto não é apenas um agregador de registros. O valor central está em:
 - Recomendações baseadas em regras determinísticas, com evidências.
 - Módulos especializados: finanças, estudos, carreira, leituras, treino, saúde/bem-estar e hábitos.
 - Exportação/restauração de dados.
-- PWA instalável, responsiva, com leitura offline básica.
+- PWA instalável e responsiva; sem rede, abre só a interface (ver FR-005).
 - Automações internas via cron (agregações, lembretes em app, backup).
 
 ### 3.2 Fora do escopo (v1)
@@ -70,7 +70,7 @@ O produto não é apenas um agregador de registros. O valor central está em:
 4. **Incerteza explícita.** Projeções têm premissas, horizonte e faixa de incerteza; nunca um único número apresentado como certeza.
 5. **Registro de baixa fricção.** Celular deve permitir registrar em poucos toques.
 6. **Dados portáveis.** Exportação completa em formatos abertos a qualquer momento.
-7. **Degradação graciosa.** Sem IA externa, o núcleo continua funcionando. Sem rede, a leitura em cache continua.
+7. **Degradação graciosa.** Sem IA externa, o núcleo continua funcionando. Sem rede, a interface abre e informa a falha de conexão; os dados não ficam em cache.
 8. **Privacidade primeiro.** Nenhum dado é enviado a terceiros sem ação e consentimento explícitos.
 
 ## 5. Mapa de áreas e módulos
@@ -100,7 +100,7 @@ Prioridade: **M** (must), **S** (should), **C** (could). Fase indica a primeira 
 | FR-002 | Instalar como PWA com ícone, splash e funcionamento standalone | M | 1 | Lighthouse PWA instalável; app abre sem barra do navegador |
 | FR-003 | Autenticar com passkey (WebAuthn), manter sessão segura e permitir logout em todos os dispositivos | M | 1 | Login/cadastro de passkey funcionam em desktop e celular; sessão revogável |
 | FR-004 | Recuperar acesso com códigos de recuperação de uso único | M | 1 | Código válido permite redefinir passkey; código usado não funciona novamente |
-| FR-005 | Exibir estado offline e permitir leitura de dados recentes em cache | S | 1 | Shell e última visão carregada abrem sem rede; mutações são bloqueadas com aviso |
+| FR-005 | Exibir estado offline e permitir leitura de dados recentes em cache. **Leitura em cache não implementada, por decisão de privacidade** | S | 1 | Critério original: shell e última visão carregada abrem sem rede; mutações são bloqueadas com aviso. Hoje: só o shell abre, com a tela de erro de conexão |
 | FR-006 | Aplicar tema claro/escuro e respeitar preferência do sistema | C | 2 | Alternância persiste entre sessões |
 
 ### 6.2 Dashboard e navegação
@@ -255,7 +255,7 @@ Prioridade: **M** (must), **S** (should), **C** (could). Fase indica a primeira 
 | Q-04 | Finanças incluem integração bancária? | Custo, segurança, complexidade | Manual + CSV na v1; Open Finance fora do escopo | Proposto |
 | Q-05 | Quais campos no check-in diário? | Schema, UX móvel | Lista da seção 8 do DATA_MODEL; validar com uso real | Proposto |
 | Q-06 | Notificações/lembretes? | Engajamento, dependências | Somente in-app + notificações locais da PWA; sem e-mail/push servidor | Proposto |
-| Q-07 | Offline deve permitir escrita? | Complexidade de sync/conflito | Fase 1: leitura offline, escrita online; reavaliar na Fase 6 | Proposto |
+| Q-07 | Offline deve permitir escrita? | Complexidade de sync/conflito | Não. A leitura offline também não foi implementada, por privacidade (FR-005) | Decidido |
 | Q-08 | Quais horizontes de objetivo? | Schema/UX | Curto ≤ 3 meses, médio ≤ 12 meses, longo > 12 meses; configurável | Proposto |
 | Q-09 | Há mais de uma moeda em uso? | Relatórios financeiros | BRL apenas; sem câmbio | Proposto |
 | Q-10 | IA externa: qual provedor e quem paga? | Privacidade, custo | Nenhum por padrão; BYOK opcional, desabilitado | Pendente |

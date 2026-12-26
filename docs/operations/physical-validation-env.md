@@ -7,7 +7,7 @@ Substitui o uso de `/tmp/opencode/d2p3-physical-env` (perdido ao reiniciar). **L
 | Diretório | `~/.local/share/personal-os/physical-env` (`PHYSICAL_ENV_DIR` sobrescreve; `XDG_DATA_HOME` respeitado) |
 | Conteúdo | D1 local (`.wrangler/state`), CA e certificados (`certs/`), config, assets, backups, perfil do Edge |
 | Ferramentas | `~/.local/share/personal-os/tools/root/usr/bin/certutil` (extraído do pacote Ubuntu `libnss3-tools` com `dpkg -x`, sem root) |
-| URL | `https://<ip-da-lan-com-hifens>.nip.io:8790` (hoje `https://192-168-1-72.nip.io:8790`); portal do CA em `http://<ip>:8791` |
+| URL | `https://<ip-da-lan-com-hifens>.nip.io:8790` (exemplo: `https://192-0-2-10.nip.io:8790`); portal do CA em `http://<ip>:8791` |
 
 ## Comandos
 ```bash

@@ -169,7 +169,7 @@ Executada com `wrangler` autenticado; apenas `SELECT`, `list`, `info`. Nenhum da
 4. **G4:** `deploy` do Worker com a versão alvo; registrar o ID da versão.
 5. **Smoke test somente leitura/baixo risco:** `GET /api/v1/health`, headers de segurança, `GET /` (SPA), rota autenticada sem sessão → 401.
 6. **Validação física em produção (pelo proprietário):** login com a **passkey existente** de produção (celular/computador), verificar que tarefas/estudos anteriores continuam, criar uma tarefa `[TESTE PROD]`, planejar a semana, exportar dados pela UI. Não criar nova conta.
-7. Registrar relatório `DELIVERY_*` com SHA, versão do Worker, migrations aplicadas e resultados.
+7. Registrar neste documento (§6) o SHA, a versão do Worker, as migrations aplicadas e os resultados.
 
 ## 9. Rollback
 - **Código:** voltar para a versão anterior do Worker (`wrangler rollback`/versions) — escrita em produção, requer autorização.

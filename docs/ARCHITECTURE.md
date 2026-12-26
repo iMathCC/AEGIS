@@ -35,7 +35,7 @@ Cloudflare Worker ────────────────────�
 | D1 é single-threaded por banco | Consultas curtas, `batch()` para múltiplas escritas, sem transações interativas longas |
 | Dados sob controle do usuário | Exportação/restauração de primeira classe; SQL padrão; nenhum dado em serviço opaco |
 | IA opcional | Núcleo determinístico; IA atrás de interface, com consentimento e proveniência |
-| Acesso desktop + celular | PWA responsiva; leitura offline; formulários móveis de baixa fricção |
+| Acesso desktop + celular | PWA responsiva; interface abre sem rede, sem dados em cache; formulários móveis de baixa fricção |
 | Migração futura | Domínio puro, repositórios, contratos Zod, Drizzle e SQL portável |
 
 ## 3. Visão lógica
@@ -229,9 +229,9 @@ O plano free permite 5 milhões de leituras/dia, mas cada leitura de linha conta
 - **ECharts** via `echarts/core` com imports seletivos; wrapper próprio (`<Chart>`) com `ResizeObserver`; carregamento lazy por rota. Não usar `echarts-for-react` (dependência desnecessária).
 - **PWA** com `vite-plugin-pwa` (Workbox):
   - `registerType: 'prompt'` para evitar atualização silenciosa no meio de um formulário.
-  - Precache do shell e assets com hash; `NetworkFirst` para GETs de API com cache curto (5 min) e `stale-while-revalidate` para dados de referência.
-  - Nunca cachear mutações; requisições não-GET falham claramente offline.
-  - Fallback offline com dados da última sessão.
+  - Precache somente do shell e dos assets com hash, sem `runtimeCaching`.
+  - Nenhuma resposta de `/api/v1/*` entra em cache; sem rede, leituras e escritas falham com mensagem de erro.
+  - Sem rede, o app abre na tela de erro de conexão, com opção de tentar novamente.
 - **Acessibilidade:** componentes Radix (base do shadcn), foco visível, navegação por teclado, contraste AA.
 - **Orçamento de bundle:** inicial ≤ 250 KB gzip; chunk de gráficos ≤ 300 KB gzip; medir no CI com `vite build` + relatório de tamanho.
 
@@ -245,7 +245,9 @@ O plano free permite 5 milhões de leituras/dia, mas cada leitura de linha conta
 
 ### 8.1 Estratégia offline (v1)
 
-Leitura offline + escrita online. Não haverá fila de mutações offline na Fase 1: sincronização de conflitos exige versionamento e resolução que não se justifica antes de validar uso. A UI mostra estado offline e bloqueia ações de escrita com mensagem clara. Reavaliar na Fase 6.
+Só a interface abre sem rede. A leitura offline de dados, prevista no plano inicial (FR-005), não foi implementada por decisão de privacidade: guardar respostas da API deixaria dados privados no aparelho. Também não há fila de mutações offline, porque a sincronização de conflitos exigiria versionamento e resolução próprios.
+
+A exceção é a reflexão diária, um rascunho salvo só no `localStorage` do navegador e apagado ao sair ou quando a sessão expira ([ADR-0023](decisions/0023-reflexao-diaria-local-e-sincronizacao.md)).
 
 ## 9. Inteligência artificial desacoplada
 

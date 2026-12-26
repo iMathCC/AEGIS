@@ -47,3 +47,6 @@ Thumbs.db
 .autonomous/
 *.log
 npm-debug.log*
+
+# Instruções locais do agente (caminhos da máquina)
+CLAUDE.local.md
