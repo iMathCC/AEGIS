@@ -15,7 +15,7 @@ A produção é verificada de fora a cada 6 horas pelo workflow `Verificação d
 
 ## 2. Perdi o acesso
 
-1. **Perdi um aparelho, mas tenho outro com passkey:** entre pelo outro, abra Configurações, remova a passkey perdida, revogue as sessões antigas e cadastre uma nova passkey.
+1. **Perdi um aparelho, mas tenho outro com passkey:** entre pelo outro, abra Configurações, remova a passkey perdida (isso desconecta os outros aparelhos) e cadastre uma nova passkey.
 2. **Perdi todas as passkeys:** use um **código de recuperação** na tela de entrada (cada código vale uma vez). Ele permite cadastrar uma nova passkey; depois gere novos códigos em Configurações e guarde-os fora dos aparelhos.
 3. **Perdi passkeys e códigos:** não há atalho (por desenho, sem senha e sem e-mail). Nunca recrie a conta: isso apagaria o vínculo com seus dados. Reúna os dois itens de segurança (aparelho antigo, gerenciador de senhas, impressão dos códigos) antes de qualquer outra ação.
 4. **Nunca mude** o endereço `workers.dev`, o `RP_ID` ou a origem: as passkeys são ligadas a eles e deixariam de funcionar.

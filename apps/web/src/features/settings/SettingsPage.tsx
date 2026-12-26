@@ -146,7 +146,11 @@ export function SettingsPage({ account, onSignOut, onAccountRefresh }: SettingsP
   }
 
   async function handleRemove(passkeyId: string): Promise<void> {
-    if (!window.confirm('Remover esta passkey? Você precisará de outra passkey para entrar.'))
+    if (
+      !window.confirm(
+        'Remover esta passkey? Você precisará de outra passkey para entrar, e os outros aparelhos conectados serão desconectados.',
+      )
+    )
       return;
     setSensitiveBusy(true);
     setError(null);

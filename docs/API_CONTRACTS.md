@@ -144,7 +144,7 @@ Fluxo com passkeys (WebAuthn). Desafios têm ≥ 16 bytes, TTL de 10 minutos e u
 | POST | `/auth/passkeys/add/options` | sessão + reauth recente | Inicia cadastro de nova passkey |
 | POST | `/auth/passkeys/add/verify` | sessão + reauth recente | Confirma cadastro de nova passkey |
 | PATCH | `/auth/passkeys/:id` | sessão + reauth recente | Renomeia passkey |
-| DELETE | `/auth/passkeys/:id` | sessão + reauth recente | Remove passkey (bloqueia última sem recovery disponível) |
+| DELETE | `/auth/passkeys/:id` | sessão + reauth recente | Remove passkey (bloqueia última sem recovery disponível) e encerra as outras sessões |
 | GET | `/auth/recovery/status` | sessão | Estado de códigos e rotação pendente |
 | POST | `/auth/recovery/regenerate/prepare` | sessão + reauth recente | Gera novos códigos (rotação two-phase) |
 | POST | `/auth/recovery/regenerate/confirm` | sessão + reauth recente | Confirma rotação; invalida antigos |
