@@ -2,6 +2,9 @@
 
 Documento vivo: é a fonte de verdade do "onde estamos". O registro de cada entrega fica na descrição do PR correspondente.
 
+## Fase atual: manutenção (desde 2026-12-26)
+O projeto só recebe correções de **segurança**, **perda de dados** ou **bloqueio de login**. Nenhuma funcionalidade nova está planejada; as que faltavam estão em "Ideias futuras", sem compromisso.
+
 ## Produção (verificado por smoke test; sem escrita de dados)
 - URL: `https://personal-os.imathscc.workers.dev` (Worker `personal-os`; a URL é o `RP_ID` das passkeys e não muda).
 - Versão: `dd5ee2ed-6eeb-4d82-8050-3a2aa64f4247` (commit `4851e4b`). Histórico e rollback de cada versão: `docs/operations/PRODUCTION_RELEASE_PLAN_D2.md` §6.
@@ -29,13 +32,17 @@ Documento vivo: é a fonte de verdade do "onde estamos". O registro de cada entr
 
 ## Pendências conhecidas
 - **Validação física** (2026-12-23, relato do proprietário, execução manual do roteiro em computador e celular reais): acesso por passkey no computador e no celular, reautenticação, barra inferior, login por QR, uso diário (Hoje e revisão), finanças, treino e saúde pelo caderninho, leitura, carreira, exportação CSV/JSON e persistência após sair e entrar foram reportados como corretos. Não houve captura de evidências (prints, vídeo) nem medições; o leitor de tela (TalkBack) não consta como testado.
-- **Entrega 3 restante:** integração com o vault Obsidian do AEGIS. **Entrega 4** (tendências, projeções, recomendações) ainda não iniciada.
-- Histórico de carga por exercício: aguarda semanas de treinos registrados.
-- Captura unificada (um campo que vira tarefa/observação/nota): depende de decisão de produto.
-- Painel de contexto e linha do tempo: exigem endpoint novo.
-- Modo offline com dados: decisão de privacidade do proprietário (hoje nenhuma resposta da API é guardada no aparelho; a exceção é a reflexão diária, um rascunho no `localStorage` do navegador, apagado ao sair ou quando a sessão expira).
-- Opcional: prefixo `__Host-` nos cookies `pos_csrf`/`pos_vid`; renomear pacotes `@personal-os/*` para `@aegis/*`; limpeza de branches antigas (preservar até decisão explícita).
+- Sem modo offline com dados (hoje nenhuma resposta da API é guardada no aparelho; a exceção é a reflexão diária, um rascunho no `localStorage` do navegador, apagado ao sair ou quando a sessão expira).
 - Decisões de produto registradas como aceitas: contador de passkey em anomalia só audita; Google/QR/e-mail de login descartados (PR #17 fechado, branch preservada).
+
+## Ideias futuras (sem compromisso)
+- Integração com um vault Obsidian do AEGIS (restante da Entrega 3).
+- Tendências, projeções e recomendações explicáveis (Entrega 4, não iniciada).
+- Histórico de carga por exercício.
+- Captura unificada: um campo que vira tarefa, observação ou nota.
+- Painel de contexto e linha do tempo (exigem endpoint novo).
+- Modo offline com dados (depende de decisão de privacidade).
+- Prefixo `__Host-` nos cookies `pos_csrf`/`pos_vid`; renomear pacotes `@personal-os/*` para `@aegis/*`; limpeza de branches antigas (preservar até decisão explícita).
 
 ## Autorizações vigentes (proprietário)
 Commits, merge e deploy neste projeto sem pedido prévio. Continuam exigindo autorização específica: migrations remotas, escrita/alteração de dados de produção, secrets, DNS/domínio, `RP_ID`/Origin. Custo sempre R$ 0.

@@ -25,6 +25,7 @@ As telas usam dados fictícios. A [instância em produção](https://personal-os
 - **CSRF em camadas.** Toda mutação exige origem permitida, `Content-Type: application/json` e token assinado vinculado à sessão. [`csrf.ts`](apps/api/src/middleware/csrf.ts)
 - **Auditoria que não se reescreve.** Triggers no banco bloqueiam `UPDATE` e `DELETE` em `audit_log`. [ADR-0007](docs/decisions/0007-auditoria-e-historico.md)
 - **Repetição segura.** Criações nos módulos de dados usam `Idempotency-Key`; a maioria das edições de entidades versionadas usa `If-Match`. [ADR-0013](docs/decisions/0013-modelo-central-estudos.md) e [ADR-0006](docs/decisions/0006-contratos-de-api.md)
+- **Edições simultâneas.** Quando duas edições versionadas partem da mesma versão, a que perde a corrida recebe `409` e nada dela é gravado: o lote inteiro é desfeito. [`idempotency.ts`](apps/api/src/modules/operations/idempotency.ts)
 - **Cálculos determinísticos.** Nenhum número oficial depende de LLM ([ADR-0009](docs/decisions/0009-ia-desacoplada.md)), e a falta de dado aparece como falta, não como zero ([`intelligence.ts`](packages/domain/src/intelligence.ts)).
 
 ## Arquitetura
@@ -90,3 +91,7 @@ Defini o objetivo e as restrições do produto, como custo zero e um único usu�
 ## Documentação
 
 [Estado atual](docs/STATUS.md) · [Desenvolvimento](docs/DEVELOPMENT.md) · [Arquitetura](docs/ARCHITECTURE.md) · [Segurança](docs/SECURITY.md) · [Modelo de dados](docs/DATA_MODEL.md) · [API](docs/API_CONTRACTS.md) · [Decisões](docs/decisions/README.md)
+
+## Licença
+
+Distribuído sob a [licença MIT](LICENSE).
