@@ -534,6 +534,8 @@ export async function supersedeObservation(
     return {
       status: 200,
       bodyJson: envelope(ctx.requestId, replacement),
+      // Índice 1 = vínculo da original: só a primeira correção pode criá-lo.
+      assertChangedAt: [1],
       statements: [
         // A FK `superseded_by` é imediata: a substituição precisa existir antes
         // do vínculo. O trigger `metric_observations_supersede_once` aborta uma
@@ -606,6 +608,7 @@ export async function softDeleteSession(
         deleted: true,
         version: expectedVersion + 1,
       }),
+      assertChangedAt: [0],
       statements: [
         softDeleteSessionStatement({
           id: sessionId,

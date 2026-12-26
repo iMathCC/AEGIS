@@ -290,6 +290,7 @@ export async function recordAdaptationDecision(
       return {
         status: 200 as const,
         bodyJson: envelope(ctx.requestId, record),
+        assertChangedAt: [0],
         statements: [
           sql`UPDATE adaptation_decisions SET
             action = ${action}, status = ${status}, note = ${note}, proposal_kind = ${proposal.kind},

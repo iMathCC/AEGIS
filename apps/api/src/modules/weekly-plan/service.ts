@@ -290,22 +290,19 @@ export async function saveWeeklyPlan(
         );
       });
       statements.push(
-        auditStatement(
-          {
-            entityType: 'weekly_plan',
-            entityId: planId,
-            action: existing === undefined ? 'create' : 'update',
-            actorType: 'user',
-            actorId: ctx.subject,
-            ...(existing === undefined
-              ? {}
-              : { beforeJson: JSON.stringify({ version: existing.version }) }),
-            afterJson: JSON.stringify({ weekStart, taskIds, version }),
-            requestId: ctx.requestId,
-            ipHash: ctx.ipHash,
-          },
-          existing !== undefined,
-        ),
+        auditStatement({
+          entityType: 'weekly_plan',
+          entityId: planId,
+          action: existing === undefined ? 'create' : 'update',
+          actorType: 'user',
+          actorId: ctx.subject,
+          ...(existing === undefined
+            ? {}
+            : { beforeJson: JSON.stringify({ version: existing.version }) }),
+          afterJson: JSON.stringify({ weekStart, taskIds, version }),
+          requestId: ctx.requestId,
+          ipHash: ctx.ipHash,
+        }),
       );
       const dto = buildDto(
         weekStart,
@@ -319,6 +316,7 @@ export async function saveWeeklyPlan(
       return {
         status: existing === undefined ? (201 as const) : (200 as const),
         bodyJson: envelope(ctx.requestId, dto),
+        ...(existing === undefined ? {} : { assertChangedAt: [0] }),
         statements,
       };
     },

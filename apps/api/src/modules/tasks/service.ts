@@ -770,6 +770,7 @@ export async function updateTask(
             today: todayFor(ctx),
           }),
         ),
+        assertChangedAt: [0],
         statements: [
           updateTaskStatement({
             id,
@@ -779,20 +780,17 @@ export async function updateTask(
             opId,
             now,
           }),
-          auditStatement(
-            {
-              entityType: 'task',
-              entityId: id,
-              action: 'update',
-              actorType: 'user',
-              actorId: ctx.subject,
-              beforeJson: JSON.stringify(taskSnapshot(snapshot)),
-              afterJson: JSON.stringify(taskSnapshot(after)),
-              requestId: ctx.requestId,
-              ipHash: ctx.ipHash,
-            },
-            true,
-          ),
+          auditStatement({
+            entityType: 'task',
+            entityId: id,
+            action: 'update',
+            actorType: 'user',
+            actorId: ctx.subject,
+            beforeJson: JSON.stringify(taskSnapshot(snapshot)),
+            afterJson: JSON.stringify(taskSnapshot(after)),
+            requestId: ctx.requestId,
+            ipHash: ctx.ipHash,
+          }),
         ],
       };
     },
@@ -838,6 +836,7 @@ export async function completeTask(
             today: todayFor(ctx),
           }),
         ),
+        assertChangedAt: [0],
         statements: [
           completeTaskStatement({
             id,
@@ -846,20 +845,17 @@ export async function completeTask(
             opId,
             now,
           }),
-          auditStatement(
-            {
-              entityType: 'task',
-              entityId: id,
-              action: 'update',
-              actorType: 'user',
-              actorId: ctx.subject,
-              beforeJson: JSON.stringify(taskSnapshot(snapshot)),
-              afterJson: JSON.stringify(taskSnapshot(after)),
-              requestId: ctx.requestId,
-              ipHash: ctx.ipHash,
-            },
-            true,
-          ),
+          auditStatement({
+            entityType: 'task',
+            entityId: id,
+            action: 'update',
+            actorType: 'user',
+            actorId: ctx.subject,
+            beforeJson: JSON.stringify(taskSnapshot(snapshot)),
+            afterJson: JSON.stringify(taskSnapshot(after)),
+            requestId: ctx.requestId,
+            ipHash: ctx.ipHash,
+          }),
         ],
       };
     },
@@ -917,6 +913,7 @@ export async function setTaskDependencies(
               status: graph.statusById.get(from) ?? 'todo',
             })),
         } satisfies TaskDetailDto),
+        assertChangedAt: [1 + edges.length],
         statements: [
           deleteDependenciesStatement({ taskId: id, expectedVersion: snapshot.version }),
           ...edges.map(([, dependsOnTaskId]) =>
@@ -929,26 +926,23 @@ export async function setTaskDependencies(
             }),
           ),
           bumpTaskVersionStatement({ id, expectedVersion: snapshot.version, opId, now }),
-          auditStatement(
-            {
-              entityType: 'task',
-              entityId: id,
-              action: 'update',
-              actorType: 'user',
-              actorId: ctx.subject,
-              beforeJson: JSON.stringify({
-                ...taskSnapshot(snapshot),
-                ...dependenciesSnapshot(currentDependencies),
-              }),
-              afterJson: JSON.stringify({
-                ...taskSnapshot(after),
-                ...dependenciesSnapshot(input.dependencyIds),
-              }),
-              requestId: ctx.requestId,
-              ipHash: ctx.ipHash,
-            },
-            true,
-          ),
+          auditStatement({
+            entityType: 'task',
+            entityId: id,
+            action: 'update',
+            actorType: 'user',
+            actorId: ctx.subject,
+            beforeJson: JSON.stringify({
+              ...taskSnapshot(snapshot),
+              ...dependenciesSnapshot(currentDependencies),
+            }),
+            afterJson: JSON.stringify({
+              ...taskSnapshot(after),
+              ...dependenciesSnapshot(input.dependencyIds),
+            }),
+            requestId: ctx.requestId,
+            ipHash: ctx.ipHash,
+          }),
         ],
       };
     },
@@ -974,22 +968,20 @@ export async function deleteTask(
       return {
         status: 200 as const,
         bodyJson: envelope(ctx.requestId, { deleted: true }),
+        assertChangedAt: [0],
         statements: [
           softDeleteTaskStatement({ id, expectedVersion: snapshot.version, opId, now }),
-          auditStatement(
-            {
-              entityType: 'task',
-              entityId: id,
-              action: 'delete',
-              actorType: 'user',
-              actorId: ctx.subject,
-              beforeJson: JSON.stringify(taskSnapshot(snapshot)),
-              afterJson: JSON.stringify(taskSnapshot(after)),
-              requestId: ctx.requestId,
-              ipHash: ctx.ipHash,
-            },
-            true,
-          ),
+          auditStatement({
+            entityType: 'task',
+            entityId: id,
+            action: 'delete',
+            actorType: 'user',
+            actorId: ctx.subject,
+            beforeJson: JSON.stringify(taskSnapshot(snapshot)),
+            afterJson: JSON.stringify(taskSnapshot(after)),
+            requestId: ctx.requestId,
+            ipHash: ctx.ipHash,
+          }),
         ],
       };
     },

@@ -786,6 +786,7 @@ export async function updateGoal(
       return {
         status: 200 as const,
         bodyJson: envelope(ctx.requestId, dto),
+        assertChangedAt: [0],
         statements: [
           updateGoalStatement({
             id,
@@ -794,20 +795,17 @@ export async function updateGoal(
             opId,
             now,
           }),
-          auditStatement(
-            {
-              entityType: 'goal',
-              entityId: id,
-              action: 'update',
-              actorType: 'user',
-              actorId: ctx.subject,
-              beforeJson: JSON.stringify(goalAuditSnapshot(snapshot)),
-              afterJson: JSON.stringify(goalAuditSnapshot(after)),
-              requestId: ctx.requestId,
-              ipHash: ctx.ipHash,
-            },
-            true,
-          ),
+          auditStatement({
+            entityType: 'goal',
+            entityId: id,
+            action: 'update',
+            actorType: 'user',
+            actorId: ctx.subject,
+            beforeJson: JSON.stringify(goalAuditSnapshot(snapshot)),
+            afterJson: JSON.stringify(goalAuditSnapshot(after)),
+            requestId: ctx.requestId,
+            ipHash: ctx.ipHash,
+          }),
         ],
       };
     },
@@ -880,22 +878,20 @@ async function mutateGoalStatus(
       return {
         status: 200 as const,
         bodyJson: envelope(ctx.requestId, dto),
+        assertChangedAt: [0],
         statements: [
           statement,
-          auditStatement(
-            {
-              entityType: 'goal',
-              entityId: id,
-              action: 'update',
-              actorType: 'user',
-              actorId: ctx.subject,
-              beforeJson: JSON.stringify(goalAuditSnapshot(snapshot)),
-              afterJson: JSON.stringify(goalAuditSnapshot(after)),
-              requestId: ctx.requestId,
-              ipHash: ctx.ipHash,
-            },
-            true,
-          ),
+          auditStatement({
+            entityType: 'goal',
+            entityId: id,
+            action: 'update',
+            actorType: 'user',
+            actorId: ctx.subject,
+            beforeJson: JSON.stringify(goalAuditSnapshot(snapshot)),
+            afterJson: JSON.stringify(goalAuditSnapshot(after)),
+            requestId: ctx.requestId,
+            ipHash: ctx.ipHash,
+          }),
         ],
       };
     },
@@ -961,6 +957,7 @@ export async function updateGoalProgress(
       return {
         status: 200 as const,
         bodyJson: envelope(ctx.requestId, dto),
+        assertChangedAt: [0],
         statements: [
           updateGoalStatement({
             id,
@@ -969,20 +966,17 @@ export async function updateGoalProgress(
             opId,
             now,
           }),
-          auditStatement(
-            {
-              entityType: 'goal',
-              entityId: id,
-              action: 'update',
-              actorType: 'user',
-              actorId: ctx.subject,
-              beforeJson: JSON.stringify(goalAuditSnapshot(snapshot)),
-              afterJson: JSON.stringify(goalAuditSnapshot(after)),
-              requestId: ctx.requestId,
-              ipHash: ctx.ipHash,
-            },
-            true,
-          ),
+          auditStatement({
+            entityType: 'goal',
+            entityId: id,
+            action: 'update',
+            actorType: 'user',
+            actorId: ctx.subject,
+            beforeJson: JSON.stringify(goalAuditSnapshot(snapshot)),
+            afterJson: JSON.stringify(goalAuditSnapshot(after)),
+            requestId: ctx.requestId,
+            ipHash: ctx.ipHash,
+          }),
         ],
       };
     },
@@ -1088,6 +1082,7 @@ export async function updateMilestone(
       return {
         status: 200 as const,
         bodyJson: envelope(ctx.requestId, milestoneToDto(after)),
+        assertChangedAt: [0],
         statements: [
           updateMilestoneStatement({
             id: milestoneId,
@@ -1100,20 +1095,17 @@ export async function updateMilestone(
             opId,
             now,
           }),
-          auditStatement(
-            {
-              entityType: 'goal_milestone',
-              entityId: milestoneId,
-              action: 'update',
-              actorType: 'user',
-              actorId: ctx.subject,
-              beforeJson: JSON.stringify(milestoneAuditSnapshot(snapshot)),
-              afterJson: JSON.stringify(milestoneAuditSnapshot(after)),
-              requestId: ctx.requestId,
-              ipHash: ctx.ipHash,
-            },
-            true,
-          ),
+          auditStatement({
+            entityType: 'goal_milestone',
+            entityId: milestoneId,
+            action: 'update',
+            actorType: 'user',
+            actorId: ctx.subject,
+            beforeJson: JSON.stringify(milestoneAuditSnapshot(snapshot)),
+            afterJson: JSON.stringify(milestoneAuditSnapshot(after)),
+            requestId: ctx.requestId,
+            ipHash: ctx.ipHash,
+          }),
         ],
       };
     },
