@@ -40,7 +40,6 @@ import {
   listMilestonesForGoals,
   listStudyGoalLinks,
   newId,
-  setGoalArchivedStatement,
   setGoalStatusStatement,
   updateGoalStatement,
   updateMilestoneStatement,
@@ -755,6 +754,7 @@ export async function updateGoal(
   expectedVersion: number | undefined,
 ): Promise<IdempotentResult> {
   const snapshot = await findGoalById(ctx.db, id);
+  let bundle = emptyBundle(defaultWindow(clockFor(ctx).today));
   return executeIdempotent(
     {
       ...mutationContext(ctx, request),
@@ -770,6 +770,7 @@ export async function updateGoal(
         ) {
           throw conflict('Já existe objetivo com este título na área.');
         }
+        bundle = await loadBundle(ctx, [{ ...row, ...next }], defaultWindow(clockFor(ctx).today));
       },
     },
     ({ opId, now }) => {
@@ -782,7 +783,7 @@ export async function updateGoal(
         updatedAt: now,
       };
       const clock = clockFor(ctx);
-      const dto = goalToDto(after, emptyBundle(defaultWindow(clock.today)), clock);
+      const dto = goalToDto(after, bundle, clock);
       return {
         status: 200 as const,
         bodyJson: envelope(ctx.requestId, dto),
@@ -831,6 +832,22 @@ function assertStatusTransition(row: GoalRow, kind: StatusKind): void {
   }
 }
 
+/** Estado final de cada transição: a única fonte para o banco, a resposta e a auditoria. */
+function nextStatus(
+  row: GoalRow,
+  kind: StatusKind,
+  now: string,
+): Pick<GoalRow, 'status' | 'achievedAt' | 'archivedAt'> {
+  switch (kind) {
+    case 'complete':
+      return { status: 'achieved', achievedAt: now, archivedAt: row.archivedAt };
+    case 'archive':
+      return { status: row.status, achievedAt: row.achievedAt, archivedAt: now };
+    case 'reopen':
+      return { status: 'active', achievedAt: null, archivedAt: null };
+  }
+}
+
 async function mutateGoalStatus(
   ctx: GoalsContext,
   request: MutatingRequest,
@@ -839,48 +856,40 @@ async function mutateGoalStatus(
   kind: StatusKind,
 ): Promise<IdempotentResult> {
   const snapshot = await findGoalById(ctx.db, id);
+  let bundle = emptyBundle(defaultWindow(clockFor(ctx).today));
   return executeIdempotent(
     {
       ...mutationContext(ctx, request),
       validate: async () => {
-        assertStatusTransition(await requireVersion(ctx, id, expectedVersion), kind);
+        const row = await requireVersion(ctx, id, expectedVersion);
+        assertStatusTransition(row, kind);
+        bundle = await loadBundle(ctx, [row], defaultWindow(clockFor(ctx).today));
       },
     },
     ({ opId, now }) => {
       if (snapshot === undefined) throw notFound('Objetivo não encontrado.');
       const after: GoalRow = {
         ...snapshot,
-        status: kind === 'complete' ? 'achieved' : 'active',
-        achievedAt: kind === 'complete' ? now : null,
-        archivedAt: kind === 'archive' ? now : null,
+        ...nextStatus(snapshot, kind, now),
         version: snapshot.version + 1,
         updatedAt: now,
       };
       const clock = clockFor(ctx);
-      const dto = goalToDto(after, emptyBundle(defaultWindow(clock.today)), clock);
-      const statement =
-        kind === 'archive'
-          ? setGoalArchivedStatement({
-              id,
-              expectedVersion: snapshot.version,
-              archivedAt: now,
-              opId,
-              now,
-            })
-          : setGoalStatusStatement({
-              id,
-              expectedVersion: snapshot.version,
-              status: after.status,
-              achievedAt: after.achievedAt,
-              opId,
-              now,
-            });
+      const dto = goalToDto(after, bundle, clock);
       return {
         status: 200 as const,
         bodyJson: envelope(ctx.requestId, dto),
         assertChangedAt: [0],
         statements: [
-          statement,
+          setGoalStatusStatement({
+            id,
+            expectedVersion: snapshot.version,
+            status: after.status,
+            achievedAt: after.achievedAt,
+            archivedAt: after.archivedAt,
+            opId,
+            now,
+          }),
           auditStatement({
             entityType: 'goal',
             entityId: id,
@@ -933,11 +942,13 @@ export async function updateGoalProgress(
   expectedVersion: number | undefined,
 ): Promise<IdempotentResult> {
   const snapshot = await findGoalById(ctx.db, id);
+  let bundle = emptyBundle(defaultWindow(clockFor(ctx).today));
   return executeIdempotent(
     {
       ...mutationContext(ctx, request),
       validate: async () => {
-        await requireVersion(ctx, id, expectedVersion);
+        const row = await requireVersion(ctx, id, expectedVersion);
+        bundle = await loadBundle(ctx, [row], defaultWindow(clockFor(ctx).today));
       },
     },
     ({ opId, now }) => {
@@ -953,7 +964,7 @@ export async function updateGoalProgress(
         updatedAt: now,
       };
       const clock = clockFor(ctx);
-      const dto = goalToDto(after, emptyBundle(defaultWindow(clock.today)), clock);
+      const dto = goalToDto(after, bundle, clock);
       return {
         status: 200 as const,
         bodyJson: envelope(ctx.requestId, dto),

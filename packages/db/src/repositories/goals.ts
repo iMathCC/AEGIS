@@ -318,25 +318,13 @@ export function setGoalStatusStatement(input: {
   expectedVersion: number;
   status: string;
   achievedAt: string | null;
-  opId: string;
-  now: string;
-}): SQL {
-  return sql`UPDATE goals SET
-    status = ${input.status}, achieved_at = ${input.achievedAt},
-    version = version + 1, updated_operation_id = ${input.opId}, updated_at = ${input.now}
-    WHERE id = ${input.id} AND version = ${input.expectedVersion} AND deleted_at IS NULL`;
-}
-
-export function setGoalArchivedStatement(input: {
-  id: string;
-  expectedVersion: number;
   archivedAt: string | null;
   opId: string;
   now: string;
 }): SQL {
   return sql`UPDATE goals SET
-    archived_at = ${input.archivedAt}, version = version + 1,
-    updated_operation_id = ${input.opId}, updated_at = ${input.now}
+    status = ${input.status}, achieved_at = ${input.achievedAt}, archived_at = ${input.archivedAt},
+    version = version + 1, updated_operation_id = ${input.opId}, updated_at = ${input.now}
     WHERE id = ${input.id} AND version = ${input.expectedVersion} AND deleted_at IS NULL`;
 }
 
