@@ -7,8 +7,12 @@ interface InstallPromptEvent extends Event {
   readonly userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
+interface PwaUpdatePromptProps {
+  readonly authenticated: boolean;
+}
+
 /** Registro explícito: nenhuma atualização de service worker acontece sem confirmação. */
-export function PwaUpdatePrompt() {
+export function PwaUpdatePrompt({ authenticated }: PwaUpdatePromptProps) {
   const [updateAvailable, setUpdateAvailable] = useState(false);
   const [updateDismissed, setUpdateDismissed] = useState(false);
   const [installEvent, setInstallEvent] = useState<InstallPromptEvent | null>(null);
@@ -47,6 +51,7 @@ export function PwaUpdatePrompt() {
 
   return (
     <PwaPromptView
+      authenticated={authenticated}
       updateAvailable={updateAvailable}
       canInstall={installEvent !== null}
       updateDismissed={updateDismissed}

@@ -1,10 +1,10 @@
-# AEGIS — estado atual (2026-12-25)
+# AEGIS — estado atual (2026-12-26)
 
 Documento vivo: é a fonte de verdade do "onde estamos". Os documentos de entrega antigos (`docs/quality/DELIVERY_*`, `docs/autonomous/*`) são históricos e mantêm o contexto da época.
 
 ## Produção (verificado por smoke test; sem escrita de dados)
 - URL: `https://personal-os.imathscc.workers.dev` (Worker `personal-os`; a URL é o `RP_ID` das passkeys e não muda).
-- Versão: `7b17382c-b6d1-4aca-8cea-6745da6c50ba` (commit `ef7a905`). Histórico e rollback de cada versão: `docs/operations/PRODUCTION_RELEASE_PLAN_D2.md` §6.
+- Versão: `07584f2e-111d-46a2-9393-65d32fe6bed7` (commit `fac93d0`). Histórico e rollback de cada versão: `docs/operations/PRODUCTION_RELEASE_PLAN_D2.md` §6.
 - Banco: migrations 0000–0017 aplicadas em produção. Nenhuma pendente.
 - Custo recorrente: **R$ 0** (somente plano gratuito da Cloudflare; GitHub gratuito, repositório público).
 
