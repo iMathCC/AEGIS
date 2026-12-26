@@ -298,3 +298,24 @@ Nenhuma etapa contrata serviço. Limites a observar no plano Free: D1 (leituras/
 - **Registros pessoais:** `PUT` e `DELETE` de registro ativo exigem `If-Match`; as telas de carreira e leitura avisam no 409 e mantêm o que foi digitado.
 - **CSRF:** a falha de token usa `CSRF_TOKEN_INVALID`, e o cliente repete a requisição uma única vez com um token novo. Abas com a versão anterior da PWA só têm o comportamento novo depois de atualizar.
 - Smoke: `/`, `/hoje`, `/configuracoes` e `/planejamento` 200, health 200 com `db: ok`, `auth/me`, `export/manifest`, `tasks`, `planning/dashboard`, `planning/cycles` e `planning/vision` 401. Bundle `index-CI91ELwg.js` igual ao build local. Os fluxos corrigidos foram verificados em testes, não com a conta real.
+
+### 6.41 Trigésimo nono deploy: navegador real na lista de sessões e migration 0018 (2026-12-26)
+
+- Commit `c5bdd82` (PR #121; CI, CodeQL e E2E verdes). **Versão: `c02db15c-0663-4b91-b28f-605a0bf2aa76`.** Rollback: `db97c24b-d902-40df-9d1e-c83964ab6cf6` (o código anterior ignora a coluna nova).
+- **Migration 0018 (aditiva, coluna anulável em `sessions`) aplicada com autorização explícita do proprietário**, antes do merge. Backup `prod-backup-20261226-pre0018` fora do repositório (`data.sql` SHA-256 `17661d7e282678debc432972b5ccd973e468d93f0a231ebcaa06c8302900580f`), rodado sem `--pre-migration`, que é específica da 0016. Bookmark do Time Travel anotado junto do backup: é a proteção de `sessions`, que fica fora do backup.
+- Conferido depois: contagens iguais (só `d1_migrations`, de 18 para 19), `foreign_key_check` vazio, `quick_check` ok, 13 gatilhos presentes e a coluna nula nas 8 sessões existentes, que só mostram o navegador depois de um novo login.
+- Smoke: páginas 200, health 200 com `db: ok`, rotas protegidas 401, bundle `index-CI91ELwg.js` igual ao build local.
+
+### 6.42 Quadragésimo deploy: edição da visão (2026-12-26)
+
+- Commit `822bf28` (PR #122; CI, CodeQL e E2E verdes). **Versão: `4864a658-b4e2-46fa-bce8-ea3318c49d6b`.** Rollback: `c02db15c-0663-4b91-b28f-605a0bf2aa76`. Sem migration, sem mudança de secrets.
+- **Visão:** o `If-Match` é comparado com a versão que a API devolve; antes, a segunda edição dava sempre 409. A tela Estratégia deixou de quebrar quando existe uma visão salva.
+- **Adaptação:** a tela envia a versão real da decisão, e mudar uma decisão já tomada volta a funcionar.
+- Smoke: `/`, `/hoje`, `/configuracoes`, `/planejamento`, `/estrategia` e `/adaptacao` 200, health 200 com `db: ok`, oito rotas protegidas 401, bundle `index-BIeL3VSn.js` igual ao build local. Os fluxos foram verificados em testes, não com a conta real.
+
+### 6.43 Quadragésimo primeiro deploy: edições simultâneas nos demais módulos (2026-12-26)
+
+- Commit `4851e4b` (PR #123; CI, CodeQL e E2E verdes). **Versão: `dd5ee2ed-6eeb-4d82-8050-3a2aa64f4247`.** Rollback: `4864a658-b4e2-46fa-bce8-ea3318c49d6b`. Sem migration, sem mudança de secrets.
+- Metas, projetos, tarefas, plano semanal, orçamento, revisão semanal, alertas, adaptação, estudos e áreas da vida: quem perde a corrida entre duas edições recebe 409 e nada muda no banco. Antes recebia 200; no plano semanal trocava as tarefas da edição vencedora, e nas áreas da vida deixava dois registros ativos.
+- Limitação: validações que leem outras linhas (por exemplo, arquivar uma conta enquanto um lançamento é criado nela) ainda têm essa janela.
+- Smoke: mesmas páginas e rotas do 6.42, com os mesmos resultados. Bundle `index-BIeL3VSn.js` igual ao build local (a mudança é só da API).
