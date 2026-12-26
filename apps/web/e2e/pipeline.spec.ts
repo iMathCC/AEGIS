@@ -130,7 +130,7 @@ test.describe('Carreira e leitura — oportunidades e meta semanal', () => {
       }),
     );
     await save();
-    await expect(page.getByRole('alert')).toContainText('não foram alterados');
+    await expect(page.getByRole('alert')).toContainText('não grava em dobro');
     await page.unroute(pattern);
 
     // Sem a falha injetada, a mesma tela grava normalmente.

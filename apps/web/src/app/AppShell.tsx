@@ -19,6 +19,7 @@ import { CommandPalette } from './CommandPalette';
 import { nextFocusTarget } from './focus-trap';
 
 interface AppShellProps {
+  suspended?: boolean;
   user: UserDto;
   children: ReactNode;
   onSignOut: () => Promise<void>;
@@ -120,9 +121,12 @@ function NavigationLinks({
   );
 }
 
-export function AppShell({ user, children, onSignOut }: AppShellProps) {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [paletteOpen, setPaletteOpen] = useState(false);
+export function AppShell({ user, children, suspended = false, onSignOut }: AppShellProps) {
+  const [menuRequested, setMenuOpen] = useState(false);
+  const [paletteRequested, setPaletteOpen] = useState(false);
+  // Suspenso (sessão expirada): nenhum modal pode prender o foco por cima do login.
+  const menuOpen = menuRequested && !suspended;
+  const paletteOpen = paletteRequested && !suspended;
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
   const location = useLocation();
@@ -148,6 +152,7 @@ export function AppShell({ user, children, onSignOut }: AppShellProps) {
 
   // Ctrl/Cmd+K abre a paleta de comandos de qualquer tela.
   useEffect(() => {
+    if (suspended) return;
     const onKey = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
@@ -156,7 +161,7 @@ export function AppShell({ user, children, onSignOut }: AppShellProps) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [suspended]);
 
   const closeMenu = useCallback(() => {
     setMenuOpen(false);

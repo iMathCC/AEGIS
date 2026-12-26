@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import type { PlanPriority } from '@personal-os/shared';
 import { Button } from '@/components/ui/button';
@@ -51,12 +51,19 @@ export function QuickCapture({ today, timezone, projects, goals, onCreated }: Qu
     topic: '',
     durationMinutes: '',
   });
+  // Instante da tentativa: só muda com o rascunho, para o reenvio ter o mesmo conteúdo.
+  const studyAt = useRef<Date | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   function updateTask<K extends keyof QuickTaskDraft>(key: K, value: QuickTaskDraft[K]): void {
     setTaskDraft((current) => ({ ...current, [key]: value }));
+  }
+
+  function updateStudy(key: keyof QuickStudyDraft, value: string): void {
+    studyAt.current = null;
+    setStudyDraft((current) => ({ ...current, [key]: value }));
   }
 
   async function submitTask(event: FormEvent<HTMLFormElement>): Promise<void> {
@@ -85,7 +92,7 @@ export function QuickCapture({ today, timezone, projects, goals, onCreated }: Qu
     event.preventDefault();
     setError(null);
     setMessage(null);
-    const parsed = buildQuickStudyInput(studyDraft, timezone, new Date());
+    const parsed = buildQuickStudyInput(studyDraft, timezone, (studyAt.current ??= new Date()));
     if (!parsed.ok) {
       setError(`Sessão não registrada: ${parsed.error}`);
       return;
@@ -93,6 +100,7 @@ export function QuickCapture({ today, timezone, projects, goals, onCreated }: Qu
     setBusy(true);
     try {
       await studiesApi.createSession(parsed.value, crypto.randomUUID());
+      studyAt.current = null;
       setStudyDraft({ topic: '', durationMinutes: '' });
       setMessage('Sessão de estudo registrada no fuso da conta.');
       onCreated();
@@ -220,9 +228,7 @@ export function QuickCapture({ today, timezone, projects, goals, onCreated }: Qu
             required
             maxLength={192}
             value={studyDraft.topic}
-            onChange={(event) =>
-              setStudyDraft((current) => ({ ...current, topic: event.target.value }))
-            }
+            onChange={(event) => updateStudy('topic', event.target.value)}
             className={FIELD_CLASS}
           />
         </label>
@@ -235,9 +241,7 @@ export function QuickCapture({ today, timezone, projects, goals, onCreated }: Qu
             max={1440}
             inputMode="numeric"
             value={studyDraft.durationMinutes}
-            onChange={(event) =>
-              setStudyDraft((current) => ({ ...current, durationMinutes: event.target.value }))
-            }
+            onChange={(event) => updateStudy('durationMinutes', event.target.value)}
             className={FIELD_CLASS}
           />
         </label>

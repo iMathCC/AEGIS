@@ -13,8 +13,8 @@ describe('mensagens de falha ao usuário', () => {
     expect(text).toContain('Aguarde');
     expect(text).not.toContain('RATE_LIMITED');
   });
-  it('erro do servidor tranquiliza sobre os dados', () => {
-    expect(failureMessage(new ApiError(503, 'INTERNAL', 'x'))).toContain('não foram alterados');
+  it('erro do servidor não afirma o que não sabe: diz que repetir é seguro', () => {
+    expect(failureMessage(new ApiError(503, 'INTERNAL', 'x'))).toContain('não grava em dobro');
   });
   it('falta de rede (TypeError do fetch) fica em português', () => {
     expect(failureMessage(new TypeError('Failed to fetch'))).toContain('Sem conexão');
