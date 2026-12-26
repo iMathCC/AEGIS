@@ -32,7 +32,7 @@ import type {
   UpdateProjectBody,
   UpdateProjectMilestoneBody,
 } from '@personal-os/shared';
-import { executeIdempotent, type IdempotentResult } from '../operations/idempotency';
+import { executeIdempotent, findReplay, type IdempotentResult } from '../operations/idempotency';
 
 const MANUAL_SOURCE_ID = 'src_manual';
 const DEFAULT_LIMIT = 50;
@@ -361,8 +361,8 @@ async function listProjectRows(
   if (query.cursor !== undefined) {
     const cursor = parseProjectCursor(query.cursor, query.status);
     conditions.push(
-      sql`${projects.createdAt} < ${cursor.createdAt}
-        OR (${projects.createdAt} = ${cursor.createdAt} AND ${projects.id} < ${cursor.id})`,
+      sql`(${projects.createdAt} < ${cursor.createdAt}
+        OR (${projects.createdAt} = ${cursor.createdAt} AND ${projects.id} < ${cursor.id}))`,
     );
   }
   return ctx.db
@@ -789,6 +789,8 @@ export async function deleteProject(
   id: string,
   expectedVersion: number | undefined,
 ): Promise<IdempotentResult> {
+  const replayed = await findReplay(mutationContext(ctx, request));
+  if (replayed !== null) return replayed;
   const snapshot = await projectOr404(ctx, id);
   return executeIdempotent(
     {

@@ -54,7 +54,7 @@ export async function loadPrioritizationRows(
     SELECT p.id AS "id", p.title AS "title", p.priority AS "declaredPriority",
       (SELECT MAX(s.importance) FROM project_goals pg JOIN strategic_goals s ON s.goal_id = pg.goal_id WHERE pg.project_id = p.id) AS "importance",
       p.target_date AS "dueDate", NULL AS "progressPercent",
-      (SELECT COUNT(*) FROM task_dependencies td JOIN tasks t ON t.id = td.task_id WHERE t.project_id = p.id AND t.deleted_at IS NULL) AS "pendingDependencies",
+      (SELECT COUNT(*) FROM task_dependencies td JOIN tasks t ON t.id = td.task_id JOIN tasks dep ON dep.id = td.depends_on_task_id WHERE t.project_id = p.id AND t.deleted_at IS NULL AND dep.deleted_at IS NULL) AS "pendingDependencies",
       (SELECT SUM(t.estimate_minutes) FROM tasks t WHERE t.project_id = p.id AND t.deleted_at IS NULL AND t.status NOT IN ('completed','cancelled')) AS "minutes",
       (SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id AND t.status = 'blocked' AND t.deleted_at IS NULL) AS "risk",
       COALESCE((SELECT MAX(s.importance) FROM project_goals pg JOIN strategic_goals s ON s.goal_id = pg.goal_id WHERE pg.project_id = p.id), 1) AS "contribution",

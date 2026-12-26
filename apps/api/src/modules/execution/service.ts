@@ -160,7 +160,11 @@ export async function getExecutionDashboard(
         dependencyId: taskDependencies.dependsOnTaskId,
       })
       .from(tasks)
-      .leftJoin(taskDependencies, sql`${taskDependencies.taskId} = ${tasks.id}`)
+      .leftJoin(
+        taskDependencies,
+        sql`${taskDependencies.taskId} = ${tasks.id} AND ${taskDependencies.dependsOnTaskId} IN (
+          SELECT live.id FROM tasks live WHERE live.deleted_at IS NULL)`,
+      )
       .where(and(...taskConditions))
       .orderBy(sql`${tasks.id} ASC, ${taskDependencies.dependsOnTaskId} ASC`)
       .limit(TASK_JOIN_LIMIT + 1),

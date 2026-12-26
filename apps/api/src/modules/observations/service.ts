@@ -36,7 +36,7 @@ import type {
   ObservationSummaryQuery,
   PersonalObservationDto,
 } from '@personal-os/shared';
-import { executeIdempotent, type IdempotentResult } from '../operations/idempotency';
+import { executeIdempotent, findReplay, type IdempotentResult } from '../operations/idempotency';
 
 const MANUAL_SOURCE_ID = 'src_manual';
 
@@ -257,6 +257,8 @@ export async function correctObservation(
   input: CorrectPersonalObservationRequest,
   ifMatchVersion: number | undefined,
 ): Promise<IdempotentResult> {
+  const replayed = await findReplay(mutationContext(ctx, request));
+  if (replayed !== null) return replayed;
   const original = await findPersonalObservationById(ctx.db, id);
   if (original === undefined || original.deletedAt !== null)
     throw notFound('Observação não encontrada.');

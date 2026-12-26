@@ -452,7 +452,8 @@ async function gatherTasks(ctx: DecisionContext): Promise<readonly TaskRow[]> {
     SELECT t.id, t.status, t.priority, t.project_id, t.goal_id, t.due_date,
       t.estimate_minutes, COALESCE(t.updated_at, t.created_at) AS updated_at, t.completed_at,
       (SELECT group_concat(d.depends_on_task_id, ',') FROM task_dependencies d
-        WHERE d.task_id = t.id) AS dependency_ids
+        WHERE d.task_id = t.id
+          AND d.depends_on_task_id IN (SELECT id FROM tasks WHERE deleted_at IS NULL)) AS dependency_ids
     FROM tasks t
     WHERE t.deleted_at IS NULL
     ORDER BY COALESCE(t.updated_at, t.created_at) DESC
