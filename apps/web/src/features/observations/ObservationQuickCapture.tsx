@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
+import { newIdempotencyKey } from '@/lib/idempotency';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/icons';
@@ -35,7 +36,8 @@ export function ObservationQuickCapture({
     relatedTaskId: '',
     confidence: '',
   });
-  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
+  // Instante da tentativa: só muda com o rascunho, para o reenvio ter o mesmo conteúdo.
+  const observedAt = useRef<Date | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -44,6 +46,7 @@ export function ObservationQuickCapture({
     key: K,
     value: QuickObservationDraft[K],
   ): void {
+    observedAt.current = null;
     setDraft((current) => ({ ...current, [key]: value }));
   }
 
@@ -51,15 +54,15 @@ export function ObservationQuickCapture({
     event.preventDefault();
     setError(null);
     setMessage(null);
-    const parsed = buildQuickObservationInput(draft, timezone, new Date());
+    const parsed = buildQuickObservationInput(draft, timezone, (observedAt.current ??= new Date()));
     if (!parsed.ok) {
       setError(`Observação não registrada: ${parsed.error}`);
       return;
     }
     setBusy(true);
     try {
-      await observationsApi.create(parsed.value, idempotencyKey);
-      setIdempotencyKey(crypto.randomUUID());
+      await observationsApi.create(parsed.value, newIdempotencyKey());
+      observedAt.current = null;
       setDraft({
         kind: 'executed',
         title: '',
@@ -70,7 +73,6 @@ export function ObservationQuickCapture({
       setMessage('Observação registrada com a data local da conta. O Cockpit foi atualizado.');
       onCreated();
     } catch (cause: unknown) {
-      setIdempotencyKey(crypto.randomUUID());
       setError(errorMessage(cause, 'Não foi possível registrar a observação.'));
     } finally {
       setBusy(false);

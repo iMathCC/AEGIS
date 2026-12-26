@@ -42,6 +42,10 @@ interface Option {
   label: string;
 }
 
+function newEvidenceId(): string {
+  return `note:${Date.now()}`;
+}
+
 function newKey(): string {
   return crypto.randomUUID();
 }
@@ -120,6 +124,7 @@ export function ObservationsPage({ account }: { account: AccountSummary }) {
   const [relatedProjectId, setRelatedProjectId] = useState('');
   const [relatedTaskId, setRelatedTaskId] = useState(linkedTaskId);
   const [evidenceLabel, setEvidenceLabel] = useState('');
+  const [evidenceId, setEvidenceId] = useState(newEvidenceId);
 
   const loadRefs = useCallback(async (signal: AbortSignal) => {
     const [areasRes, goalsRes, projectsRes, tasksRes] = await Promise.allSettled([
@@ -235,6 +240,7 @@ export function ObservationsPage({ account }: { account: AccountSummary }) {
   }
 
   function resetForm() {
+    setEvidenceId(newEvidenceId());
     setTitle('');
     setContent('');
     setValueNum('');
@@ -255,7 +261,7 @@ export function ObservationsPage({ account }: { account: AccountSummary }) {
     event.preventDefault();
     setMutation({ status: 'saving' });
     const evidence = evidenceLabel.trim()
-      ? [{ type: 'note', id: `note:${Date.now()}`, label: evidenceLabel.trim() }]
+      ? [{ type: 'note', id: evidenceId, label: evidenceLabel.trim() }]
       : [];
     try {
       if (editing) {

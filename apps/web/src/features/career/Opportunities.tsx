@@ -189,6 +189,8 @@ function OpportunityForm({
   const [nextStep, setNextStep] = useState(d?.nextStep ?? '');
   const [url, setUrl] = useState(d?.url ?? '');
   const [notes, setNotes] = useState(d?.notes ?? '');
+  // Identidade do registro novo: nasce com o formulário, não a cada clique em salvar.
+  const [recordKey] = useState(() => item?.key ?? crypto.randomUUID());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const orNull = (value: string) => (value.trim() === '' ? null : value.trim());
@@ -226,16 +228,10 @@ function OpportunityForm({
         url: orNull(url),
         notes: orNull(notes),
       };
-      await personalRecordsApi.save(
-        'opportunity',
-        item?.key ?? crypto.randomUUID(),
-        data,
-        crypto.randomUUID(),
-        version,
-      );
+      await personalRecordsApi.save('opportunity', recordKey, data, crypto.randomUUID(), version);
       onDone();
     } catch (cause) {
-      if (isConflict(cause) && item !== null) await conflicted(item.key);
+      if (isConflict(cause)) await conflicted(recordKey);
       else setError(failureMessage(cause));
     } finally {
       setBusy(false);

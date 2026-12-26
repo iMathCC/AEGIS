@@ -11,7 +11,9 @@ export type SessionState =
   | { status: 'loading' }
   | { status: 'anonymous' }
   | { status: 'error'; message: string }
-  | ({ status: 'authenticated' } & AccountSummary);
+  | ({ status: 'authenticated' } & AccountSummary)
+  /** A sessão caiu com a tela aberta: pede login sem descartar o que foi digitado. */
+  | ({ status: 'expired' } & AccountSummary);
 
 export interface SessionController {
   state: SessionState;
@@ -29,19 +31,25 @@ function failureMessage(error: unknown): string {
 export function useSession(): SessionController {
   const [state, setState] = useState<SessionState>({ status: 'loading' });
   const invalidated = useRef(false);
+  const expired = state.status === 'expired';
 
   // Uma única transição, mesmo com vários 401 simultâneos.
   const invalidate = useCallback(() => {
     if (invalidated.current) return;
     invalidated.current = true;
     void clearPrivateCaches();
-    setState({ status: 'anonymous' });
+    setState((current) =>
+      current.status === 'authenticated'
+        ? { ...current, status: 'expired' }
+        : { status: 'anonymous' },
+    );
   }, []);
 
   useEffect(() => subscribeToUnauthorized(invalidate), [invalidate]);
 
   const refresh = useCallback(async () => {
-    setState({ status: 'loading' });
+    // Depois de expirar, a tela segue montada até o login terminar.
+    if (!expired) setState({ status: 'loading' });
     try {
       const account = await authApi.me();
       invalidated.current = false;
@@ -49,11 +57,13 @@ export function useSession(): SessionController {
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         invalidate();
+      } else if (expired) {
+        throw error;
       } else {
         setState({ status: 'error', message: failureMessage(error) });
       }
     }
-  }, [invalidate]);
+  }, [expired, invalidate]);
 
   // O cookie HttpOnly não é legível pelo JS; a sessão só é conhecida após /auth/me.
   useEffect(() => {

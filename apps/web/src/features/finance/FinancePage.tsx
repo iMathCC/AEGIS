@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import type {
   FinanceAccountDto,
   FinanceCategoryDto,
@@ -502,6 +502,8 @@ function Onboarding({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const accountSaved = useRef(false);
+
   async function start(event: FormEvent) {
     event.preventDefault();
     const cents = parseMoneyToCents(balance);
@@ -512,16 +514,20 @@ function Onboarding({
     setBusy(true);
     setError(null);
     try {
-      await lifeApi.create(
-        'finance_accounts',
-        {
-          name: name.trim(),
-          type: 'checking',
-          initialBalanceCents: cents,
-          includeInPatrimony: true,
-        },
-        crypto.randomUUID(),
-      );
+      // Se só as categorias falharem, tentar de novo não pode criar outra conta.
+      if (!accountSaved.current) {
+        await lifeApi.create(
+          'finance_accounts',
+          {
+            name: name.trim(),
+            type: 'checking',
+            initialBalanceCents: cents,
+            includeInPatrimony: true,
+          },
+          crypto.randomUUID(),
+        );
+        accountSaved.current = true;
+      }
       if (!hasCategories) {
         for (const category of DEFAULT_CATEGORIES) {
           await lifeApi.create(

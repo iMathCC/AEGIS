@@ -60,17 +60,34 @@ function SessionScreen({ session }: { session: SessionController }) {
   }
 
   const account = { user: state.user, counts: state.counts };
+  const expired = state.status === 'expired';
 
+  // Sessão expirada: a tela fica montada, mas fora da vista e do alcance do teclado, para que o
+  // texto digitado volte depois do login. Sair por vontade própria continua descartando tudo.
   return (
-    <BrowserRouter>
-      <AppShell user={account.user} onSignOut={() => session.signOut(false)}>
-        <AppRoutes
-          account={account}
-          onSignOut={session.signOut}
-          onAccountRefresh={() => void session.refresh()}
+    <>
+      <div className={expired ? 'hidden' : 'contents'}>
+        <BrowserRouter key={account.user.id}>
+          <AppShell
+            user={account.user}
+            suspended={expired}
+            onSignOut={() => session.signOut(false)}
+          >
+            <AppRoutes
+              account={account}
+              onSignOut={session.signOut}
+              onAccountRefresh={() => void session.refresh()}
+            />
+          </AppShell>
+        </BrowserRouter>
+      </div>
+      {expired && (
+        <AuthScreen
+          onAuthenticated={session.refresh}
+          initialNotice="Sua sessão expirou. Entre de novo para continuar; o que você digitou foi mantido."
         />
-      </AppShell>
-    </BrowserRouter>
+      )}
+    </>
   );
 }
 

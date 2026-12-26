@@ -14,7 +14,7 @@ export function failureMessage(error: unknown): string {
     if (error.code === 'RATE_LIMITED' || error.status === 429)
       return 'Muitas tentativas em pouco tempo. Aguarde um instante e tente de novo.';
     if (error.status >= 500)
-      return 'O servidor não conseguiu concluir agora. Seus dados não foram alterados; tente de novo em instantes.';
+      return 'O servidor não conseguiu concluir agora. Tente de novo em instantes: repetir o mesmo envio não grava em dobro.';
     return `${error.code}: ${error.message}`;
   }
   // `fetch` rejeita com TypeError quando não há rede; a mensagem nativa vem em inglês e não ajuda.
@@ -29,21 +29,7 @@ export function isConflict(error: unknown): boolean {
   return error instanceof ApiError && error.code === 'CONFLICT';
 }
 
-export function newIdempotencyKey(): string {
-  return crypto.randomUUID();
-}
-
-/**
- * Reutiliza a chave da mesma tentativa de confirmação. Uma nova chave só é
- * gerada quando o rascunho muda ou quando a operação terminou; assim uma falha
- * de rede repetida não transforma um envio já aceito em uma segunda gravação.
- */
-export function idempotencyKeyFor(
-  existing: string | null,
-  generate: () => string = newIdempotencyKey,
-): string {
-  return existing === null ? generate() : existing;
-}
+export { idempotencyKeyFor, newIdempotencyKey } from '@/lib/idempotency';
 
 /** `nextCursor` é opcional: `undefined` não é um cursor navegável. */
 export function hasNextCursor<T>(page: Page<T> | null): page is Page<T> & { nextCursor: string } {

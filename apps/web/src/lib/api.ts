@@ -165,6 +165,7 @@ import {
   healthResponseSchema,
   type HealthResponse,
 } from '@personal-os/shared';
+import { keyForAttempt, settleAttempt } from './idempotency';
 
 export class ApiError extends Error {
   constructor(
@@ -218,34 +219,26 @@ export function subscribeToUnauthorized(listener: UnauthorizedListener): () => v
 }
 
 /**
- * Endpoints que exigem sessão ativa. Rotas públicas de setup/login/recuperação
- * podem devolver 401 como parte normal do fluxo e não devem invalidar a sessão.
+ * Únicas rotas em que um 401 faz parte do fluxo (senha de setup, passkey ou código recusado).
+ * Em qualquer outra, 401 significa sessão encerrada: um módulo novo já nasce protegido.
  */
-function isProtectedPath(path: string): boolean {
-  if (path === '/auth/me' || path === '/auth/sessions') return true;
-  if (path === '/auth/logout' || path === '/auth/logout-all') return true;
-  if (path.startsWith('/auth/sessions/')) return true;
-  if (path.startsWith('/auth/passkeys')) return true;
-  if (path.startsWith('/auth/reauth')) return true;
-  if (path === '/auth/recovery/status' || path.startsWith('/auth/recovery/regenerate')) return true;
-  // Módulos com dados privados: um 401 aqui encerra a sessão local.
-  return (
-    path.startsWith('/studies/') ||
-    path.startsWith('/goals') ||
-    path.startsWith('/projects') ||
-    path.startsWith('/tasks') ||
-    path.startsWith('/execution') ||
-    path.startsWith('/intelligence') ||
-    path.startsWith('/adaptation') ||
-    path.startsWith('/planning') ||
-    path.startsWith('/life') ||
-    path.startsWith('/export') ||
-    path.startsWith('/weekly-plan')
+const PUBLIC_PATHS = [
+  '/health',
+  '/auth/csrf',
+  '/auth/setup/',
+  '/auth/login/',
+  '/auth/recovery/verify',
+  '/auth/recovery/register/',
+] as const;
+
+function isPublicPath(path: string): boolean {
+  return PUBLIC_PATHS.some((entry) =>
+    entry.endsWith('/') ? path.startsWith(entry) : path === entry,
   );
 }
 
 function notifyUnauthorized(path: string, status: number): void {
-  if (status !== 401 || !isProtectedPath(path)) return;
+  if (status !== 401 || isPublicPath(path)) return;
   for (const listener of unauthorizedListeners) listener();
 }
 
@@ -253,8 +246,29 @@ export function setCsrfToken(token: string | null): void {
   csrfToken = token;
 }
 
+/** Sem rede, `fetch` rejeita com uma mensagem nativa em inglês; aqui ela já sai pronta para a tela. */
+async function request(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch (error) {
+    if (error instanceof TypeError)
+      throw new TypeError('Sem conexão com o servidor. Verifique a internet e tente novamente.', {
+        cause: error,
+      });
+    throw error;
+  }
+}
+
+/**
+ * Recusa definitiva: a API respondeu que não gravou e repetir igual não muda isso. Sessão
+ * encerrada (401), CSRF (403), limite de requisições (429) e 5xx são repetíveis.
+ */
+function isFinalRefusal(status: number): boolean {
+  return status >= 400 && status < 500 && ![401, 403, 408, 429].includes(status);
+}
+
 async function readEnvelope<T>(path: string, signal?: AbortSignal): Promise<Envelope<T>> {
-  const response = await fetch(`/api/v1${path}`, {
+  const response = await request(`/api/v1${path}`, {
     method: 'GET',
     credentials: 'include',
     headers: { Accept: 'application/json' },
@@ -315,8 +329,16 @@ async function send<T>(
   headers: Record<string, string>,
   body?: string,
 ): Promise<T> {
+  // Reenviar o mesmo conteúdo depois de uma resposta perdida reutiliza a chave: não grava em dobro.
+  const content = [method, path, headers['If-Match'] ?? '', body ?? ''].join('\n');
+  const proposed = headers['Idempotency-Key'];
+  const keyed =
+    proposed === undefined
+      ? headers
+      : { ...headers, 'Idempotency-Key': keyForAttempt(content, proposed) };
+
   const attempt = async () =>
-    fetch(`/api/v1${path}`, {
+    request(`/api/v1${path}`, {
       method,
       credentials: 'include',
       headers: {
@@ -324,7 +346,7 @@ async function send<T>(
         // O servidor exige JSON em toda mutação (defesa em camadas).
         'Content-Type': 'application/json',
         'X-CSRF-Token': await ensureCsrf(),
-        ...headers,
+        ...keyed,
       },
       ...(body === undefined ? {} : { body }),
     });
@@ -337,10 +359,13 @@ async function send<T>(
     error = response.ok ? null : await toApiError(response);
   }
   if (error !== null) {
+    if (isFinalRefusal(error.status)) settleAttempt(content);
     notifyUnauthorized(path, error.status);
     throw error;
   }
-  return ((await response.json()) as Envelope<T>).data;
+  const { data } = (await response.json()) as Envelope<T>;
+  settleAttempt(content);
+  return data;
 }
 
 function mutate<T>(
@@ -358,7 +383,7 @@ function remove<T>(path: string, headers: Record<string, string> = {}): Promise<
 }
 
 export async function fetchHealth(signal?: AbortSignal): Promise<HealthResponse> {
-  const response = await fetch('/api/v1/health', {
+  const response = await request('/api/v1/health', {
     method: 'GET',
     credentials: 'include',
     headers: { Accept: 'application/json' },

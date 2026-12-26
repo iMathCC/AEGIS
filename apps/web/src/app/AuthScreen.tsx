@@ -8,6 +8,8 @@ type Stage = 'login' | 'setup' | 'recovery' | 'recovery-register' | 'recovery-co
 
 interface AuthScreenProps {
   onAuthenticated: () => Promise<void>;
+  /** Aviso inicial, por exemplo quando a sessão expirou com a tela aberta. */
+  initialNotice?: string;
 }
 
 const INPUT_CLASS =
@@ -24,11 +26,11 @@ function message(error: unknown): string {
   return 'Não foi possível concluir a operação. Tente novamente.';
 }
 
-export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
+export function AuthScreen({ onAuthenticated, initialNotice }: AuthScreenProps) {
   const [stage, setStage] = useState<Stage>('login');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(initialNotice ?? null);
 
   const [setupToken, setSetupToken] = useState('');
   const [displayName, setDisplayName] = useState('');
