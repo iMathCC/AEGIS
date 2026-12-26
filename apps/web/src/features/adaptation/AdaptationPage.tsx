@@ -48,13 +48,12 @@ export function AdaptationPage() {
     setSubmitting(true);
     setSubmitMessage(null);
     try {
-      const current = proposals.find((p) => p.id === pending.proposal.id) ?? pending.proposal;
-      const version = current.status === 'open' ? 1 : 2;
       await submitAdaptationDecision({
         proposalId: pending.proposal.id,
         action: pending.action,
         note: note.trim() ? note.trim() : null,
-        version,
+        // A versão lida ao abrir o diálogo; sem decisão registrada, a API espera 1.
+        version: pending.proposal.decisionVersion ?? 1,
         comparison: selection.comparison,
         ...(selection.from && selection.to ? { from: selection.from, to: selection.to } : {}),
       });

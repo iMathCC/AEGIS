@@ -199,5 +199,20 @@ test.describe('adaptação D34 - C05 duplo clique determinístico', () => {
     // Estado coerente: histórico/propostas recarregados sem duplicação visível de erro.
     await page.getByRole('tab', { name: 'Histórico' }).click();
     await expect(page.getByText(/Decidido em/).first()).toBeVisible({ timeout: 20_000 });
+
+    // Rever a decisão usa a versão devolvida pela API: duas mudanças seguidas são aceitas.
+    for (const [button, status] of [
+      ['Rejeitar', 'Rejeitada'],
+      ['Adiar', 'Adiada'],
+    ] as const) {
+      await page.getByRole('tab', { name: 'Propostas' }).click();
+      await page.getByRole('button', { name: button }).first().click();
+      await dialog.getByRole('button', { name: 'Confirmar' }).click();
+      await expect(dialog).toBeHidden({ timeout: 20_000 });
+      await expect(page.getByText(status, { exact: true }).first()).toBeVisible();
+    }
+    expect(d1Json('SELECT action, version FROM adaptation_decisions;')).toEqual([
+      { action: 'defer', version: 3 },
+    ]);
   });
 });

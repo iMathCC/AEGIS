@@ -122,7 +122,11 @@ async function buildDashboard(ctx: AdaptationContext, query: AdaptationDashboard
   const proposals = dashboard.proposals.map((p) => {
     const row = byId.get(p.id);
     if (!row) return p;
-    return { ...p, status: row.status as AdaptationProposal['status'] };
+    return {
+      ...p,
+      status: row.status as AdaptationProposal['status'],
+      decisionVersion: Number(row.version),
+    };
   });
   return adaptationDashboardDtoSchema.parse({ ...dashboard, proposals });
 }
@@ -241,7 +245,10 @@ export async function recordAdaptationDecision(
       const status =
         action === 'accept' ? 'accepted' : action === 'reject' ? 'rejected' : 'deferred';
       const note = input.note?.trim() ? input.note.trim().slice(0, 1000) : null;
-      const snapshotJson = JSON.stringify(adaptationProposalDtoSchema.parse(proposal));
+      // `decisionVersion` é da decisão, não da proposta: `undefined` some do JSON.
+      const snapshotJson = JSON.stringify(
+        adaptationProposalDtoSchema.parse({ ...proposal, decisionVersion: undefined }),
+      );
       if (current === undefined) {
         const id = newId();
         const version = 1;

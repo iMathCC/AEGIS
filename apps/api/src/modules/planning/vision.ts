@@ -167,7 +167,8 @@ export async function updateVision(
       validate: async () => {
         const row = await findVisionById(ctx.db, id);
         if (row === undefined) throw notFound('Visão não encontrada.');
-        assertVersion(expectedVersion, row.versionRow, 'Visão foi alterada por outra operação.');
+        // `version` é o que a API devolve; `version_row` é interno e vale 1 em toda linha.
+        assertVersion(expectedVersion, row.version, 'Visão foi alterada por outra operação.');
         if (row.status === 'superseded') throw conflict('Versão da visão já foi substituída.');
         if (input.status === 'active') {
           const active = await activeVision(ctx.db);
@@ -208,7 +209,7 @@ export async function updateVision(
           (id, version, statement, horizon_years, principles_json, outcomes_json, status, change_note, source_id, version_row, created_operation_id, created_at, updated_at)
           VALUES (${nextId}, ${next.version}, ${next.statement}, ${next.horizonYears}, ${next.principlesJson},
             ${next.outcomesJson}, 'draft', ${next.changeNote}, ${MANUAL_SOURCE_ID}, 1, ${opId}, ${now}, ${now})`,
-        sql`UPDATE life_vision_versions SET status = 'superseded', superseded_by = ${nextId}, updated_operation_id = ${opId}, updated_at = ${now} WHERE id = ${id} AND version_row = ${current.versionRow} AND status <> 'superseded'`,
+        sql`UPDATE life_vision_versions SET status = 'superseded', superseded_by = ${nextId}, updated_operation_id = ${opId}, updated_at = ${now} WHERE id = ${id} AND version = ${current.version} AND status <> 'superseded'`,
       ];
       if (finalStatus !== 'draft') {
         statements.push(
@@ -232,7 +233,7 @@ export async function updateVision(
       return {
         status: 201 as const,
         bodyJson: envelope(ctx.requestId, visionToDto(next)),
-        // Índice 1 = substituição da versão atual. `version_row` não muda ao substituir,
+        // Índice 1 = substituição da versão atual. A versão da linha não muda ao substituir,
         // então é o filtro por status que revela quem perdeu a corrida (409).
         assertChangedAt: [1],
         statements,
