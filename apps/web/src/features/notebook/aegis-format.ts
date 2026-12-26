@@ -133,6 +133,7 @@ interface Exercise {
 
 function parseBlock(lines: readonly string[], today: string): TrainingEntry {
   const warnings: string[] = [];
+  const doubts: string[] = [];
   let date: string | null = null;
   let type = 'treino';
   let duration: number | null = null;
@@ -155,7 +156,8 @@ function parseBlock(lines: readonly string[], today: string): TrainingEntry {
       const value = (field[2] ?? '').trim();
       if (name === 'data') {
         date = parseDate(value);
-        if (date === null) warnings.push(`Data "${value}" não entendida: usei a de hoje.`);
+        if (date === null) doubts.push(`Data "${value}" não entendida: usei a de hoje.`);
+        else if (date > today) doubts.push(`A data "${value}" está no futuro.`);
       } else if (name === 'tipo' || name === 'treino')
         type = value === '' ? 'treino' : value.slice(0, 80);
       else if (name === 'duracao' || name === 'tempo') {
@@ -213,6 +215,7 @@ function parseBlock(lines: readonly string[], today: string): TrainingEntry {
       .filter((l) => l !== '')
       .join('\n'),
     warnings,
+    doubts,
   };
 }
 

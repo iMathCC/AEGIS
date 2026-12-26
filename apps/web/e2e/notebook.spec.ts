@@ -68,6 +68,15 @@ test.describe('Caderninho — treino e saúde', () => {
     await expect(training.getByRole('button', { name: 'Salvar 2 registro(s)' })).toBeVisible();
     await training.getByRole('button', { name: 'Salvar 2 registro(s)' }).click();
     await expect(training.getByText('Salvo.')).toHaveCount(2);
+
+    // Leitura incerta começa desmarcada e só entra depois da confirmação.
+    await training.getByLabel('Anotações do caderno').fill('31/02 corrida 1000m 20min');
+    await training.getByRole('button', { name: 'Interpretar' }).click();
+    await expect(training.getByText(/corrida · 20 min · 1 km/)).toBeVisible();
+    await expect(training.getByText(/A data "31\/02" não existe/)).toBeVisible();
+    await expect(training.getByRole('button', { name: 'Salvar 0 registro(s)' })).toBeDisabled();
+    await training.getByRole('checkbox').check();
+    await expect(training.getByRole('button', { name: 'Salvar 1 registro(s)' })).toBeEnabled();
     const panel = page.getByRole('region', { name: 'Painel de treino' });
     await expect(panel).toContainText('2 sessão(ões)');
     await expect(panel).toContainText('Sequência');
