@@ -16,10 +16,12 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import {
   BACKUP_TABLES,
+  DRILL_FIXTURES,
   EXCLUDED_TABLES,
   EXPECTED_TRIGGERS,
   ROOT,
   countDrift,
+  emptyTables,
   integrityReport,
   readJson,
   sha256,
@@ -31,23 +33,6 @@ import {
 function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
-
-const DECISION_TABLES = ['intelligence_alert_states'];
-
-const LIFE_TABLES = [
-  'life_import_batches',
-  'finance_accounts',
-  'finance_categories',
-  'finance_transactions',
-  'finance_balance_items',
-  'health_metrics',
-  'health_observations',
-  'training_sessions',
-  'reading_materials',
-  'reading_sessions',
-  'reading_notes',
-  'time_entries',
-];
 
 const BACKUP_FILES = ['manifest.json', 'data.sql', 'schema.sql'];
 const ROUNDTRIP_PREFIX = 'personal-os-restore-';
@@ -198,17 +183,10 @@ installMigrations(migrationFiles.slice(0, 3));
 applyMigrations();
 executeSql(resolve(ROOT, 'scripts/fixtures/drill-data-core.sql'));
 
-console.log('2) Upgrade 0003-0009 com dados existentes + seeds idempotentes');
+console.log('2) Upgrade das demais migrations com dados existentes + seeds idempotentes');
 installMigrations(migrationFiles.slice(3));
 applyMigrations();
-executeSql(resolve(ROOT, 'packages/db/src/seed.sql'));
-executeSql(resolve(ROOT, 'scripts/fixtures/drill-data-studies.sql'));
-executeSql(resolve(ROOT, 'scripts/fixtures/drill-data-execution.sql'));
-executeSql(resolve(ROOT, 'scripts/fixtures/drill-data-intelligence.sql'));
-executeSql(resolve(ROOT, 'scripts/fixtures/drill-data-planning.sql'));
-executeSql(resolve(ROOT, 'scripts/fixtures/drill-data-life.sql'));
-executeSql(resolve(ROOT, 'scripts/fixtures/drill-data-decision.sql'));
-executeSql(resolve(ROOT, 'scripts/fixtures/drill-data-adaptation.sql'));
+for (const fixture of DRILL_FIXTURES) executeSql(resolve(ROOT, fixture));
 
 const sourceCounts = tableCounts({ configPath, mode: 'local' });
 const sourceIntegrity = integrityReport({ configPath, mode: 'local' });
@@ -217,31 +195,10 @@ assert(
   EXPECTED_TRIGGERS.every((name) => sourceIntegrity.triggers.includes(name)),
   'Triggers ausentes no banco de origem do drill.',
 );
-assert(sourceCounts.audit_log > 0 && sourceCounts.passkeys > 0, 'Fixture incompleta no drill.');
+const uncovered = emptyTables(sourceCounts);
 assert(
-  sourceCounts.projects > 0 &&
-    sourceCounts.project_goals > 0 &&
-    sourceCounts.project_milestones > 0 &&
-    sourceCounts.tasks > 0 &&
-    sourceCounts.task_dependencies > 0,
-  'Fixture da camada de execução incompleta no drill.',
-);
-assert(sourceCounts.weekly_reviews > 0, 'Fixture de revisão semanal incompleta no drill.');
-assert(
-  sourceCounts.life_vision_versions > 0 &&
-    sourceCounts.planning_cycles > 0 &&
-    sourceCounts.capacity_profiles > 0 &&
-    sourceCounts.planning_scenarios > 0 &&
-    sourceCounts.planning_cycle_reviews > 0,
-  'Fixture de planejamento estratégico incompleta no drill.',
-);
-assert(
-  LIFE_TABLES.every((table) => sourceCounts[table] > 0),
-  'Fixture da camada de dados pessoais incompleta no drill.',
-);
-assert(
-  DECISION_TABLES.every((table) => sourceCounts[table] > 0),
-  'Fixture do estado de alertas incompleta no drill.',
+  uncovered.length === 0,
+  `Tabelas do backup sem dados no ensaio: ${uncovered.join(', ')}. Acrescente-as em scripts/fixtures.`,
 );
 
 console.log('3) Exportação lógica com allowlist e manifest');
@@ -399,16 +356,8 @@ assert(
 );
 assert(verification.roundtripChecksumMatches, 'Checksum de ida e volta divergente.');
 assert(
-  LIFE_TABLES.every(
-    (table) => verification.counts.actual[table] === sourceCounts[table] && sourceCounts[table] > 0,
-  ),
-  'Tabelas de dados pessoais não foram restauradas integralmente.',
-);
-assert(
-  DECISION_TABLES.every(
-    (table) => verification.counts.actual[table] === sourceCounts[table] && sourceCounts[table] > 0,
-  ),
-  'Estado de alertas não foi restaurado integralmente.',
+  BACKUP_TABLES.every((table) => verification.counts.actual[table] === sourceCounts[table]),
+  'Alguma tabela do backup não foi restaurada integralmente.',
 );
 assert(verification.auditLogRows > 0, 'audit_log não preservado.');
 assert(verification.passkeyRows > 0, 'passkeys não preservadas.');

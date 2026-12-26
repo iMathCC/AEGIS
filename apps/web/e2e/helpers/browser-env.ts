@@ -1,9 +1,10 @@
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, openSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, openSync, readFileSync, writeFileSync } from 'node:fs';
 import { get as httpsGet } from 'node:https';
 import { join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { expect, type BrowserContext, type Page } from '@playwright/test';
+import { localDatabaseFile, wipeAndSeed } from '../../../../scripts/lib/local-db.mjs';
 
 /**
  * Utilitários compartilhados pelos testes E2E contra o Worker/D1 local isolado.
@@ -149,31 +150,9 @@ function stopLocalServer(): void {
 }
 
 function wipeAndSeedSqlite(): void {
-  const dir = join(BROWSER_ENV_DIR, '.wrangler/state/v3/d1/miniflare-D1DatabaseObject');
-  if (!existsSync(dir)) throw new Error(`Estado D1 local não encontrado em ${dir}.`);
-  const dbFile = readdirSync(dir).find(
-    (file) => file.endsWith('.sqlite') && file !== 'metadata.sqlite',
-  );
-  if (dbFile === undefined) throw new Error('Arquivo SQLite do D1 local não encontrado.');
-  const db = new DatabaseSync(join(dir, dbFile));
+  const db = new DatabaseSync(localDatabaseFile(BROWSER_ENV_DIR));
   try {
-    db.exec('PRAGMA foreign_keys=OFF');
-    const triggers = db
-      .prepare("SELECT name FROM sqlite_master WHERE type='trigger' AND name NOT LIKE 'sqlite_%'")
-      .all() as Array<{ name: string }>;
-    for (const trigger of triggers) {
-      db.exec(`DROP TRIGGER IF EXISTS "${String(trigger.name).replace(/"/gu, '""')}"`);
-    }
-    const tables = db
-      .prepare(
-        "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name != 'd1_migrations'",
-      )
-      .all() as Array<{ name: string }>;
-    for (const table of tables) {
-      db.exec(`DELETE FROM "${String(table.name).replace(/"/gu, '""')}"`);
-    }
-    db.exec(readFileSync(SEED_SQL, 'utf8'));
-    db.exec('PRAGMA foreign_keys=ON');
+    wipeAndSeed(db, readFileSync(SEED_SQL, 'utf8'));
   } finally {
     db.close();
   }

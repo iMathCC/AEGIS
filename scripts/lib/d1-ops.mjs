@@ -100,6 +100,24 @@ export const EXPECTED_TRIGGERS = Object.freeze([
   'study_sessions_delete_once',
 ]);
 
+/** Dados do ensaio aplicados depois das migrations, nesta ordem (o `core` entra antes do upgrade). */
+export const DRILL_FIXTURES = Object.freeze([
+  'packages/db/src/seed.sql',
+  'scripts/fixtures/drill-data-studies.sql',
+  'scripts/fixtures/drill-data-execution.sql',
+  'scripts/fixtures/drill-data-intelligence.sql',
+  'scripts/fixtures/drill-data-planning.sql',
+  'scripts/fixtures/drill-data-life.sql',
+  'scripts/fixtures/drill-data-decision.sql',
+  'scripts/fixtures/drill-data-adaptation.sql',
+  'scripts/fixtures/drill-data-weekly-records.sql',
+]);
+
+/** Tabelas do backup sem nenhuma linha: num ensaio, comparar 0 com 0 não prova a restauração. */
+export function emptyTables(counts) {
+  return BACKUP_TABLES.filter((table) => !(counts[table] > 0));
+}
+
 export function wrangler(args, { configPath, mode = 'local', confirmFlag = '--yes' } = {}) {
   const full = [
     WRANGLER,

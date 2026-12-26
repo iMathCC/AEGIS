@@ -11,6 +11,8 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { assertTriggers, localDatabaseFile } from './lib/local-db.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const envDir = '/tmp/opencode/browser-env';
@@ -100,6 +102,13 @@ run(
   ],
   envDir,
 );
+
+const database = new DatabaseSync(localDatabaseFile(envDir), { readOnly: true });
+try {
+  assertTriggers(database);
+} finally {
+  database.close();
+}
 
 console.log(`Ambiente de navegador preparado em ${envDir}`);
 console.log('Inicie o servidor com:');
