@@ -290,3 +290,11 @@ Nenhuma etapa contrata serviço. Limites a observar no plano Free: D1 (leituras/
 ### 6.39 Trigésimo sétimo deploy: motivo da revogação na auditoria (2026-12-26)
 
 - Commit `53004e7` (PR #114; CI, CodeQL e E2E verdes). **Versão: `f0f05067-400d-4c29-ac9c-7bdee78acbdc`.** Rollback: `e25eb7de-39dc-46f1-8324-26f1efaf2c2d`. Só API: sem migration, sem mudança de secrets. A auditoria passa a guardar os motivos definidos pelo código (`stale`, `lru`, `recovery`, `user` e `expired_before_new_prepare`); texto livre continua sendo removido. Registros anteriores permanecem com `{}`. Verificado por testes de API; nenhuma sessão foi revogada em produção para conferir. Smoke: `/`, `/hoje`, `/configuracoes` e `/planejamento` 200, health 200 com `db: ok`, `auth/me`, `export/manifest`, `tasks`, `planning/dashboard`, `planning/cycles` e `planning/vision` 401. Bundle `index-BzxpGY3A.js` igual ao build local.
+
+### 6.40 Trigésimo oitavo deploy: defeitos restantes de planejamento, registros pessoais e CSRF (2026-12-26)
+
+- Commit `7d89f93` (PRs #116, #117, #118 e #119; CI, CodeQL e E2E verdes em cada um). **Versão: `db97c24b-d902-40df-9d1e-c83964ab6cf6`.** Rollback: `f0f05067-400d-4c29-ac9c-7bdee78acbdc`. Sem migration, sem mudança de secrets.
+- **Planejamento:** seis bugs corrigidos (ciclo com metas dava 500, meta por `goalId`, versão do perfil de capacidade, status da visão, prioridades do ciclo e `limit` em `GET /cycles`).
+- **Registros pessoais:** `PUT` e `DELETE` de registro ativo exigem `If-Match`; as telas de carreira e leitura avisam no 409 e mantêm o que foi digitado.
+- **CSRF:** a falha de token usa `CSRF_TOKEN_INVALID`, e o cliente repete a requisição uma única vez com um token novo. Abas com a versão anterior da PWA só têm o comportamento novo depois de atualizar.
+- Smoke: `/`, `/hoje`, `/configuracoes` e `/planejamento` 200, health 200 com `db: ok`, `auth/me`, `export/manifest`, `tasks`, `planning/dashboard`, `planning/cycles` e `planning/vision` 401. Bundle `index-CI91ELwg.js` igual ao build local. Os fluxos corrigidos foram verificados em testes, não com a conta real.
