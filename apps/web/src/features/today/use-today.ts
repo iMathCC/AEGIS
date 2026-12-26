@@ -29,7 +29,7 @@ import {
   useExecutionDashboard,
   type ExecutionDashboardController,
 } from '@/features/execution/use-execution';
-import { localDateIn } from '@/features/studies/time';
+import { useCurrentDay } from '@/lib/use-current-day';
 import { weekStartFor } from '@/features/review/time';
 import { addLocalDays } from './model';
 
@@ -58,7 +58,7 @@ export interface TodayController {
 
 /** Compõe leituras existentes; nenhum endpoint, cálculo ou dado novo é criado. */
 export function useToday(timezone: string): TodayController {
-  const today = useMemo(() => localDateIn(timezone, new Date()), [timezone]);
+  const today = useCurrentDay(timezone);
   const weekStart = weekStartFor(today);
   const execution = useExecutionDashboard(timezone, { date: today });
 

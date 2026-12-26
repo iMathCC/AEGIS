@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { shift } from '@/features/insights/insights';
 import { ApiError, type LifePeriod, type Page } from '@/lib/api';
+import { deviceTimezone, useCurrentDay } from '@/lib/use-current-day';
 
 export interface AsyncState<T> {
   readonly status: 'loading' | 'ready' | 'error';
@@ -72,13 +74,10 @@ export function useLifeResource<T>(
 }
 
 export function useDefaultPeriod(): [LifePeriod, (period: LifePeriod) => void] {
-  const [period, setPeriod] = useState<LifePeriod>(() => {
-    const to = new Date();
-    const from = new Date(to);
-    from.setUTCDate(from.getUTCDate() - 89);
-    return { from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10) };
-  });
-  return [period, setPeriod];
+  const today = useCurrentDay(deviceTimezone());
+  const [chosen, setChosen] = useState<LifePeriod | null>(null);
+  const period = useMemo(() => chosen ?? { from: shift(today, -89), to: today }, [chosen, today]);
+  return [period, setChosen];
 }
 
 export function formatCents(cents: number, currency = 'BRL'): string {

@@ -342,8 +342,22 @@ interface DayBucket {
   readonly doubts: readonly string[];
 }
 
+/** Nenhuma anotação real chega perto disto; acima, a leitura ficaria lenta a ponto de travar. */
+const MAX_LINE = 500;
+
+function splitLongLines(input: string): { text: string; tooLong: string[] } {
+  const lines = input.split(/\r?\n/);
+  return {
+    text: lines.filter((line) => line.length <= MAX_LINE).join('\n'),
+    tooLong: lines
+      .filter((line) => line.length > MAX_LINE)
+      .map((line) => `${line.trim().slice(0, 80)}…`),
+  };
+}
+
 export function parseNotebook(rawInput: string, today: string): ParseResult {
-  const aegis = extractAegisTraining(rawInput, today);
+  const { text, tooLong } = splitLongLines(rawInput);
+  const aegis = extractAegisTraining(text, today);
   const input = aegis.rest;
   const buckets: DayBucket[] = [];
   let current: DayBucket = { date: today, items: [], doubts: [] };
@@ -371,7 +385,7 @@ export function parseNotebook(rawInput: string, today: string): ParseResult {
   }
 
   const entries: NotebookEntry[] = [...aegis.entries];
-  const unrecognized: { text: string; date: string }[] = [];
+  const unrecognized = tooLong.map((line) => ({ text: line, date: today }));
 
   for (const bucket of buckets) {
     const exercises: Exercise[] = [];
