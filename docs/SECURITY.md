@@ -295,6 +295,7 @@ upgrade-insecure-requests;
 - Formulários: autocomplete adequado; token CSRF e dados de sessão ficam apenas em memória — **proibido** `localStorage`/`sessionStorage` para credenciais.
 - Cache do service worker limpo no logout; **nenhuma** resposta de `/api/v1/*` entra em cache. Todas as respostas de API enviam `Cache-Control: no-store, no-cache, must-revalidate`. A limpeza remove todos os caches exceto os de precache `workbox-precache-v2-*`, que contêm apenas assets públicos do shell. O service worker não usa `runtimeCaching` e remove caches obsoletos (`cleanupOutdatedCaches`).
 - Aviso de sessão expirada e redirecionamento seguro (sem open redirect; validar `returnTo` interno).
+- Sessão expirada durante o uso: qualquer `401` fora das rotas públicas de autenticação abre o login. A tela anterior fica montada e oculta, só em memória, para não perder o que foi digitado.
 - Estado autenticado obtido somente por `GET /auth/me`: `401` leva à tela de login com aviso de sessão expirada; falha de rede mostra erro com retry e nunca libera o shell. O shell e o dashboard não leem cookies nem armazenam tokens; nenhum dado de domínio é inferido no cliente.
 - Caches do service worker e DTOs de `/api/v1` são tratados como dados privados; os 8 itens de navegação sem módulo implementado não renderizam formulários que possam enviar dados a endpoints inexistentes.
 

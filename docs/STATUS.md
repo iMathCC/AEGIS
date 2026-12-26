@@ -2,12 +2,12 @@
 
 Documento vivo: é a fonte de verdade do "onde estamos". O registro de cada entrega fica na descrição do PR correspondente.
 
-## Fase atual: auditoria em andamento (desde 2026-12-26)
-O projeto está ativo. Está em curso uma auditoria de segurança, integridade de dados, cálculos e qualidade, em duas fases: primeiro o levantamento, sem alterar código nem produção; depois as correções, em PRs próprios e por ordem de gravidade. Funcionalidades novas esperam o fim das correções; as candidatas estão em "Ideias futuras".
+## Fase atual: correções da auditoria (desde 2026-12-26)
+A auditoria de segurança, integridade de dados, cálculos e qualidade terminou. As correções de gravidade alta e média, e parte das de gravidade baixa, estão em produção (PRs #127 a #134). As demais, de gravidade baixa, aguardam priorização do proprietário. Funcionalidades novas esperam essa decisão; as candidatas estão em "Ideias futuras".
 
 ## Produção (verificado por smoke test; sem escrita de dados)
 - URL: `https://personal-os.imathscc.workers.dev` (Worker `personal-os`; a URL é o `RP_ID` das passkeys e não muda).
-- Versão: `dd5ee2ed-6eeb-4d82-8050-3a2aa64f4247` (commit `4851e4b`). Histórico e rollback de cada versão: `docs/operations/PRODUCTION_RELEASE_PLAN_D2.md` §6.
+- Versão: `db60974a-def1-4b0f-86b6-5834e8d83b68` (commit `8ef16c5`). Histórico e rollback de cada versão: `docs/operations/PRODUCTION_RELEASE_PLAN_D2.md` §6.
 - Banco: migrations 0000–0018 aplicadas em produção. Nenhuma pendente.
 - Custo recorrente: **R$ 0** (somente plano gratuito da Cloudflare; GitHub gratuito, repositório público).
 

@@ -319,3 +319,14 @@ Nenhuma etapa contrata serviço. Limites a observar no plano Free: D1 (leituras/
 - Metas, projetos, tarefas, plano semanal, orçamento, revisão semanal, alertas, adaptação, estudos e áreas da vida: quem perde a corrida entre duas edições recebe 409 e nada muda no banco. Antes recebia 200; no plano semanal trocava as tarefas da edição vencedora, e nas áreas da vida deixava dois registros ativos.
 - Limitação: validações que leem outras linhas (por exemplo, arquivar uma conta enquanto um lançamento é criado nela) ainda têm essa janela.
 - Smoke: mesmas páginas e rotas do 6.42, com os mesmos resultados. Bundle `index-BIeL3VSn.js` igual ao build local (a mudança é só da API).
+
+### 6.44 Quadragésimo segundo deploy: correções da auditoria (2026-12-26)
+
+- Commit `8ef16c5` (PRs #127 a #134; CI, CodeQL e E2E verdes em cada um). **Versão: `db60974a-def1-4b0f-86b6-5834e8d83b68`.** Rollback: `dd5ee2ed-6eeb-4d82-8050-3a2aa64f4247`. Sem migration, sem mudança de secrets.
+- **Testes e operação:** E2E com os 13 gatilhos do banco; ensaio de backup cobre todas as tabelas exportáveis e falha quando uma fica de fora.
+- **Tarefas:** dependências com tarefa excluída não bloqueiam mais as demais; tarefas de projeto excluído continuam editáveis.
+- **Listas longas:** listas de ids usam um único parâmetro, com verificação no CI.
+- **Rede e sessão:** a mesma tentativa reutiliza a mesma `Idempotency-Key`; qualquer 401 fora das rotas públicas leva ao login, sem perder o que foi digitado.
+- **Metas, finanças, datas e caderninho:** estado único em resposta, banco e auditoria; conta arquivada recusa lançamento novo; patrimônio usa a última avaliação de cada bem; o dia segue o fuso da conta; leitura incerta do caderninho pede confirmação.
+- **Dados históricos:** nenhum foi regravado. Os cálculos mudam só na leitura, com nova versão de algoritmo. Depois do deploy, nenhum registro novo na auditoria do banco e contagens iguais.
+- Smoke: nove páginas 200, health 200 com `db: ok`, oito rotas protegidas 401, bundle `index-Dw9ApOJ5.js` igual ao build local. Os fluxos foram verificados em testes, não com a conta real.
