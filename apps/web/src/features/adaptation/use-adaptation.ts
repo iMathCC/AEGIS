@@ -6,6 +6,7 @@ import type {
   AdaptationHistoryItemDto,
 } from '@personal-os/shared';
 import { adaptationApi } from '@/lib/api';
+import { useNextPage } from '@/lib/use-next-page';
 import { useDecisionRequest } from '../decision/use-decision';
 
 export interface AdaptationSelection {
@@ -35,7 +36,7 @@ export function useAdaptationDashboard(selection: AdaptationSelection) {
 export function useAdaptationHistory() {
   const [items, setItems] = useState<AdaptationHistoryItemDto[]>([]);
   const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
+  const { loadingMore, cancel, request } = useNextPage();
   const [message, setMessage] = useState<string | null>(null);
   const [nextCursor, setNextCursor] = useState<string | undefined>();
   const [hasMore, setHasMore] = useState(false);
@@ -45,6 +46,7 @@ export function useAdaptationHistory() {
   /* eslint-disable react-hooks/set-state-in-effect -- recarrega histórico ao mudar tentativa explícita */
   useEffect(() => {
     const controller = new AbortController();
+    cancel();
     setLoading(true);
     setMessage(null);
     void adaptationApi
@@ -63,24 +65,21 @@ export function useAdaptationHistory() {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, cancel]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   const loadMore = useCallback(() => {
-    if (!hasMore || !nextCursor || loadingMore) return;
-    setLoadingMore(true);
-    void adaptationApi
-      .history({ cursor: nextCursor })
-      .then((page) => {
+    if (!hasMore || !nextCursor) return;
+    request(
+      (signal) => adaptationApi.history({ cursor: nextCursor }, signal),
+      (page) => {
         setItems((current) => [...current, ...page.items]);
         setNextCursor(page.nextCursor);
         setHasMore(page.hasMore);
-      })
-      .catch((err: unknown) =>
-        setMessage(err instanceof Error ? err.message : 'Falha ao carregar histórico.'),
-      )
-      .finally(() => setLoadingMore(false));
-  }, [hasMore, nextCursor, loadingMore]);
+      },
+      (err) => setMessage(err instanceof Error ? err.message : 'Falha ao carregar histórico.'),
+    );
+  }, [hasMore, nextCursor, request]);
 
   return { items, loading, loadingMore, message, hasMore, loadMore, reload };
 }

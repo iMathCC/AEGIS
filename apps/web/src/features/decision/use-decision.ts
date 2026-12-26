@@ -11,6 +11,7 @@ import type {
   DecisionReviewQuery,
 } from '@personal-os/shared';
 import { decisionApi, type DecisionCatalogItem, type Page } from '@/lib/api';
+import { useNextPage } from '@/lib/use-next-page';
 import {
   buildAlertsQuery,
   createIdempotencyKey,
@@ -102,7 +103,7 @@ export function useDecisionPage<T>(
 ): DecisionPageController<T> {
   const [page, setPage] = useState<Page<T>>({ items: [], hasMore: false });
   const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
+  const { loadingMore, cancel, request } = useNextPage();
   const [message, setMessage] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const reload = useCallback(() => setAttempt((value) => value + 1), []);
@@ -110,6 +111,7 @@ export function useDecisionPage<T>(
   /* eslint-disable react-hooks/set-state-in-effect -- carregamento assíncrono */
   useEffect(() => {
     const controller = new AbortController();
+    cancel();
     setLoading(true);
     setPage({ items: [], hasMore: false });
     setMessage(null);
@@ -124,24 +126,24 @@ export function useDecisionPage<T>(
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [fallbackMessage, key, loadPage, attempt]);
+  }, [cancel, fallbackMessage, key, loadPage, attempt]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   const loadMore = useCallback(() => {
-    if (!page.hasMore || page.nextCursor === undefined || loadingMore) return;
-    setLoadingMore(true);
-    void loadPage(page.nextCursor)
-      .then((next) => {
+    const cursor = page.nextCursor;
+    if (!page.hasMore || cursor === undefined) return;
+    request(
+      (signal) => loadPage(cursor, signal),
+      (next) =>
         setPage((current) => ({
           items: [...current.items, ...next.items],
           nextCursor: next.nextCursor,
           hasMore: next.hasMore,
           ...(next.truncated === undefined ? {} : { truncated: next.truncated }),
-        }));
-      })
-      .catch((error: unknown) => setMessage(errorMessage(error, fallbackMessage)))
-      .finally(() => setLoadingMore(false));
-  }, [fallbackMessage, loadPage, loadingMore, page.hasMore, page.nextCursor]);
+        })),
+      (error) => setMessage(errorMessage(error, fallbackMessage)),
+    );
+  }, [fallbackMessage, loadPage, page.hasMore, page.nextCursor, request]);
 
   return { page, loading, loadingMore, message, reload, loadMore };
 }

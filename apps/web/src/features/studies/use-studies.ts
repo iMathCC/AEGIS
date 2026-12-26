@@ -13,7 +13,7 @@ type StudiesState =
       sessions: StudySessionDto[];
       courses: CourseDto[];
       dashboard: StudiesDashboardData;
-      nextCursor?: string;
+      nextCursor?: string | undefined;
       hasMore: boolean;
     }
   | { status: 'error'; message: string; sessionExpired: boolean };
@@ -121,7 +121,8 @@ export function useStudies(timezone: string): StudiesController {
             ? {
                 ...current,
                 sessions: [...current.sessions, ...page.items],
-                ...(page.nextCursor === undefined ? {} : { nextCursor: page.nextCursor }),
+                // Sem cursor novo, o anterior precisa sair: senão a última página se repetiria.
+                nextCursor: page.nextCursor,
                 hasMore: page.hasMore,
               }
             : current,
