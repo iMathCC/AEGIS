@@ -173,12 +173,12 @@ export function AppShell({ user, children, suspended = false, onSignOut }: AppSh
     requestAnimationFrame(() => trigger.current?.focus());
   }, [closeMenu]);
 
-  // Fechar o drawer também no back/forward do navegador.
-  /* eslint-disable react-hooks/set-state-in-effect -- reação a mudança de rota */
+  // Fechar o drawer também no back/forward do navegador. Não depende da troca de tela: ela só
+  // termina quando o arquivo da tela chega, e fecharia um menu aberto nesse meio-tempo.
   useEffect(() => {
-    setMenuOpen(false);
-  }, [location.pathname]);
-  /* eslint-enable react-hooks/set-state-in-effect */
+    window.addEventListener('popstate', closeMenu);
+    return () => window.removeEventListener('popstate', closeMenu);
+  }, [closeMenu]);
 
   useEffect(() => {
     if (!menuOpen) return;
