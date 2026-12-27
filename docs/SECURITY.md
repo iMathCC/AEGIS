@@ -82,6 +82,7 @@ Justificativa:
 - Verificar `type`, `challenge`, `origin`, `rpIdHash`, flags (`UP` e `UV` exigidos), assinatura e contador. Exceções do `@simplewebauthn/server` (origin/RP ID/UP/UV/assinatura inválidos) são convertidas para `401 UNAUTHENTICATED`; nunca vazam como 500.
 - Contador zero ou crescente é aceito. Contador igual ou regressivo é **anomalia**: preserva o último valor confiável em vez de rejeitar a autenticação legítima. No login ela é auditada (`counter_anomaly`); na reautenticação, ainda não: só o valor confiável é preservado.
 - Múltiplas passkeys permitidas (ex.: celular + chave física) para evitar lockout.
+- Remover uma passkey encerra todas as outras sessões da conta e mantém só a atual: a sessão não registra qual passkey a abriu.
 - Códigos de recuperação: 10 códigos de 128 bits, exibidos uma vez, armazenados como SHA-256, uso único; usar um invalida todas as sessões e exige nova passkey.
 - Bootstrap: `SETUP_TOKEN` secreto e de alta entropia; endpoint desabilitado após `setup_completed_at`.
 - Sem cadastro público; segundo usuário não pode ser criado.
@@ -254,7 +255,8 @@ upgrade-insecure-requests;
 - Separar credenciais por ambiente; nunca reutilizar token pessoal em CI.
 - 2FA obrigatório na conta Cloudflare e GitHub.
 - Ações do GitHub pinadas por SHA (não `@main`/`@v1`).
-- `npm ci` com lockfile; `npm audit` no CI (falha em high/critical); Dependabot habilitado.
+- `npm ci` com lockfile; `npm audit` no CI (falha em high/critical); Dependabot habilitado, com espera de 7 dias antes de propor uma versão nova.
+- Análise estática no CI: CodeQL e as regras do `eslint-plugin-sonarjs` que apontam defeitos.
 - Revisar dependências novas; justificar no PR (ver AGENTS.md).
 
 ---
@@ -304,7 +306,7 @@ upgrade-insecure-requests;
 ## 11. Segurança de CI/CD
 
 - Branch `main` protegida (PR + CI verde; aprovação em migrations).
-- Deploy somente via workflow; sem `wrangler deploy` manual em produção fora de emergência documentada.
+- Deploy manual com `wrangler deploy`, só a partir de um commit mergeado na `main` com os checks verdes, seguido de smoke test e registro em `docs/operations/PRODUCTION_RELEASE_PLAN_D2.md`.
 - Ambientes GitHub com required reviewers para produção/migrações.
 - Migrações destrutivas exigem backup + aprovação explícita.
 - Token de API Cloudflare restrito por escopo e conta; não usar token global.

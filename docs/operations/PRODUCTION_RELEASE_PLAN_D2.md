@@ -340,3 +340,13 @@ Nenhuma etapa contrata serviço. Limites a observar no plano Free: D1 (leituras/
 - **Acesso:** remover uma passkey desconecta os outros aparelhos.
 - **Outros:** busca sem acento, ordem das metas por progresso, virada do dia com o app aberto, nome do erro nos logs e restauração de backup anterior a uma migration.
 - Smoke: dez páginas 200, health 200 com `db: ok`, oito rotas protegidas 401, bundle `index-CEV-G4zW.js` igual ao build local. Os fluxos foram verificados em testes, não com a conta real.
+
+### 6.46 Quadragésimo quarto deploy: qualidade, desempenho e conferência final (2026-12-27)
+
+- Commit `4b1a404` (PRs #143 a #161; CI, CodeQL e E2E verdes). **Versão: `e8691f53-ad02-4f71-9900-f8a51563f807`.** Rollback: `efcf5b10-96da-439a-a813-05029c379a3b`. Sem migration, sem mudança de secrets.
+- **Planejamento e alertas:** a priorização considera só metas e dependências abertas; o alerta de dependências conta só tarefas travadas.
+- **Vida e revisão:** correções de paginação, prazos, marcos e links diretos para metas, projetos e tarefas; a revisão semanal pode ser reenviada depois de uma falha.
+- **Revisão diária:** texto não salvo não se perde na virada da meia-noite.
+- **Caderninho:** datas com erro de digitação ou marcador de lista, notas de humor e séries de repetições não levam mais registros para o dia errado sem aviso, salvo linhas ambíguas.
+- **Desempenho e acessibilidade:** telas sob demanda, maior arquivo inicial de 1.033 para 261 kB, sem violação WCAG A e AA no axe em nenhuma tela.
+- Smoke: dez páginas 200, health 200 com `db: ok`, oito rotas protegidas 401, bundle `index-DgyEOU3a.js` igual ao build local. Os fluxos foram verificados em testes, não com a conta real.
