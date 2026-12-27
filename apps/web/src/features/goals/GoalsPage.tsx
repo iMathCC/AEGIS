@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useParams } from 'react-router';
 import type { CreateLifeGoalRequest, LifeGoalDto, UpdateGoalRequest } from '@personal-os/shared';
 import { EmptyState, ErrorPanel, LoadingPanel } from '@/components/states';
 import { Icon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import type { AccountSummary } from '@/features/auth/use-session';
+import { useLinkedRecord } from '@/lib/use-linked-record';
 import { SORT_OPTIONS, useGoals } from './use-goals';
 import { GoalDetail } from './GoalDetail';
 import { GoalForm } from './GoalForm';
@@ -44,6 +45,7 @@ export function GoalsPage({ account }: GoalsPageProps) {
     addMilestone,
     updateMilestone,
   } = useGoals();
+  useLinkedRecord(useParams()['id'], select);
   const [editing, setEditing] = useState<LifeGoalDto | null>(null);
   const [formOpen, setFormOpen] = useState(false);
 
