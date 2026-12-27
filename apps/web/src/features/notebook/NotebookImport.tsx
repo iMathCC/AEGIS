@@ -101,7 +101,9 @@ export function NotebookImport({
         if (row.id !== id || row.entry.kind !== 'training') return row;
         const minutes = /^\d{1,4}$/.test(value.trim()) ? Number(value.trim()) : null;
         const entry = { ...row.entry, durationMinutes: minutes };
-        return { ...row, entry, include: isSavable(entry) && entry.doubts.length === 0 };
+        // Marca só quando a duração torna a linha salvável; depois, a escolha é do usuário.
+        const include = isSavable(row.entry) ? row.include : entry.doubts.length === 0;
+        return { ...row, entry, include: isSavable(entry) && include };
       }),
     );
   }
@@ -212,6 +214,7 @@ export function NotebookImport({
                     <input
                       className={`${FIELD_CLASS} max-w-40`}
                       inputMode="numeric"
+                      disabled={busy}
                       onChange={(event) => setDuration(row.id, event.target.value)}
                     />
                   </label>

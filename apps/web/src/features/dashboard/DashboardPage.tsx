@@ -19,10 +19,10 @@ interface DashboardPageProps {
 const CYCLE = 'Coletar → Integrar → Analisar → Projetar → Decidir → Executar → Avaliar';
 
 export function DashboardPage({ account }: DashboardPageProps) {
-  const { state, reload } = useDashboard(account.user.timezone);
-  // Consulta separada: uma falha de Execução não altera o estado do dashboard central.
-  const execution = useExecutionDashboard(account.user.timezone);
   const today = useCurrentDay(account.user.timezone);
+  const { state, reload } = useDashboard(today);
+  // Consulta separada: uma falha de Execução não altera o estado do dashboard central.
+  const execution = useExecutionDashboard(account.user.timezone, { date: today });
   const health = state.status === 'ready' ? state.health : null;
   const studies = state.status === 'ready' ? state.studies : null;
   const goals = state.status === 'ready' ? state.goals : null;

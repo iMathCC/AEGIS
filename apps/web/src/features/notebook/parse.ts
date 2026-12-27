@@ -204,7 +204,7 @@ function sleepOf(minutes: number): { value: number; doubt?: string } {
 const HEALTH_RULES: readonly HealthRule[] = [
   {
     key: 'peso',
-    test: /\bpeso\b/,
+    test: /\bpeso\b(?! morto)/,
     read: (t) => {
       const m = /(?<![\d.,])(\d{2,3}(?:[.,]\d{1,2})?)(?![\d]|[.,]\d)/.exec(
         t.replace(/\bpeso\b/, ''),
@@ -366,22 +366,28 @@ function isRepRange(token: string, tail: string): boolean {
 }
 
 const ambiguous = (token: string): string =>
-  `"${token}" pode ser uma data ou uma quantidade (repetições, por exemplo): confira o dia.`;
+  `"${token}" pode ser uma data ou uma quantidade (repetições, por exemplo): confira o dia e o valor.`;
 
-/** O texto depois do número é um registro com valor próprio, então o número só pode ser a data. */
+/** O texto começa com um registro que tem valor próprio: "peso 72,5", "corrida 5km", "supino 4x10". */
 function describesRecord(tail: string): boolean {
-  return !isListedAmount(tail) || parseExercise(splitItems(tail)[0] ?? '') !== null;
+  const first = splitItems(tail)[0] ?? '';
+  if (parseExercise(first) !== null) return true;
+  return startsKnownRecord(/^[a-z]+/.exec(first)?.[0] ?? '') && !isListedAmount(first);
 }
+
+/** Datas do caderno são recentes: com ano e nos últimos meses, não há outra leitura. */
+const RECENT_DAYS = 90;
 
 /**
  * Número lido como data que também poderia ser quantidade. Não decide qual é: a tela pergunta.
- * Ano corrente, ano com quatro dígitos, dia da semana e "22/12 -" deixam claro que é data.
+ * Faixa cresce ("8/10") ou usa hífen; "21/12" só pode ser data.
  */
-function mayBeAmount(token: string, tail: string, separated: boolean, today: string): boolean {
-  const year = /^\d+[/.-]\d+(?:[/.-](\d+))?$/.exec(token)?.[1];
-  if (year !== undefined && (year.length === 4 || year === today.slice(2, 4))) return false;
-  if (tail === '') return token.includes('-');
-  return (!separated || token.includes('-')) && !describesRecord(tail);
+function mayBeAmount(token: string, tail: string, date: string | null, today: string): boolean {
+  if (tail !== '' && describesRecord(tail)) return false;
+  const [first = 0, second = 0, year] = token.split(/[/.-]/);
+  if (year === undefined) return Number(first) <= Number(second) || token.includes('-');
+  if (year.length === 4 || year === today.slice(2, 4)) return false;
+  return date === null || date < shiftDate(today, -RECENT_DAYS);
 }
 
 type LineHead =
@@ -403,8 +409,15 @@ function readAsAmount(token: string, today: string): LineHead {
   };
 }
 
-/** "-21/12 peso 72,5" e "1. 21/12 peso 72,5": número colado a um marcador que não é lido. */
-const GLUED_HEAD = /^(?:[^a-z0-9]+|\d{1,2}[.)]\s+)(\d{1,2}[/-]\d{1,2})(?!\d)/;
+/** "-21/12 peso", "1- 21/12 peso", "21 / 12 peso": há uma possível data antes do texto, não lida. */
+function unreadHead(folded: string): string | null {
+  const numbers = /^[^a-z]*/.exec(folded)?.[0] ?? '';
+  const pair =
+    /\d{1,2} ?\/ ?\d{1,2}(?!\d)/.exec(numbers) ?? /\d{1,2} ?[-–—] ?\d{1,2}(?!\d)/.exec(numbers);
+  return pair === null
+    ? null
+    : pair[0].replace(/ ?([/–—-]) ?/, (_, mark) => (mark === '/' ? '/' : '-'));
+}
 
 /** Data no começo da linha; "1.5 l de água" é medida, não 1º de maio. */
 function readLineHead(rawLine: string, today: string): LineHead | null {
@@ -412,8 +425,8 @@ function readLineHead(rawLine: string, today: string): LineHead | null {
   const folded = fold(line);
   const [, token, , separator, tail = ''] = DATE_HEAD.exec(folded) ?? [];
   if (token === undefined) {
-    const glued = GLUED_HEAD.exec(folded)?.[1];
-    return glued === undefined ? null : readAsAmount(glued, today);
+    const unread = unreadHead(folded);
+    return unread === null ? null : readAsAmount(unread, today);
   }
   if (separator === undefined && UNIT_HEAD.test(tail)) return null;
   if (isRepSeries(folded, today))
@@ -423,7 +436,9 @@ function readLineHead(rawLine: string, today: string): LineHead | null {
   const numeric = /^\d/.test(token) && folded.startsWith(token);
   if (numeric && /^\d+[/.-]\d+$/.test(token)) {
     if (isScore(token, tail, separated))
-      return /^(?:humor|energia)$/.test(tail) ? null : readAsAmount(token, today);
+      return /^(?:humor|energia)$/.test(splitItems(tail)[0] ?? '')
+        ? null
+        : readAsAmount(token, today);
     if (!separated && isRepRange(token, tail)) return readAsAmount(token, today);
     if (!separated && line !== rawLine && tail !== '' && isListedAmount(tail))
       return readAsAmount(token, today);
@@ -434,7 +449,7 @@ function readLineHead(rawLine: string, today: string): LineHead | null {
   else if (date > today) doubts.push(`A data "${token}" está no futuro.`);
   else if (/^\d{1,2}\.\d{1,2}$/.test(token) && separator === undefined && tail !== '')
     doubts.push(`"${token}" foi lido como data, não como quantidade.`);
-  if (numeric && mayBeAmount(token, tail, separated, today)) doubts.push(ambiguous(token));
+  if (numeric && mayBeAmount(token, tail, date, today)) doubts.push(ambiguous(token));
   return {
     kind: 'date',
     date: date ?? today,
