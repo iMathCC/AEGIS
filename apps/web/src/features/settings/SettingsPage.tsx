@@ -240,9 +240,9 @@ export function SettingsPage({ account, onSignOut, onAccountRefresh }: SettingsP
         <p className="font-mono text-xs tracking-[0.1em] text-muted-foreground uppercase">
           Sistema
         </p>
-        <h1 className="mt-2 font-display text-[28px] leading-tight font-bold text-balance">
+        <h2 className="mt-2 font-display text-[28px] leading-tight font-bold text-balance">
           Configurações
-        </h1>
+        </h2>
         <p className="mt-2 max-w-2xl text-sm text-pretty text-muted-foreground">
           Conta local, passkeys, recuperação e sessões. Ações sensíveis exigem reautenticação
           recente.
@@ -287,27 +287,27 @@ export function SettingsPage({ account, onSignOut, onAccountRefresh }: SettingsP
               <span className={timezoneInvalid ? 'text-destructive' : undefined}>
                 {account.user.timezone}
               </span>
+              <div className="mt-2 flex flex-col gap-2 font-normal sm:flex-row">
+                <label className="flex-1 text-sm">
+                  <span className="sr-only">Corrigir fuso horário IANA</span>
+                  <input
+                    className="min-h-11 w-full rounded-lg border border-input bg-background px-3 text-sm"
+                    value={timezoneDraft}
+                    onChange={(e) => setTimezoneDraft(e.target.value)}
+                    placeholder="America/Sao_Paulo"
+                    autoComplete="off"
+                    spellCheck={false}
+                  />
+                </label>
+                <Button
+                  variant="outline"
+                  disabled={timezoneBusy}
+                  onClick={() => void handleTimezoneSave()}
+                >
+                  {timezoneBusy ? 'Salvando…' : 'Salvar fuso horário'}
+                </Button>
+              </div>
             </dd>
-            <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-              <label className="flex-1 text-sm">
-                <span className="sr-only">Corrigir fuso horário IANA</span>
-                <input
-                  className="min-h-11 w-full rounded-lg border border-input bg-background px-3 text-sm"
-                  value={timezoneDraft}
-                  onChange={(e) => setTimezoneDraft(e.target.value)}
-                  placeholder="America/Sao_Paulo"
-                  autoComplete="off"
-                  spellCheck={false}
-                />
-              </label>
-              <Button
-                variant="outline"
-                disabled={timezoneBusy}
-                onClick={() => void handleTimezoneSave()}
-              >
-                {timezoneBusy ? 'Salvando…' : 'Salvar fuso horário'}
-              </Button>
-            </div>
           </div>
           <div>
             <dt className="text-muted-foreground">Passkeys</dt>
@@ -355,6 +355,9 @@ export function SettingsPage({ account, onSignOut, onAccountRefresh }: SettingsP
           </Button>
         </div>
       </section>
+
+      {/* Antes das listas que chegam depois, para não sair do lugar durante o toque. */}
+      <AppearanceSection />
 
       <section className="rounded-xl border bg-card p-5 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -567,8 +570,6 @@ export function SettingsPage({ account, onSignOut, onAccountRefresh }: SettingsP
         )}
       </section>
 
-      <AppearanceSection />
-
       <ExportSection />
 
       <section className="rounded-xl border bg-card p-5 shadow-sm">
@@ -605,7 +606,7 @@ export function SettingsPage({ account, onSignOut, onAccountRefresh }: SettingsP
                   <p className="font-medium text-foreground">
                     {session.userAgent}
                     {session.current ? (
-                      <span className="ml-2 rounded-full bg-accent/15 px-2 py-0.5 text-xs text-accent">
+                      <span className="ml-2 rounded-full bg-accent px-2 py-0.5 text-xs text-accent-foreground">
                         atual
                       </span>
                     ) : null}

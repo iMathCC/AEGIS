@@ -76,7 +76,7 @@ export function SummaryView<T>({
   readonly state: AsyncState<T>;
   readonly children: (data: T) => ReactNode;
 }) {
-  if (state.status === 'loading') return <LoadingPanel label="Calculando indicadores…" />;
+  if (state.status === 'loading') return <LoadingPanel label="Calculando indicadores…" fill />;
   if (state.status === 'error') {
     return (
       <ErrorPanel

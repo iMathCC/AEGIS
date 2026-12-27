@@ -175,7 +175,7 @@ export function StudiesPage({ account }: StudiesPageProps) {
         </label>
       </section>
 
-      {state.status === 'loading' && <LoadingPanel label="Carregando dados de estudos…" />}
+      {state.status === 'loading' && <LoadingPanel label="Carregando dados de estudos…" fill />}
 
       {state.status === 'error' && (
         <ErrorPanel

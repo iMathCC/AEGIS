@@ -160,7 +160,6 @@ import {
   type SaveFinanceBudgetRequest,
   type PersonalRecordDto,
   type PersonalRecordKind,
-  healthResponseSchema,
   type HealthResponse,
 } from '@personal-os/shared';
 import { keyForAttempt, settleAttempt } from './idempotency';
@@ -392,7 +391,7 @@ export async function fetchHealth(signal?: AbortSignal): Promise<HealthResponse>
     notifyUnauthorized('/health', error.status);
     throw error;
   }
-  return healthResponseSchema.parse(await response.json());
+  return (await response.json()) as HealthResponse;
 }
 
 export interface SetupResult {

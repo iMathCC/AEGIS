@@ -1,24 +1,14 @@
 import { expect, test } from '@playwright/test';
-import {
-  enableVirtualAuthenticator,
-  resetIsolatedBrowserEnv,
-  setupAccountThroughUi,
-} from './helpers/browser-env';
+import { openNewAccount, resetIsolatedBrowserEnv } from './helpers/browser-env';
 
 test.describe('Caderninho — treino e saúde', () => {
-  test.skip(
-    ({ browserName }) => browserName !== 'chromium',
-    'Autenticador virtual WebAuthn via CDP existe apenas no Chromium.',
-  );
-
   test('interpreta, confere, salva, não duplica e persiste após recarregar', async ({
     page,
     context,
   }) => {
     test.setTimeout(240_000);
     await resetIsolatedBrowserEnv();
-    await enableVirtualAuthenticator(context, page);
-    await setupAccountThroughUi(page, {
+    await openNewAccount(context, page, {
       displayName: 'Usuário E2E Caderno',
       timezone: 'America/Sao_Paulo',
       passkeyName: 'Passkey E2E',
@@ -108,8 +98,7 @@ test.describe('Caderninho — treino e saúde', () => {
   }) => {
     test.setTimeout(240_000);
     await resetIsolatedBrowserEnv();
-    await enableVirtualAuthenticator(context, page);
-    await setupAccountThroughUi(page, {
+    await openNewAccount(context, page, {
       displayName: 'Usuário E2E Treino IA',
       timezone: 'America/Sao_Paulo',
       passkeyName: 'Passkey E2E',

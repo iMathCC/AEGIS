@@ -74,7 +74,7 @@ export function AdaptationPage() {
         <p className="text-[11px] font-medium tracking-[0.14em] text-primary uppercase">
           Adaptação estratégica
         </p>
-        <h1 className="text-2xl font-semibold text-foreground">Adaptação pessoal</h1>
+        <h2 className="text-2xl font-semibold text-foreground">Adaptação pessoal</h2>
         <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
           Propostas determinísticas baseadas em sinais observados. O sistema recomenda; nenhuma ação
           é executada automaticamente. Toda decisão é explícita e registrada.

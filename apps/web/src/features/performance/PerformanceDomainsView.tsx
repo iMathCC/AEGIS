@@ -92,7 +92,12 @@ export function PerformanceDomainsView({ dashboard }: { dashboard: PerformanceDa
         <p className="mt-1 text-xs text-muted-foreground">
           Fontes e contagens lidas pela API. Domínios sem registro não produzem indicador.
         </p>
-        <div className="mt-3 overflow-x-auto">
+        <div
+          className="mt-3 overflow-x-auto focus-visible:ring-2 focus-visible:ring-ring"
+          role="region"
+          aria-label="Tabela de domínios; use o teclado para rolar horizontalmente"
+          tabIndex={0}
+        >
           <table className="w-full min-w-[480px] border-collapse text-left text-xs">
             <caption className="sr-only">Disponibilidade dos domínios longitudinais</caption>
             <thead>

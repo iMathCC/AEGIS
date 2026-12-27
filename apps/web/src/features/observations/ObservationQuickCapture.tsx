@@ -4,7 +4,8 @@ import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/icons';
 import { observationsApi } from '@/lib/api';
-import { buildQuickObservationInput, type QuickObservationDraft } from '@/features/today/model';
+import { loadQuickInput, warmQuickInput } from '@/features/today/load-quick-input';
+import type { QuickObservationDraft } from '@/features/today/model';
 import { OBSERVATION_KINDS } from './kinds';
 
 interface ObservationQuickCaptureProps {
@@ -54,13 +55,18 @@ export function ObservationQuickCapture({
     event.preventDefault();
     setError(null);
     setMessage(null);
-    const parsed = buildQuickObservationInput(draft, timezone, (observedAt.current ??= new Date()));
-    if (!parsed.ok) {
-      setError(`Observação não registrada: ${parsed.error}`);
-      return;
-    }
     setBusy(true);
     try {
+      const { buildQuickObservationInput } = await loadQuickInput();
+      const parsed = buildQuickObservationInput(
+        draft,
+        timezone,
+        (observedAt.current ??= new Date()),
+      );
+      if (!parsed.ok) {
+        setError(`Observação não registrada: ${parsed.error}`);
+        return;
+      }
       await observationsApi.create(parsed.value, newIdempotencyKey());
       observedAt.current = null;
       setDraft({
@@ -82,7 +88,7 @@ export function ObservationQuickCapture({
   const kindHelp = OBSERVATION_KINDS.find((option) => option.value === draft.kind)?.help ?? '';
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3" onFocus={warmQuickInput}>
       <div aria-live="polite">
         {message !== null && (
           <p role="status" className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">

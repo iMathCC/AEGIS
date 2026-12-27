@@ -346,6 +346,13 @@ function QuickReading({
   );
 }
 
+/** Mesmo texto na tela e no nome acessível: comando de voz depende disso. */
+function statusActionLabel(target: ReadingStatus, current: ReadingStatus): string {
+  if (target === 'paused') return 'Pausar';
+  if (target !== 'reading') return 'Concluir';
+  return current === 'finished' ? 'Reabrir' : 'Ler agora';
+}
+
 function MaterialCard({
   material,
   sessions,
@@ -470,24 +477,21 @@ function MaterialCard({
       )}
 
       <div className="mt-3 flex flex-wrap gap-2">
-        {actions.map((status) => (
-          <Button
-            key={status}
-            type="button"
-            variant="outline"
-            disabled={busy}
-            onClick={() => void setStatus(status)}
-            aria-label={`${status === 'reading' ? (material.status === 'finished' ? 'Reabrir' : 'Retomar') : status === 'paused' ? 'Pausar' : 'Concluir'} ${material.title}`}
-          >
-            {status === 'reading'
-              ? material.status === 'finished'
-                ? 'Reabrir'
-                : 'Ler agora'
-              : status === 'paused'
-                ? 'Pausar'
-                : 'Concluir'}
-          </Button>
-        ))}
+        {actions.map((status) => {
+          const label = statusActionLabel(status, material.status);
+          return (
+            <Button
+              key={status}
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={() => void setStatus(status)}
+              aria-label={`${label} ${material.title}`}
+            >
+              {label}
+            </Button>
+          );
+        })}
         <Button type="button" variant="outline" onClick={() => setNoteOpen((v) => !v)}>
           {noteOpen ? 'Fechar nota' : 'Anotar'}
         </Button>

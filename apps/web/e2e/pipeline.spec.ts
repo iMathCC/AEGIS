@@ -1,24 +1,14 @@
 import { expect, test } from '@playwright/test';
-import {
-  enableVirtualAuthenticator,
-  resetIsolatedBrowserEnv,
-  setupAccountThroughUi,
-} from './helpers/browser-env';
+import { openNewAccount, resetIsolatedBrowserEnv } from './helpers/browser-env';
 
 test.describe('Carreira e leitura — oportunidades e meta semanal', () => {
-  test.skip(
-    ({ browserName }) => browserName !== 'chromium',
-    'Autenticador virtual WebAuthn via CDP existe apenas no Chromium.',
-  );
-
   test('oportunidade com alerta, edição, remoção e meta de leitura persistem', async ({
     page,
     context,
   }) => {
     test.setTimeout(240_000);
     await resetIsolatedBrowserEnv();
-    await enableVirtualAuthenticator(context, page);
-    await setupAccountThroughUi(page, {
+    await openNewAccount(context, page, {
       displayName: 'Usuário E2E Pipeline',
       timezone: 'America/Sao_Paulo',
       passkeyName: 'Passkey E2E',
@@ -91,8 +81,7 @@ test.describe('Carreira e leitura — oportunidades e meta semanal', () => {
   }) => {
     test.setTimeout(240_000);
     await resetIsolatedBrowserEnv();
-    await enableVirtualAuthenticator(context, page);
-    await setupAccountThroughUi(page, {
+    await openNewAccount(context, page, {
       displayName: 'Usuário E2E Erros',
       timezone: 'America/Sao_Paulo',
       passkeyName: 'Passkey E2E',

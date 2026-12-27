@@ -1,23 +1,14 @@
 import { expect, test } from '@playwright/test';
-import {
-  enableVirtualAuthenticator,
-  resetIsolatedBrowserEnv,
-  setupAccountThroughUi,
-} from './helpers/browser-env';
+import { openNewAccount, resetIsolatedBrowserEnv } from './helpers/browser-env';
 
 test.describe('D37 observações pessoais (ambiente isolado)', () => {
-  test.skip(
-    ({ browserName }) => browserName !== 'chromium',
-    'CDP virtual authenticator só no Chromium.',
-  );
   test('registra, consulta, corrige, persiste e mostra inferência/lacunas', async ({
     page,
     context,
   }) => {
     test.setTimeout(180_000);
     await resetIsolatedBrowserEnv();
-    await enableVirtualAuthenticator(context, page);
-    await setupAccountThroughUi(page, {
+    await openNewAccount(context, page, {
       displayName: 'D37 Usuario',
       timezone: 'America/Sao_Paulo',
       passkeyName: 'Passkey D37',

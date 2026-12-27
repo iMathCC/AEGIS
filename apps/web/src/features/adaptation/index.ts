@@ -1,1 +1,0 @@
-export { AdaptationPage } from './AdaptationPage';

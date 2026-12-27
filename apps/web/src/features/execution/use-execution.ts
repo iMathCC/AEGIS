@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { startTransition, useCallback, useEffect, useRef, useState } from 'react';
 import type {
   ExecutionDashboardData,
   ListProjectsQuery,
@@ -41,13 +41,13 @@ export function useExecutionDashboard(
     void executionApi
       .dashboard({ date, ...(projectId === '' ? {} : { projectId }) }, controller.signal)
       .then((result) => {
-        if (!controller.signal.aborted) setData(result);
+        if (!controller.signal.aborted) startTransition(() => setData(result));
       })
       .catch(() => {
         if (!controller.signal.aborted) setData(null);
       })
       .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
+        if (!controller.signal.aborted) startTransition(() => setLoading(false));
       });
     return () => controller.abort();
   }, [date, projectId, attempt]);

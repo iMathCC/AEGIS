@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { startTransition, useCallback, useEffect, useState } from 'react';
 import type {
   DecisionAlertDto,
   DecisionAlertStateResultDto,
@@ -52,7 +52,11 @@ export interface DecisionRequestController<T> {
   reload: () => void;
 }
 
-/** Uma consulta, um abort controller: nenhum dado permanece de uma consulta anterior. */
+/**
+ * Uma consulta, um abort controller: nenhum dado permanece de uma consulta anterior.
+ * A resposta entra como transição: várias que chegam juntas viram um desenho só, sem travar
+ * o toque nem a digitação.
+ */
 export function useDecisionRequest<T>(
   load: (signal: AbortSignal) => Promise<T>,
   key: string,
@@ -72,13 +76,13 @@ export function useDecisionRequest<T>(
     setMessage(null);
     void load(controller.signal)
       .then((result) => {
-        if (!controller.signal.aborted) setData(result);
+        if (!controller.signal.aborted) startTransition(() => setData(result));
       })
       .catch((error: unknown) => {
         if (!controller.signal.aborted) setMessage(errorMessage(error, fallbackMessage));
       })
       .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
+        if (!controller.signal.aborted) startTransition(() => setLoading(false));
       });
     return () => controller.abort();
   }, [fallbackMessage, key, load, attempt]);
@@ -117,13 +121,13 @@ export function useDecisionPage<T>(
     setMessage(null);
     void loadPage(undefined, controller.signal)
       .then((result) => {
-        if (!controller.signal.aborted) setPage(result);
+        if (!controller.signal.aborted) startTransition(() => setPage(result));
       })
       .catch((error: unknown) => {
         if (!controller.signal.aborted) setMessage(errorMessage(error, fallbackMessage));
       })
       .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
+        if (!controller.signal.aborted) startTransition(() => setLoading(false));
       });
     return () => controller.abort();
   }, [cancel, fallbackMessage, key, loadPage, attempt]);
