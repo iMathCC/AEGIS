@@ -44,7 +44,6 @@ import {
   type DecisionGoal,
   type DecisionPeriods,
   type DecisionProject,
-  type ProjectStatus,
   type TaskStatus,
   type DecisionSeriesPoint,
   type DecisionSufficiency,
@@ -76,6 +75,7 @@ import {
 } from '@personal-os/shared';
 import { envelope, type MutatingRequest } from '../../lib/route-helpers';
 import { executeIdempotent, type IdempotentResult } from '../operations/idempotency';
+import { asPriority, asProjectStatus, asTaskStatus } from '../../lib/stored-values';
 
 /** Contexto isolado por requisição; nenhum dado de outro usuário é acessado. */
 export interface DecisionContext {
@@ -207,35 +207,8 @@ function dependenciesOf(row: TaskRow): { id: string; status: TaskStatus }[] {
     .filter((value) => value !== '')
     .map((value) => {
       const separator = value.lastIndexOf(':');
-      return { id: value.slice(0, separator), status: taskStatus(value.slice(separator + 1)) };
+      return { id: value.slice(0, separator), status: asTaskStatus(value.slice(separator + 1)) };
     });
-}
-
-function taskStatus(value: string): TaskStatus {
-  return value === 'todo' ||
-    value === 'in_progress' ||
-    value === 'blocked' ||
-    value === 'completed' ||
-    value === 'cancelled'
-    ? value
-    : 'todo';
-}
-
-function projectStatus(value: string): ProjectStatus {
-  return value === 'planned' ||
-    value === 'active' ||
-    value === 'paused' ||
-    value === 'completed' ||
-    value === 'cancelled' ||
-    value === 'archived'
-    ? value
-    : 'planned';
-}
-
-function taskPriority(value: string): DecisionTask['priority'] {
-  return value === 'low' || value === 'medium' || value === 'high' || value === 'critical'
-    ? value
-    : 'medium';
 }
 
 function defaultComparison(
@@ -765,7 +738,7 @@ export async function compute(
   const tasks: DecisionTask[] = taskRows.map((row) => ({
     id: text(row.id),
     status: text(row.status),
-    priority: taskPriority(text(row.priority)),
+    priority: asPriority(text(row.priority)),
     projectId: nullableText(row.project_id),
     goalId: nullableText(row.goal_id),
     dueDate: nullableText(row.due_date),
@@ -784,7 +757,7 @@ export async function compute(
   const blockedTaskIds = tasks
     .filter((task) => {
       const execution = deriveTaskExecution(
-        taskStatus(task.status),
+        asTaskStatus(task.status),
         task.dependencyIds,
         statusByTaskId,
         today,
@@ -816,7 +789,7 @@ export async function compute(
             : {
                 id: linkedProject.id,
                 title: linkedProject.title ?? linkedProject.id,
-                status: projectStatus(linkedProject.status),
+                status: asProjectStatus(linkedProject.status),
                 updatedAt: linkedProject.updatedAt,
                 completedAt: linkedProject.completedAt,
               },

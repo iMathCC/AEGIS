@@ -69,6 +69,7 @@ import type {
   SupersedeObservationRequest,
 } from '@personal-os/shared';
 import { executeIdempotent, findReplay, type IdempotentResult } from '../operations/idempotency';
+import { asGoalHorizon, asGoalStatus } from '../../lib/stored-values';
 
 /** Área de Estudos criada pelo seed; ID fixo documentado no DATA_MODEL. */
 const STUDIES_AREA_ID = '01a1fb52-074d-7043-a390-78a0731bdb52';
@@ -774,20 +775,6 @@ function fetchRangeFor(range: DateRange, goals: readonly StudyGoalRow[]): DateRa
   return { from, to };
 }
 
-function isGoalHorizon(value: string): value is GoalDto['horizon'] {
-  return value === 'short' || value === 'medium' || value === 'long';
-}
-
-function isGoalStatus(value: string): value is GoalDto['status'] {
-  return (
-    value === 'draft' ||
-    value === 'active' ||
-    value === 'paused' ||
-    value === 'achieved' ||
-    value === 'cancelled'
-  );
-}
-
 function goalToDto(
   goal: StudyGoalRow,
   samples: readonly StudySample[],
@@ -799,7 +786,7 @@ function goalToDto(
   // Ausência de observação é "sem dados", não zero minutos acumulados.
   const currentValue =
     goalSamples.length === 0 ? null : goalSamples.reduce((sum, sample) => sum + sample.valueNum, 0);
-  const status = isGoalStatus(goal.status) ? goal.status : 'draft';
+  const status = asGoalStatus(goal.status);
   const progressInput: GoalProgressInput = {
     progressMode:
       goal.progressMode === 'manual' ||
@@ -827,7 +814,7 @@ function goalToDto(
   return {
     id: goal.id,
     title: goal.title,
-    horizon: isGoalHorizon(goal.horizon) ? goal.horizon : 'medium',
+    horizon: asGoalHorizon(goal.horizon),
     status,
     priority: goal.priority,
     startDate: goal.startDate,

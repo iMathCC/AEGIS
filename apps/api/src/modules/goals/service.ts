@@ -56,7 +56,6 @@ import type {
   CreateMilestoneRequest,
   GoalAreaDto,
   GoalDetailDto,
-  GoalHistoryEntryDto,
   GoalListQuery,
   GoalMilestoneDto,
   LifeGoalDto,
@@ -64,6 +63,13 @@ import type {
   UpdateMilestoneRequest,
 } from '@personal-os/shared';
 import { executeIdempotent, type IdempotentResult } from '../operations/idempotency';
+import {
+  asGoalHorizon,
+  asGoalStatus,
+  asHistoryAction,
+  asMilestoneStatus,
+  asProgressMode,
+} from '../../lib/stored-values';
 
 const MANUAL_SOURCE_ID = 'src_manual';
 const STUDY_SAMPLE_LIMIT = 10_000;
@@ -216,38 +222,14 @@ function milestoneAuditSnapshot(row: {
   };
 }
 
-function isGoalStatus(value: string): value is LifeGoalDto['status'] {
-  return (
-    value === 'draft' ||
-    value === 'active' ||
-    value === 'paused' ||
-    value === 'achieved' ||
-    value === 'cancelled'
-  );
-}
-
-function isGoalHorizon(value: string): value is LifeGoalDto['horizon'] {
-  return value === 'short' || value === 'medium' || value === 'long';
-}
-
-function isProgressMode(value: string): value is LifeGoalDto['progressMode'] {
-  return value === 'manual' || value === 'metrics' || value === 'tasks' || value === 'hybrid';
-}
-
 function toMilestoneInput(row: GoalMilestoneRow): MilestoneForTimeline {
   return {
     id: row.id,
     goalId: row.goalId,
     title: row.title,
     dueDate: row.dueDate,
-    status: isMilestoneStatus(row.status) ? row.status : 'pending',
+    status: asMilestoneStatus(row.status),
   };
-}
-
-function isMilestoneStatus(value: string): value is GoalMilestoneDto['status'] {
-  return (
-    value === 'pending' || value === 'in_progress' || value === 'completed' || value === 'cancelled'
-  );
 }
 
 function milestoneToDto(row: GoalMilestoneRow): GoalMilestoneDto {
@@ -257,7 +239,7 @@ function milestoneToDto(row: GoalMilestoneRow): GoalMilestoneDto {
     title: row.title,
     description: row.description,
     dueDate: row.dueDate,
-    status: isMilestoneStatus(row.status) ? row.status : 'pending',
+    status: asMilestoneStatus(row.status),
     completedAt: row.completedAt,
     version: row.version,
     createdAt: row.createdAt,
@@ -325,13 +307,13 @@ function goalWindow(row: GoalRow, bundle: GoalBundle): Window {
 }
 
 function goalToDto(row: GoalRow, bundle: GoalBundle, clock: AttentionClock): LifeGoalDto {
-  const status = isGoalStatus(row.status) ? row.status : 'draft';
+  const status = asGoalStatus(row.status);
   const area: GoalAreaRow = { id: row.areaId, key: row.areaKey, name: row.areaName };
   const window = goalWindow(row, bundle);
   const link = bundle.links.find((item) => item.goalId === row.id);
   const signal = summarizeStudySignal(bundle.samples, window);
   const progressInput: GoalProgressInput = {
-    progressMode: isProgressMode(row.progressMode) ? row.progressMode : 'manual',
+    progressMode: asProgressMode(row.progressMode),
     manualProgress: row.manualProgress,
     status,
     metrics:
@@ -372,7 +354,7 @@ function goalToDto(row: GoalRow, bundle: GoalBundle, clock: AttentionClock): Lif
     parentGoalId: row.parentGoalId,
     title: row.title,
     description: row.description,
-    horizon: isGoalHorizon(row.horizon) ? row.horizon : 'medium',
+    horizon: asGoalHorizon(row.horizon),
     status,
     priority: row.priority,
     startDate: row.startDate,
@@ -479,10 +461,6 @@ async function goalOr404(ctx: GoalsContext, id: string): Promise<GoalRow> {
   return row;
 }
 
-function isHistoryAction(value: string): value is GoalHistoryEntryDto['action'] {
-  return value === 'create' || value === 'update' || value === 'delete' || value === 'restore';
-}
-
 export async function getGoalDetail(ctx: GoalsContext, id: string): Promise<GoalDetailDto> {
   const row = await goalOr404(ctx, id);
   const clock = clockFor(ctx);
@@ -494,7 +472,7 @@ export async function getGoalDetail(ctx: GoalsContext, id: string): Promise<Goal
     milestones: bundle.milestones.map(milestoneToDto),
     history: historyRows.map((entry) => ({
       id: entry.id,
-      action: isHistoryAction(entry.action) ? entry.action : 'update',
+      action: asHistoryAction(entry.action),
       createdAt: entry.createdAt,
       changes: historyChanges(entry.beforeJson, entry.afterJson),
     })),
