@@ -3,7 +3,7 @@ import { existsSync, openSync, readFileSync, writeFileSync } from 'node:fs';
 import { get as httpsGet } from 'node:https';
 import { join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { expect, type BrowserContext, type Page } from '@playwright/test';
+import { chromium, expect, type BrowserContext, type Page } from '@playwright/test';
 import { localDatabaseFile, wipeAndSeed } from '../../../../scripts/lib/local-db.mjs';
 
 /**
@@ -15,6 +15,7 @@ export const BROWSER_ENV_DIR = resolve(process.cwd(), '.wrangler/e2e/browser-env
 const LOCAL_CERT = join(BROWSER_ENV_DIR, 'localhost.crt');
 const BROWSER_CONFIG = join(BROWSER_ENV_DIR, 'wrangler.browser.toml');
 const BROWSER_PORT = 8788;
+const BASE_URL = process.env['PLAYWRIGHT_BASE_URL'] ?? `https://localhost:${BROWSER_PORT}`;
 const BROWSER_BASE_URL = `https://localhost:${BROWSER_PORT}`;
 export const SETUP_TOKEN = 'browser-setup-token';
 
@@ -259,6 +260,34 @@ export async function setupAccountThroughUi(
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page.getByRole('button', { name: 'Encerrar sessão' })).toBeVisible();
   return codes;
+}
+
+/**
+ * Conta nova já com a sessão aberta, em qualquer navegador. A passkey virtual só existe no
+ * Chromium: nos demais, um Chromium auxiliar faz o cadastro real e a sessão passa pelo cookie.
+ */
+export async function openNewAccount(
+  context: BrowserContext,
+  page: Page,
+  options: SetupOptions = {},
+): Promise<void> {
+  if (context.browser()?.browserType().name() === 'chromium') {
+    await enableVirtualAuthenticator(context, page);
+    await setupAccountThroughUi(page, options);
+    return;
+  }
+  const helper = await chromium.launch({ args: ['--ignore-certificate-errors'] });
+  try {
+    const helperContext = await helper.newContext({ baseURL: BASE_URL, ignoreHTTPSErrors: true });
+    const helperPage = await helperContext.newPage();
+    await enableVirtualAuthenticator(helperContext, helperPage);
+    await setupAccountThroughUi(helperPage, options);
+    await context.addCookies(await helperContext.cookies());
+  } finally {
+    await helper.close();
+  }
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Encerrar sessão' })).toBeVisible();
 }
 
 export function localDateFor(timezone: string, instant: Date = new Date()): string {

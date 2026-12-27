@@ -106,7 +106,7 @@ export function ExecutionPage({ account }: ExecutionPageProps) {
           </Button>
         </div>
         <div className="mt-3">
-          {dashboard.loading && <LoadingPanel label="Carregando sinais de execução…" />}
+          {dashboard.loading && <LoadingPanel label="Carregando sinais de execução…" fill />}
           {!dashboard.loading && dashboard.data === null && (
             <EmptyState
               eyebrow="Indisponível"

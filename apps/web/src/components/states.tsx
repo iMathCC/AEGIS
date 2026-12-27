@@ -5,11 +5,17 @@ import { Icon } from '@/components/icons';
 interface LoadingPanelProps {
   label: string;
   lines?: number;
+  /** Ocupa a altura da tela: o que vem depois não aparece para saltar em seguida. */
+  fill?: boolean;
 }
 
-export function LoadingPanel({ label, lines = 3 }: LoadingPanelProps) {
+export function LoadingPanel({ label, lines = 3, fill = false }: LoadingPanelProps) {
   return (
-    <div aria-busy="true" className="rounded-xl border border-border bg-card p-5" role="status">
+    <div
+      aria-busy="true"
+      className={`rounded-xl border border-border bg-card p-5 ${fill ? 'min-h-dvh' : ''}`}
+      role="status"
+    >
       <p className="text-sm text-muted-foreground">{label}</p>
       <div className="mt-4 space-y-2" aria-hidden="true">
         {Array.from({ length: lines }, (_, index) => (

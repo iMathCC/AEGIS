@@ -7,6 +7,9 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
+      'virtual:pwa-register': fileURLToPath(
+        new URL('./test/support/pwa-register.ts', import.meta.url),
+      ),
     },
   },
   test: {

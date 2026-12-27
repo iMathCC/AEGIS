@@ -26,9 +26,9 @@ function ExecutionCard({ execution }: { execution: PerformanceExecutionDto }) {
           <dd className="mt-1 text-lg font-semibold tabular-nums">
             {formatPercent(execution.completionRate)}
           </dd>
-          <p className="mt-1 text-[11px] text-muted-foreground">
+          <dd className="mt-1 text-[11px] text-muted-foreground">
             {execution.completedTasks} de {execution.plannedTasks} tarefas planejadas
-          </p>
+          </dd>
         </div>
         <div className="rounded-lg border border-border p-3">
           <dt className="text-xs text-muted-foreground">Atrasadas / bloqueadas</dt>
@@ -41,9 +41,9 @@ function ExecutionCard({ execution }: { execution: PerformanceExecutionDto }) {
           <dd className="mt-1 text-lg font-semibold tabular-nums">
             {formatValue(execution.estimatedMinutes, 'min')}
           </dd>
-          <p className="mt-1 text-[11px] text-muted-foreground">
+          <dd className="mt-1 text-[11px] text-muted-foreground">
             {execution.unestimatedCount} tarefas sem estimativa
-          </p>
+          </dd>
         </div>
         <div className="rounded-lg border border-border p-3">
           <dt className="text-xs text-muted-foreground">Tempo medido</dt>

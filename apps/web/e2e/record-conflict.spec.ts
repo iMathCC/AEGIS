@@ -1,10 +1,5 @@
 import { expect, test } from '@playwright/test';
-import {
-  d1Json,
-  enableVirtualAuthenticator,
-  resetIsolatedBrowserEnv,
-  setupAccountThroughUi,
-} from './helpers/browser-env';
+import { d1Json, openNewAccount, resetIsolatedBrowserEnv } from './helpers/browser-env';
 
 const records = (kind: string) =>
   d1Json<{ data: string; status: string; version: number }>(
@@ -12,19 +7,13 @@ const records = (kind: string) =>
   ).map((row) => ({ ...row, data: JSON.parse(row.data) as Record<string, unknown> }));
 
 test.describe('registro pessoal editado em duas abas', () => {
-  test.skip(
-    ({ browserName }) => browserName !== 'chromium',
-    'Autenticador virtual WebAuthn via CDP existe apenas no Chromium.',
-  );
-
   test('quem está desatualizado é avisado, não perde o que digitou e pode salvar de novo', async ({
     page: tabA,
     context,
   }) => {
     test.setTimeout(240_000);
     await resetIsolatedBrowserEnv();
-    await enableVirtualAuthenticator(context, tabA);
-    await setupAccountThroughUi(tabA);
+    await openNewAccount(context, tabA);
     const tabB = await context.newPage();
 
     // Carreira: a aba A abre o formulário e a aba B salva antes dela.

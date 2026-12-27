@@ -360,9 +360,9 @@ export function ObservationsPage({ account }: { account: AccountSummary }) {
         <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
           Observações pessoais
         </p>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+        <h2 className="text-2xl font-semibold tracking-tight text-foreground">
           Registrar fatos, resultados e inferências
-        </h1>
+        </h2>
         <p className="max-w-3xl text-sm text-muted-foreground">
           Capture observações reais sem transformar intenção em execução, execução em resultado ou
           inferência em fato. Cada registro tem data local, proveniência e histórico de correção.

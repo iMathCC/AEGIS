@@ -1,22 +1,11 @@
 import { expect, test } from '@playwright/test';
-import {
-  d1Json,
-  enableVirtualAuthenticator,
-  resetIsolatedBrowserEnv,
-  setupAccountThroughUi,
-} from './helpers/browser-env';
+import { d1Json, openNewAccount, resetIsolatedBrowserEnv } from './helpers/browser-env';
 
 test.describe('visão de vida', () => {
-  test.skip(
-    ({ browserName }) => browserName !== 'chromium',
-    'Autenticador virtual WebAuthn via CDP existe apenas no Chromium.',
-  );
-
   test('pode ser editada duas vezes seguidas pela tela', async ({ page, context }) => {
     test.setTimeout(240_000);
     await resetIsolatedBrowserEnv();
-    await enableVirtualAuthenticator(context, page);
-    await setupAccountThroughUi(page);
+    await openNewAccount(context, page);
 
     await page.goto('/estrategia');
     const section = page.getByRole('region', { name: 'Visão de vida' });

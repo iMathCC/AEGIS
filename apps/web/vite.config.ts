@@ -62,5 +62,14 @@ export default defineConfig({
   build: {
     target: 'es2022',
     sourcemap: false,
+    rolldownOptions: {
+      output: {
+        // Utilitários usados por várias telas viram um arquivo só: dezenas de arquivos de 1 kB
+        // atrasam a abertura em rede móvel, porque cada um paga a própria ida e volta.
+        codeSplitting: {
+          groups: [{ name: 'comum', test: /apps\/web\/src\/.*\.tsx?$/, minShareCount: 4 }],
+        },
+      },
+    },
   },
 });

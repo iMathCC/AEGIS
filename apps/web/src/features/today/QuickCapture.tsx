@@ -6,12 +6,8 @@ import { Icon } from '@/components/icons';
 import { studiesApi, tasksApi } from '@/lib/api';
 import { priorityLabel } from '@/features/projects/format';
 import { PRIORITY_OPTIONS } from '@/features/projects/use-projects';
-import {
-  buildQuickStudyInput,
-  buildQuickTaskInput,
-  type QuickStudyDraft,
-  type QuickTaskDraft,
-} from './model';
+import { type QuickStudyDraft, type QuickTaskDraft } from './model';
+import { loadQuickInput, warmQuickInput } from './load-quick-input';
 
 interface CaptureOption {
   readonly id: string;
@@ -70,13 +66,14 @@ export function QuickCapture({ today, timezone, projects, goals, onCreated }: Qu
     event.preventDefault();
     setError(null);
     setMessage(null);
-    const parsed = buildQuickTaskInput(taskDraft);
-    if (!parsed.ok) {
-      setError(`Tarefa não registrada: ${parsed.error}`);
-      return;
-    }
     setBusy(true);
     try {
+      const { buildQuickTaskInput } = await loadQuickInput();
+      const parsed = buildQuickTaskInput(taskDraft);
+      if (!parsed.ok) {
+        setError(`Tarefa não registrada: ${parsed.error}`);
+        return;
+      }
       await tasksApi.create(parsed.value, crypto.randomUUID());
       setTaskDraft((current) => ({ ...current, title: '', estimateMinutes: '' }));
       setMessage('Tarefa registrada com a data local da conta.');
@@ -92,13 +89,14 @@ export function QuickCapture({ today, timezone, projects, goals, onCreated }: Qu
     event.preventDefault();
     setError(null);
     setMessage(null);
-    const parsed = buildQuickStudyInput(studyDraft, timezone, (studyAt.current ??= new Date()));
-    if (!parsed.ok) {
-      setError(`Sessão não registrada: ${parsed.error}`);
-      return;
-    }
     setBusy(true);
     try {
+      const { buildQuickStudyInput } = await loadQuickInput();
+      const parsed = buildQuickStudyInput(studyDraft, timezone, (studyAt.current ??= new Date()));
+      if (!parsed.ok) {
+        setError(`Sessão não registrada: ${parsed.error}`);
+        return;
+      }
       await studiesApi.createSession(parsed.value, crypto.randomUUID());
       studyAt.current = null;
       setStudyDraft({ topic: '', durationMinutes: '' });
@@ -112,7 +110,7 @@ export function QuickCapture({ today, timezone, projects, goals, onCreated }: Qu
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5" onFocus={warmQuickInput}>
       <div aria-live="polite">
         {message !== null && (
           <p role="status" className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">

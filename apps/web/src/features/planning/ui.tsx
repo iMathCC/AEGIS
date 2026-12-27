@@ -35,7 +35,7 @@ export function ResourceView<T>({
   emptyDescription = 'Registre informações na API para visualizar este painel.',
   children,
 }: ResourceViewProps<T>) {
-  if (state.status === 'loading') return <LoadingPanel label={loadingLabel} />;
+  if (state.status === 'loading') return <LoadingPanel label={loadingLabel} fill />;
   if (state.status === 'error') {
     return (
       <ErrorPanel

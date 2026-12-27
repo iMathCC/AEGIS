@@ -1,25 +1,15 @@
 import { expect, test } from '@playwright/test';
-import {
-  enableVirtualAuthenticator,
-  resetIsolatedBrowserEnv,
-  setupAccountThroughUi,
-} from './helpers/browser-env';
+import { openNewAccount, resetIsolatedBrowserEnv } from './helpers/browser-env';
 
 test.describe('Tema claro/escuro', () => {
-  test.skip(
-    ({ browserName }) => browserName !== 'chromium',
-    'Autenticador virtual WebAuthn via CDP existe apenas no Chromium.',
-  );
-
   test('escolha de tema persiste ao recarregar e vale para o sistema quando automático', async ({
     page,
     context,
   }) => {
     test.setTimeout(180_000);
     await resetIsolatedBrowserEnv();
-    await enableVirtualAuthenticator(context, page);
     await page.emulateMedia({ colorScheme: 'light' });
-    await setupAccountThroughUi(page, {
+    await openNewAccount(context, page, {
       displayName: 'Usuário E2E Tema',
       timezone: 'America/Sao_Paulo',
       passkeyName: 'Passkey E2E',

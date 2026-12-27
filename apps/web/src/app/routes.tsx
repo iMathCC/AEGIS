@@ -1,52 +1,184 @@
-import { Link, Navigate, Route, Routes } from 'react-router';
-import { EmptyState } from '@/components/states';
+import { lazy, Suspense, type ComponentType } from 'react';
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { EmptyState, LoadingPanel } from '@/components/states';
 import { Icon } from '@/components/icons';
 import type { AccountSummary } from '@/features/auth/use-session';
-import { DashboardPage } from '@/features/dashboard/DashboardPage';
-import {
-  DecisionAlertsPage,
-  DecisionDashboardPage,
-  DecisionDecisionsPage,
-  DecisionReviewsPage,
-} from '@/features/decision';
-import { ExecutionPage } from '@/features/execution/ExecutionPage';
-import { GoalsPage } from '@/features/goals/GoalsPage';
-import { IntelligencePage } from '@/features/intelligence/IntelligencePage';
-import {
-  PerformanceDomainsPage,
-  PerformanceExecutionPage,
-  PerformancePage,
-  PerformancePatternsPage,
-  PerformanceReviewsPage,
-} from '@/features/performance';
-import { AdaptationPage } from '@/features/adaptation';
-import { FinancePage } from '@/features/finance/FinancePage';
-import { HealthPage } from '@/features/life/HealthPage';
-import { ImportsPage } from '@/features/life/ImportsPage';
-import { IntegrationPage } from '@/features/life/IntegrationPage';
-import { ReadingPage } from '@/features/life/ReadingPage';
-import { TimePage } from '@/features/life/TimePage';
-import { TrainingPage } from '@/features/life/TrainingPage';
-import {
-  CapacityPage,
-  CyclesPage,
-  PlanningPage,
-  ScenariosPage,
-  StrategyPage,
-} from '@/features/planning';
 import { PlannedPage } from '@/features/planned/PlannedPage';
-import { ReviewPage } from '@/features/review/ReviewPage';
-import { WeeklyPlanPage } from '@/features/weekly-plan/WeeklyPlanPage';
-import { ProjectsPage } from '@/features/projects/ProjectsPage';
-import { StudiesPage } from '@/features/studies/StudiesPage';
-import { TasksPage } from '@/features/tasks/TasksPage';
-import { DailyReviewPage, TodayPage } from '@/features/today';
-import { CareerPage } from '@/features/career/CareerPage';
-import { ObservationsPage } from '@/features/observations/ObservationsPage';
-import { SettingsPage } from '@/features/settings/SettingsPage';
-import { MapPage } from '@/features/map/MapPage';
 import { HubPage } from '@/features/hubs/HubPage';
+import { loadPageModule } from '@/lib/load-module';
 import { DESTINATIONS, NAVIGATION_ITEMS, type NavigationItem } from '@/lib/navigation';
+
+/**
+ * Cada tela é um arquivo próprio, baixado quando a tela é aberta. A do endereço atual começa a
+ * baixar já, junto com a verificação da sessão.
+ */
+function lazyPage<K extends string, P>(
+  path: string,
+  load: () => Promise<Record<K, ComponentType<P>>>,
+  name: K,
+) {
+  if (encodeURI(path) === window.location.pathname) void load().catch(() => undefined);
+  return lazy(async () => ({ default: (await loadPageModule(load))[name] }));
+}
+
+const DashboardPage = lazyPage(
+  '/visao-geral',
+  () => import('@/features/dashboard/DashboardPage'),
+  'DashboardPage',
+);
+const DecisionAlertsPage = lazyPage(
+  '/inteligencia/alertas',
+  () => import('@/features/decision/DecisionAlertsPage'),
+  'DecisionAlertsPage',
+);
+const DecisionDashboardPage = lazyPage(
+  '/inteligencia/vida',
+  () => import('@/features/decision/DecisionDashboardPage'),
+  'DecisionDashboardPage',
+);
+const DecisionDecisionsPage = lazyPage(
+  '/inteligencia/decisoes',
+  () => import('@/features/decision/DecisionDecisionsPage'),
+  'DecisionDecisionsPage',
+);
+const DecisionReviewsPage = lazyPage(
+  '/inteligencia/revisoes',
+  () => import('@/features/decision/DecisionReviewsPage'),
+  'DecisionReviewsPage',
+);
+const ExecutionPage = lazyPage(
+  '/execucao',
+  () => import('@/features/execution/ExecutionPage'),
+  'ExecutionPage',
+);
+const GoalsPage = lazyPage('/objetivos', () => import('@/features/goals/GoalsPage'), 'GoalsPage');
+const IntelligencePage = lazyPage(
+  '/inteligencia',
+  () => import('@/features/intelligence/IntelligencePage'),
+  'IntelligencePage',
+);
+const PerformanceDomainsPage = lazyPage(
+  '/desempenho/domínios',
+  () => import('@/features/performance/PerformanceDomainsPage'),
+  'PerformanceDomainsPage',
+);
+const PerformanceExecutionPage = lazyPage(
+  '/desempenho/execução',
+  () => import('@/features/performance/PerformanceExecutionPage'),
+  'PerformanceExecutionPage',
+);
+const PerformancePage = lazyPage(
+  '/desempenho',
+  () => import('@/features/performance/PerformancePage'),
+  'PerformancePage',
+);
+const PerformancePatternsPage = lazyPage(
+  '/desempenho/padrões',
+  () => import('@/features/performance/PerformancePatternsPage'),
+  'PerformancePatternsPage',
+);
+const PerformanceReviewsPage = lazyPage(
+  '/desempenho/revisões',
+  () => import('@/features/performance/PerformanceReviewsPage'),
+  'PerformanceReviewsPage',
+);
+const AdaptationPage = lazyPage(
+  '/adaptacao',
+  () => import('@/features/adaptation/AdaptationPage'),
+  'AdaptationPage',
+);
+const FinancePage = lazyPage(
+  '/financas',
+  () => import('@/features/finance/FinancePage'),
+  'FinancePage',
+);
+const HealthPage = lazyPage('/saude', () => import('@/features/life/HealthPage'), 'HealthPage');
+const ImportsPage = lazyPage(
+  '/importacoes',
+  () => import('@/features/life/ImportsPage'),
+  'ImportsPage',
+);
+const IntegrationPage = lazyPage(
+  '/integracao',
+  () => import('@/features/life/IntegrationPage'),
+  'IntegrationPage',
+);
+const ReadingPage = lazyPage(
+  '/leitura',
+  () => import('@/features/life/ReadingPage'),
+  'ReadingPage',
+);
+const TimePage = lazyPage('/tempo', () => import('@/features/life/TimePage'), 'TimePage');
+const TrainingPage = lazyPage(
+  '/treinamento',
+  () => import('@/features/life/TrainingPage'),
+  'TrainingPage',
+);
+const CapacityPage = lazyPage(
+  '/capacidade',
+  () => import('@/features/planning/CapacityPage'),
+  'CapacityPage',
+);
+const CyclesPage = lazyPage(
+  '/ciclos',
+  () => import('@/features/planning/CyclesPage'),
+  'CyclesPage',
+);
+const PlanningPage = lazyPage(
+  '/planejamento',
+  () => import('@/features/planning/PlanningPage'),
+  'PlanningPage',
+);
+const ScenariosPage = lazyPage(
+  '/cenarios',
+  () => import('@/features/planning/ScenariosPage'),
+  'ScenariosPage',
+);
+const StrategyPage = lazyPage(
+  '/estrategia',
+  () => import('@/features/planning/StrategyPage'),
+  'StrategyPage',
+);
+const ReviewPage = lazyPage('/revisao', () => import('@/features/review/ReviewPage'), 'ReviewPage');
+const WeeklyPlanPage = lazyPage(
+  '/planejamento/semana',
+  () => import('@/features/weekly-plan/WeeklyPlanPage'),
+  'WeeklyPlanPage',
+);
+const ProjectsPage = lazyPage(
+  '/projetos',
+  () => import('@/features/projects/ProjectsPage'),
+  'ProjectsPage',
+);
+const StudiesPage = lazyPage(
+  '/estudos',
+  () => import('@/features/studies/StudiesPage'),
+  'StudiesPage',
+);
+const TasksPage = lazyPage('/tarefas', () => import('@/features/tasks/TasksPage'), 'TasksPage');
+const DailyReviewPage = lazyPage(
+  '/revisao-diaria',
+  () => import('@/features/today/DailyReviewPage'),
+  'DailyReviewPage',
+);
+const TodayPage = lazyPage('/', () => import('@/features/today/TodayPage'), 'TodayPage');
+const CareerPage = lazyPage(
+  '/carreira',
+  () => import('@/features/career/CareerPage'),
+  'CareerPage',
+);
+const ObservationsPage = lazyPage(
+  '/observacoes',
+  () => import('@/features/observations/ObservationsPage'),
+  'ObservationsPage',
+);
+const SettingsPage = lazyPage(
+  '/configuracoes',
+  () => import('@/features/settings/SettingsPage'),
+  'SettingsPage',
+);
+const MapPage = lazyPage('/planejar/mapa', () => import('@/features/map/MapPage'), 'MapPage');
 
 interface AppRoutesProps {
   account: AccountSummary;
@@ -73,7 +205,7 @@ function NotFoundPage() {
   );
 }
 
-export function AppRoutes({ account, onSignOut, onAccountRefresh }: AppRoutesProps) {
+function PageRoutes({ account, onSignOut, onAccountRefresh }: AppRoutesProps) {
   const planned = NAVIGATION_ITEMS.filter(
     (item: NavigationItem) => item.availability !== 'available',
   );
@@ -146,5 +278,20 @@ export function AppRoutes({ account, onSignOut, onAccountRefresh }: AppRoutesPro
       ))}
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
+  );
+}
+
+export function AppRoutes(props: AppRoutesProps) {
+  const { pathname } = useLocation();
+  return (
+    <ErrorBoundary
+      title="Não foi possível abrir esta tela"
+      message="Confira a conexão e tente de novo. Se houver uma versão nova, ela será carregada."
+      resetKey={pathname}
+    >
+      <Suspense fallback={<LoadingPanel label="Abrindo…" lines={6} />}>
+        <PageRoutes {...props} />
+      </Suspense>
+    </ErrorBoundary>
   );
 }

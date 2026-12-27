@@ -45,7 +45,7 @@ export function LifeWeek({ weekStart }: { readonly weekStart: string }) {
 
   if (state.data === null) {
     return state.status === 'loading' ? (
-      <LoadingPanel label="Carregando as áreas da vida da semana…" />
+      <LoadingPanel label="Carregando as áreas da vida da semana…" fill />
     ) : null;
   }
   const { fin, finPrev, budgets, sessions, observations, metrics } = state.data;

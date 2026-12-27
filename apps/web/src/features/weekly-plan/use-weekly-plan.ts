@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { startTransition, useCallback, useEffect, useState } from 'react';
 import type { SaveWeeklyPlanRequest, WeeklyPlanDto } from '@personal-os/shared';
 import { ApiError, weeklyPlanApi } from '@/lib/api';
 
@@ -36,8 +36,10 @@ export function useWeeklyPlan(weekStart?: string): WeeklyPlanState {
       .get(weekStart, controller.signal)
       .then((result) => {
         if (controller.signal.aborted) return;
-        setData(result);
-        setStatus('ready');
+        startTransition(() => {
+          setData(result);
+          setStatus('ready');
+        });
       })
       .catch((cause: unknown) => {
         if (controller.signal.aborted) return;

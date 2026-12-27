@@ -1,24 +1,14 @@
 import { expect, test } from '@playwright/test';
-import {
-  enableVirtualAuthenticator,
-  resetIsolatedBrowserEnv,
-  setupAccountThroughUi,
-} from './helpers/browser-env';
+import { openNewAccount, resetIsolatedBrowserEnv } from './helpers/browser-env';
 
 test.describe('Projetos — marcos', () => {
-  test.skip(
-    ({ browserName }) => browserName !== 'chromium',
-    'Autenticador virtual WebAuthn via CDP existe apenas no Chromium.',
-  );
-
   test('criar projeto, adicionar marcos e manter depois de recarregar', async ({
     page,
     context,
   }) => {
     test.setTimeout(240_000);
     await resetIsolatedBrowserEnv();
-    await enableVirtualAuthenticator(context, page);
-    await setupAccountThroughUi(page, {
+    await openNewAccount(context, page, {
       displayName: 'Usuário E2E Projetos',
       timezone: 'America/Sao_Paulo',
       passkeyName: 'Passkey E2E',

@@ -1,10 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import {
-  d1Json,
-  enableVirtualAuthenticator,
-  resetIsolatedBrowserEnv,
-  setupAccountThroughUi,
-} from './helpers/browser-env';
+import { d1Json, openNewAccount, resetIsolatedBrowserEnv } from './helpers/browser-env';
 
 /** Salva uma tarefa pela captura rápida e devolve o status da API. */
 async function captureTask(page: Page, title: string): Promise<number> {
@@ -22,19 +17,13 @@ async function captureTask(page: Page, title: string): Promise<number> {
 }
 
 test.describe('duas abas', () => {
-  test.skip(
-    ({ browserName }) => browserName !== 'chromium',
-    'Autenticador virtual WebAuthn via CDP existe apenas no Chromium.',
-  );
-
   test('a aba A salva sem recarregar depois que a aba B abre e salva', async ({
     page: tabA,
     context,
   }) => {
     test.setTimeout(240_000);
     await resetIsolatedBrowserEnv();
-    await enableVirtualAuthenticator(context, tabA);
-    await setupAccountThroughUi(tabA);
+    await openNewAccount(context, tabA);
     await tabA.goto('/');
     expect(await captureTask(tabA, 'Aba A, antes')).toBe(201);
 
@@ -52,12 +41,13 @@ test.describe('duas abas', () => {
   test('a aba A salva depois de sair e entrar de novo na aba B', async ({
     page: tabB,
     context,
+    browserName,
   }) => {
+    test.skip(browserName !== 'chromium', 'Entra de novo com a passkey virtual.');
     test.setTimeout(240_000);
     await resetIsolatedBrowserEnv();
     // O autenticador virtual pertence à página que faz a cerimônia: por isso a B é a primeira.
-    await enableVirtualAuthenticator(context, tabB);
-    await setupAccountThroughUi(tabB);
+    await openNewAccount(context, tabB);
 
     // A aba A grava uma vez, para guardar em memória o token da primeira sessão.
     const tabA = await context.newPage();

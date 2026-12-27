@@ -1,10 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import {
-  d1Json,
-  enableVirtualAuthenticator,
-  resetIsolatedBrowserEnv,
-  setupAccountThroughUi,
-} from './helpers/browser-env';
+import { d1Json, openNewAccount, resetIsolatedBrowserEnv } from './helpers/browser-env';
 
 const TIMEZONE = 'America/Sao_Paulo';
 
@@ -22,19 +17,13 @@ async function createTask(page: Page, title: string, priority: string): Promise<
 }
 
 test.describe('Plano semanal — validação E2E do ciclo planejar → executar → revisar', () => {
-  test.skip(
-    ({ browserName }) => browserName !== 'chromium',
-    'Autenticador virtual WebAuthn via CDP existe apenas no Chromium.',
-  );
-
   test('planeja a semana, persiste, acompanha a execução e aparece na revisão', async ({
     page,
     context,
   }) => {
     test.setTimeout(300_000);
     await resetIsolatedBrowserEnv();
-    await enableVirtualAuthenticator(context, page);
-    await setupAccountThroughUi(page, {
+    await openNewAccount(context, page, {
       displayName: 'Usuário E2E Semana',
       timezone: TIMEZONE,
       passkeyName: 'Passkey E2E',
@@ -158,8 +147,10 @@ test.describe('Plano semanal — validação E2E do ciclo planejar → executar 
   test('conflito de versão: edição concorrente exige recarregar', async ({ page, context }) => {
     test.setTimeout(240_000);
     await resetIsolatedBrowserEnv();
-    await enableVirtualAuthenticator(context, page);
-    await setupAccountThroughUi(page, { displayName: 'Usuário E2E Conflito', timezone: TIMEZONE });
+    await openNewAccount(context, page, {
+      displayName: 'Usuário E2E Conflito',
+      timezone: TIMEZONE,
+    });
     const titleA = `Conflito A ${Date.now()}`;
     const titleB = `Conflito B ${Date.now()}`;
     await createTask(page, titleA, 'high');

@@ -147,8 +147,16 @@ export function DailyReviewPage({ timezone }: DailyReviewPageProps) {
     ],
   );
 
-  const loading =
-    today.execution.loading && today.execution.data === null && today.strategy.loading;
+  // Só depois da primeira resposta de cada leitura: antes disso, "nenhum item" seria falso.
+  const waiting =
+    [today.execution, today.strategy, today.tasks, today.intelligence].some(
+      (source) => source.loading && source.data === null,
+    ) ||
+    [today.alerts, today.nextActions].some(
+      (source) => source.loading && source.page.items.length === 0,
+    );
+  const [ready, setReady] = useState(false);
+  if (!waiting && !ready) setReady(true);
 
   return (
     <div className="space-y-8">
@@ -194,160 +202,168 @@ export function DailyReviewPage({ timezone }: DailyReviewPageProps) {
           onRetry={today.intelligence.reload}
         />
       )}
-      {loading && <LoadingPanel label="Reunindo fatos do dia…" lines={4} />}
-
-      <div className="grid gap-8 lg:grid-cols-2">
-        <ListSection
-          title="Planejado ou relevante hoje"
-          description="Tarefas com prazo hoje, em andamento ou atrasadas nos dados consultados. Não é um plano automático."
-          items={review.planned}
-          empty="Nenhuma tarefa planejada para hoje foi identificada."
-        />
-        <ListSection
-          title="Executado"
-          description="Tarefas concluídas encontradas na consulta atual."
-          items={review.executed}
-          empty="Nenhuma tarefa concluída encontrada nesta consulta."
-        />
-      </div>
-
-      <ListSection
-        title="Pendente / transferir"
-        description="Itens ainda não concluídos. Decida conscientemente se devem continuar, ser adiados ou removidos."
-        items={review.pending}
-        empty="Nenhum item pendente identificado nesta consulta."
-      />
-
-      <div className="grid gap-8 lg:grid-cols-2">
-        <ListSection
-          title="Fatos registrados"
-          description="Somente indicadores com resposta da API. Dado ausente não vira zero."
-          items={review.facts}
-          empty="Nenhum fato disponível nesta consulta."
-        />
-        <ListSection
-          title="Cálculos derivados"
-          description="Regras versionadas e indicadores calculados pela API; nenhum número é recalculado no navegador."
-          items={review.calculations}
-          empty="Nenhum cálculo disponível nesta consulta."
-        />
-      </div>
-
-      <section aria-labelledby="daily-recommendations-title">
-        <h3 id="daily-recommendations-title" className="text-base font-semibold">
-          Recomendações
-        </h3>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Derivações determinísticas com origem explícita. Nenhuma é executada automaticamente.
-        </p>
-        {review.recommendations.length === 0 ? (
-          <div className="mt-3">
-            <EmptyState
-              title="Sem recomendações"
-              description="Não havia sinal suficiente nos registros consultados."
+      {!ready ? (
+        <LoadingPanel label="Reunindo fatos do dia…" lines={4} fill />
+      ) : (
+        <>
+          <div className="grid gap-8 lg:grid-cols-2">
+            <ListSection
+              title="Planejado ou relevante hoje"
+              description="Tarefas com prazo hoje, em andamento ou atrasadas nos dados consultados. Não é um plano automático."
+              items={review.planned}
+              empty="Nenhuma tarefa planejada para hoje foi identificada."
+            />
+            <ListSection
+              title="Executado"
+              description="Tarefas concluídas encontradas na consulta atual."
+              items={review.executed}
+              empty="Nenhuma tarefa concluída encontrada nesta consulta."
             />
           </div>
-        ) : (
-          <ul className="mt-3 space-y-2">
-            {review.recommendations.map((item) => (
-              <li key={item.id} className="rounded-xl border border-border bg-card p-4">
-                <p className="text-sm font-medium">{item.title}</p>
-                <p className="mt-1 text-[11px] text-muted-foreground">{item.source}</p>
-                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{item.detail}</p>
-                <Link
-                  className={`${ACTION_CLASS} mt-3`}
-                  to={safeInternalHref(item.href, '/inteligencia')}
-                >
-                  Ver origem
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
 
-      <section
-        aria-labelledby="daily-reflection-title"
-        className="rounded-xl border border-border bg-card p-4"
-      >
-        <h3 id="daily-reflection-title" className="text-base font-semibold">
-          Reflexão do dia (rascunho local deste dispositivo)
-        </h3>
-        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-          Não existe contrato de persistência de reflexão diária no backend. Este rascunho é salvo
-          apenas neste navegador/dispositivo (localStorage), não é enviado à API e não é
-          sincronizado entre dispositivos. Para reflexão versionada no backend, use a revisão
-          semanal.
-        </p>
-        <label className="mt-4 block text-sm">
-          <span className="text-muted-foreground">O que aprendi ou quero ajustar? (opcional)</span>
-          <textarea
-            rows={4}
-            maxLength={REFLECTION_MAX}
-            value={reflection}
-            onChange={(event) => {
-              setReflection(event.target.value);
-              setReflectionSaved(false);
-            }}
-            placeholder="Escreva apenas o que você decidir registrar."
-            className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2"
+          <ListSection
+            title="Pendente / transferir"
+            description="Itens ainda não concluídos. Decida conscientemente se devem continuar, ser adiados ou removidos."
+            items={review.pending}
+            empty="Nenhum item pendente identificado nesta consulta."
           />
-        </label>
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-11"
-            onClick={() => {
-              saveReflection(today.today, reflection);
-              setReflectionSaved(true);
-            }}
-          >
-            Salvar rascunho local
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-11"
-            onClick={() => {
-              setReflection('');
-              saveReflection(today.today, '');
-              setReflectionSaved(false);
-            }}
-            disabled={reflection === ''}
-          >
-            Limpar rascunho
-          </Button>
-          <Link className={ACTION_CLASS} to="/revisao">
-            Salvar reflexão na revisão semanal
-          </Link>
-          <span className="text-[11px] text-muted-foreground">
-            {reflection.length}/{REFLECTION_MAX} ·{' '}
-            {reflectionSaved ? 'rascunho local salvo' : 'não enviado ao backend'}
-          </span>
-        </div>
-      </section>
 
-      <section aria-labelledby="daily-limitations-title">
-        <h3 id="daily-limitations-title" className="text-base font-semibold">
-          Cobertura e limitações
-        </h3>
-        <p className="mt-1 text-xs text-muted-foreground">
-          A revisão semanal reaproveita fatos por meio das mesmas APIs; ela não recalcula nem
-          duplica registros. Dias sem registro não são dias improdutivos.
-        </p>
-        {review.limitations.length === 0 ? (
-          <p className="mt-3 text-sm text-muted-foreground">
-            Nenhuma lacuna apontada pelas fontes consultadas nesta leitura.
-          </p>
-        ) : (
-          <ul className="mt-3 list-inside list-disc space-y-1 text-sm text-muted-foreground">
-            {review.limitations.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-        )}
-      </section>
+          <div className="grid gap-8 lg:grid-cols-2">
+            <ListSection
+              title="Fatos registrados"
+              description="Somente indicadores com resposta da API. Dado ausente não vira zero."
+              items={review.facts}
+              empty="Nenhum fato disponível nesta consulta."
+            />
+            <ListSection
+              title="Cálculos derivados"
+              description="Regras versionadas e indicadores calculados pela API; nenhum número é recalculado no navegador."
+              items={review.calculations}
+              empty="Nenhum cálculo disponível nesta consulta."
+            />
+          </div>
+
+          <section aria-labelledby="daily-recommendations-title">
+            <h3 id="daily-recommendations-title" className="text-base font-semibold">
+              Recomendações
+            </h3>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Derivações determinísticas com origem explícita. Nenhuma é executada automaticamente.
+            </p>
+            {review.recommendations.length === 0 ? (
+              <div className="mt-3">
+                <EmptyState
+                  title="Sem recomendações"
+                  description="Não havia sinal suficiente nos registros consultados."
+                />
+              </div>
+            ) : (
+              <ul className="mt-3 space-y-2">
+                {review.recommendations.map((item) => (
+                  <li key={item.id} className="rounded-xl border border-border bg-card p-4">
+                    <p className="text-sm font-medium">{item.title}</p>
+                    <p className="mt-1 text-[11px] text-muted-foreground">{item.source}</p>
+                    <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                      {item.detail}
+                    </p>
+                    <Link
+                      className={`${ACTION_CLASS} mt-3`}
+                      to={safeInternalHref(item.href, '/inteligencia')}
+                    >
+                      Ver origem
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section
+            aria-labelledby="daily-reflection-title"
+            className="rounded-xl border border-border bg-card p-4"
+          >
+            <h3 id="daily-reflection-title" className="text-base font-semibold">
+              Reflexão do dia (rascunho local deste dispositivo)
+            </h3>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+              Não existe contrato de persistência de reflexão diária no backend. Este rascunho é
+              salvo apenas neste navegador/dispositivo (localStorage), não é enviado à API e não é
+              sincronizado entre dispositivos. Para reflexão versionada no backend, use a revisão
+              semanal.
+            </p>
+            <label className="mt-4 block text-sm">
+              <span className="text-muted-foreground">
+                O que aprendi ou quero ajustar? (opcional)
+              </span>
+              <textarea
+                rows={4}
+                maxLength={REFLECTION_MAX}
+                value={reflection}
+                onChange={(event) => {
+                  setReflection(event.target.value);
+                  setReflectionSaved(false);
+                }}
+                placeholder="Escreva apenas o que você decidir registrar."
+                className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2"
+              />
+            </label>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-11"
+                onClick={() => {
+                  saveReflection(today.today, reflection);
+                  setReflectionSaved(true);
+                }}
+              >
+                Salvar rascunho local
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-11"
+                onClick={() => {
+                  setReflection('');
+                  saveReflection(today.today, '');
+                  setReflectionSaved(false);
+                }}
+                disabled={reflection === ''}
+              >
+                Limpar rascunho
+              </Button>
+              <Link className={ACTION_CLASS} to="/revisao">
+                Salvar reflexão na revisão semanal
+              </Link>
+              <span className="text-[11px] text-muted-foreground">
+                {reflection.length}/{REFLECTION_MAX} ·{' '}
+                {reflectionSaved ? 'rascunho local salvo' : 'não enviado ao backend'}
+              </span>
+            </div>
+          </section>
+
+          <section aria-labelledby="daily-limitations-title">
+            <h3 id="daily-limitations-title" className="text-base font-semibold">
+              Cobertura e limitações
+            </h3>
+            <p className="mt-1 text-xs text-muted-foreground">
+              A revisão semanal reaproveita fatos por meio das mesmas APIs; ela não recalcula nem
+              duplica registros. Dias sem registro não são dias improdutivos.
+            </p>
+            {review.limitations.length === 0 ? (
+              <p className="mt-3 text-sm text-muted-foreground">
+                Nenhuma lacuna apontada pelas fontes consultadas nesta leitura.
+              </p>
+            ) : (
+              <ul className="mt-3 list-inside list-disc space-y-1 text-sm text-muted-foreground">
+                {review.limitations.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </>
+      )}
     </div>
   );
 }

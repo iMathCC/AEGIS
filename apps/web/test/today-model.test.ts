@@ -8,9 +8,6 @@ import type {
 } from '@personal-os/shared';
 import {
   addLocalDays,
-  buildQuickObservationInput,
-  buildQuickStudyInput,
-  buildQuickTaskInput,
   deriveCapacityRows,
   deriveDailyReview,
   deriveDayIndicators,
@@ -20,6 +17,11 @@ import {
   safeInternalHref,
   taskStatusLabel,
 } from '@/features/today/model';
+import {
+  buildQuickObservationInput,
+  buildQuickStudyInput,
+  buildQuickTaskInput,
+} from '@/features/today/quick-input';
 
 const TASK_ID = '11111111-1111-4111-8111-111111111111';
 const INSTANT = '2026-11-23T12:00:00.000Z';

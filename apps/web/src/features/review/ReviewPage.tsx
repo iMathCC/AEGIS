@@ -144,7 +144,7 @@ export function ReviewPage({ timezone }: ReviewPageProps) {
       {review.message !== null && (
         <ErrorPanel title="Revisão" message={review.message} onRetry={review.reload} />
       )}
-      {review.status === 'loading' && <LoadingPanel label="Calculando revisão…" lines={4} />}
+      {review.status === 'loading' && <LoadingPanel label="Calculando revisão…" lines={4} fill />}
       {review.status === 'error' && review.message === null && (
         <ErrorPanel
           title="Revisão indisponível"
