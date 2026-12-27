@@ -66,6 +66,9 @@ const DATE_HEAD = new RegExp(
 /** "5.5 km": o número tem unidade, então não é data. */
 const UNIT_HEAD = /^(?:km|k|m|metros?|mts|kg|l|litros?|ml|h|horas?|min|minutos?)\b/;
 
+/** Marcador de lista: "- 21/12 peso 72,5". */
+const LIST_MARK = /^[-–—*•]\s+/;
+
 /** Separa itens por `;`, `|` ou vírgula seguida de espaço (a vírgula decimal "72,5" não tem espaço e não separa). */
 function splitItems(line: string): string[] {
   return line
@@ -319,19 +322,61 @@ function splitLongLines(input: string): { text: string; tooLong: string[] } {
   };
 }
 
-/** Dia e mês dentro dos limites, mesmo que a data não exista. */
-function looksLikeDate(token: string): boolean {
-  const [day, month] = token.split(/[/.-]/).map(Number);
-  return day !== undefined && month !== undefined && day <= 31 && month <= 12;
+function startsKnownRecord(tail: string): boolean {
+  return HEALTH_RULES.some((rule) => rule.test.test(tail)) || detectActivity(tail) !== null;
+}
+
+/** "7/10 humor" ou "7/10: humor": a nota do item, não a data. */
+function isScore(token: string, tail: string, separated: boolean): boolean {
+  const first = separated ? tail : (splitItems(tail)[0] ?? '');
+  const named = separated ? /^(?:humor|energia)$/ : /\b(?:humor|energia)\b/;
+  const [score = 0, scale = 0] = token.split('/').map(Number);
+  return named.test(first) && !/\d/.test(first) && (scale === 10 || scale === 5) && score <= scale;
+}
+
+/**
+ * "- 10-12 agachamentos": depois de um marcador, o número é quantidade, salvo antes de um
+ * registro com valor próprio ("- 21/12 peso 72,5").
+ */
+function isListedAmount(tail: string): boolean {
+  const first = splitItems(tail)[0] ?? '';
+  return !(startsKnownRecord(first) && /\d/.test(first));
+}
+
+/** "10-12-15 agachamentos": repetições por série. "05-01-24 corrida" é data (2020 em diante). */
+function isRepSeries(line: string, today: string): boolean {
+  const [, , last = '', tail = ''] =
+    /^\d{1,2}([/.-])\d{1,2}\1(\d{1,2})(?=\s|$)\s*(.*)$/.exec(line) ?? [];
+  // "21-12-8 h sono": data colada à medida.
+  if (last === '' || UNIT_HEAD.test(tail)) return false;
+  if (last.length === 1) return true;
+  const plausibleYear = Number(last) >= 20 && Number(last) <= Number(today.slice(2, 4)) + 1;
+  return !plausibleYear && /^[a-z]/.test(tail) && isListedAmount(tail);
+}
+
+/** "30/40 flexões" é faixa de repetições; "32/12 peso 72,5" é data digitada errado. */
+function isRepRange(token: string, tail: string): boolean {
+  const [day = 0, month = 0] = token.split(/[/.-]/).map(Number);
+  return tail !== '' && (day > 31 || month > 12) && !startsKnownRecord(tail);
 }
 
 /** Data no começo da linha; "1.5 l de água" é medida, não 1º de maio. */
-function readDateHead(line: string, today: string): { bucket: DayBucket; content: string } | null {
+function readDateHead(
+  rawLine: string,
+  today: string,
+): { bucket: DayBucket; content: string } | null {
+  const line = rawLine.replace(LIST_MARK, '');
   const [, token, , separator, tail = ''] = DATE_HEAD.exec(fold(line)) ?? [];
   if (token === undefined || (separator === undefined && UNIT_HEAD.test(tail))) return null;
+  if (isRepSeries(fold(line), today)) return null;
+  const separated = separator !== undefined;
+  // Ano, dia da semana, "hoje" e "ontem" não deixam dúvida: só dois números podem ser outra coisa.
+  if (/^\d+[/.-]\d+$/.test(token) && fold(line).startsWith(token)) {
+    if (isScore(token, tail, separated)) return null;
+    if (!separated && isRepRange(token, tail)) return null;
+    if (!separated && line !== rawLine && tail !== '' && isListedAmount(tail)) return null;
+  }
   const date = parseDateToken(token, today);
-  // "30/40 flexões" é faixa de repetições; "31/02 peso" ou "32/12:" são datas escritas errado.
-  if (date === null && separator === undefined && tail !== '' && !looksLikeDate(token)) return null;
   const doubts: string[] = [];
   if (date === null) doubts.push(`A data "${token}" não existe: usei a de hoje.`);
   else if (date > today) doubts.push(`A data "${token}" está no futuro.`);
