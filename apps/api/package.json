@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "wrangler dev --config wrangler.local.toml --port 8787",
     "test": "vitest run",
-    "test:coverage": "vitest run --coverage --coverage.provider=istanbul --coverage.include=src/**",
+    "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "deploy": "wrangler deploy --config wrangler.toml"
