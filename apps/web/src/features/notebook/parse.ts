@@ -326,6 +326,23 @@ function startsKnownRecord(tail: string): boolean {
   return HEALTH_RULES.some((rule) => rule.test.test(tail)) || detectActivity(tail) !== null;
 }
 
+/** "7/10 humor" ou "7/10: humor": a nota do item, não a data. */
+function isScore(token: string, tail: string, separated: boolean): boolean {
+  const first = separated ? tail : (splitItems(tail)[0] ?? '');
+  const named = separated ? /^(?:humor|energia)$/ : /\b(?:humor|energia)\b/;
+  const [score = 0, scale = 0] = token.split('/').map(Number);
+  return named.test(first) && !/\d/.test(first) && (scale === 10 || scale === 5) && score <= scale;
+}
+
+/**
+ * "- 10-12 agachamentos": depois de um marcador, o número é quantidade, salvo antes de um
+ * registro com valor próprio ("- 21/12 peso 72,5") ou em "hoje" e "ontem".
+ */
+function isListedAmount(token: string, tail: string): boolean {
+  const first = splitItems(tail)[0] ?? '';
+  return !(startsKnownRecord(first) && (/\d/.test(first) || /^[a-z]/.test(token)));
+}
+
 /**
  * "30/40 flexões": faixa de repetições, não data. Com ano, dia da semana ou um registro conhecido
  * logo depois ("32/12 peso 72,5"), é data digitada errado e precisa do aviso.
@@ -346,9 +363,9 @@ function readDateHead(
   const line = rawLine.replace(LIST_MARK, '');
   const [, token, , separator, tail = ''] = DATE_HEAD.exec(fold(line)) ?? [];
   if (token === undefined || (separator === undefined && UNIT_HEAD.test(tail))) return null;
-  // Em "- 10-12 agachamentos", o número depois do marcador é quantidade.
-  if (line !== rawLine && separator === undefined && tail !== '' && !startsKnownRecord(tail))
-    return null;
+  if (isScore(token, tail, separator !== undefined)) return null;
+  const listed = line !== rawLine && separator === undefined && tail !== '';
+  if (listed && isListedAmount(token, tail)) return null;
   const date = parseDateToken(token, today);
   if (date === null && separator === undefined && isRepRange(fold(line), token, tail)) return null;
   const doubts: string[] = [];

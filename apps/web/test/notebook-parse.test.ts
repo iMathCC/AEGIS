@@ -44,13 +44,35 @@ describe('parseNotebook: datas', () => {
     expect(r.entries[1]?.doubts.join()).toContain('não existe');
   });
 
-  it.each(['- 10-12 agachamentos', '- 8/10 supino', '- 1.5 l de agua'])(
-    'item de lista com quantidade continua no dia corrente: %s',
-    (line) => {
-      const r = parseNotebook(`20/12 sono 8h\n${line}\npeso 72,5`, TODAY);
-      expect(new Set(r.entries.map((e) => e.date))).toEqual(new Set(['2026-12-20']));
-    },
-  );
+  it.each([
+    '- 10-12 agachamentos',
+    '- 8/10 supino',
+    '- 1.5 l de agua',
+    '- 10-12 alongamento',
+    '- 10-12 agachamentos, corrida 20min',
+  ])('item de lista com quantidade continua no dia corrente: %s', (line) => {
+    const r = parseNotebook(`20/12 sono 8h\n${line}\npeso 72,5`, TODAY);
+    expect(new Set(r.entries.map((e) => e.date))).toEqual(new Set(['2026-12-20']));
+  });
+
+  it.each([
+    '7/10 humor',
+    '- 7/10 humor',
+    '- 7/10 - humor',
+    '7/10: humor',
+    '8/10 energia',
+    '4/5 humor',
+    '7/10 humor, sono 7h',
+  ])('nota de humor ou energia não é data: %s', (line) => {
+    const r = parseNotebook(`20/12 agua 2L\n${line}\npeso 72,5`, TODAY);
+    expect(new Set(r.entries.map((e) => e.date))).toEqual(new Set(['2026-12-20']));
+    expect(r.entries.some((e) => e.kind === 'health' && /humor|energia/.test(e.key))).toBe(true);
+  });
+
+  it('data antes de humor com nota continua sendo data', () => {
+    const r = parseNotebook('5/10 humor 7/10\n- 7/10 humor 8', TODAY);
+    expect(r.entries.map((e) => e.date)).toEqual(['2026-10-05', '2026-10-07']);
+  });
 
   it.each(['31/02 peso 72,5', '32/12: peso 72,5', '32/12\npeso 72,5'])(
     'data impossível segue avisada: %s',
