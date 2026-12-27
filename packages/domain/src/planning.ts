@@ -1,4 +1,5 @@
 import { businessRule, validationError } from './errors';
+import { daysBetweenLocal } from './goals';
 import { dayCount, isLocalDate, shiftLocalDate } from './studies';
 
 /** Versões explícitas: toda saída calculada informa qual regra a produziu. */
@@ -6,7 +7,7 @@ export const PLANNING_ALGORITHMS = Object.freeze({
   cycle: 'planning-cycle-v1',
   capacity: 'capacity-allocation-v1',
   // v2: só metas abertas e dependências ainda pendentes entram no cálculo.
-  prioritization: 'strategic-prioritization-v2',
+  prioritization: 'strategic-prioritization-v3',
   tradeoff: 'tradeoff-analysis-v1',
   scenario: 'scenario-simulation-v1',
   review: 'quarterly-review-v1',
@@ -374,6 +375,12 @@ function normalize(value: number): number {
   return Math.max(0, Math.min(1, value));
 }
 
+function deadlineText(daysLeft: number | null): string {
+  if (daysLeft === null) return 'Sem prazo informado.';
+  if (daysLeft < 0) return `Vencido há ${-daysLeft} dia(s).`;
+  return daysLeft === 0 ? 'Vence hoje.' : `Prazo a ${daysLeft} dia(s).`;
+}
+
 /**
  * Fórmula documentada: score = Σ(peso_i × fator_i) / Σ(pesos), com fatores
  * normalizados em [0,1]. `importance` e `contribution` são dados do usuário;
@@ -399,7 +406,7 @@ export function prioritizeItems(
       if (item.dueDate !== null && !isLocalDate(item.dueDate)) {
         throw validationError('Prazo de priorização inválido.');
       }
-      const daysLeft = item.dueDate === null ? null : dayCount(item.today, item.dueDate);
+      const daysLeft = item.dueDate === null ? null : daysBetweenLocal(item.today, item.dueDate);
       const urgency =
         daysLeft === null
           ? 0
@@ -416,11 +423,7 @@ export function prioritizeItems(
           : normalize(item.availableMinutes / item.minutes);
       const factors: [keyof PlanningWeights, number, string][] = [
         ['importance', normalize(item.importance / 5), 'Importância estratégica informada.'],
-        [
-          'urgency',
-          urgency,
-          daysLeft === null ? 'Sem prazo informado.' : `Prazo a ${daysLeft} dia(s).`,
-        ],
+        ['urgency', urgency, deadlineText(daysLeft)],
         [
           'progressGap',
           gap,

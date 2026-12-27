@@ -1,6 +1,6 @@
 import { businessRule, validationError } from './errors';
 import { dayCount, isLocalDate, shiftLocalDate } from './studies';
-import { daysSinceInstant } from './goals';
+import { daysBetweenLocal, daysSinceInstant } from './goals';
 import { stableHash } from './life';
 import type { NextAction } from './execution';
 
@@ -12,7 +12,7 @@ export const DECISION_ALGORITHMS = Object.freeze({
   sufficiency: 'decision-sufficiency-v1',
   period: 'decision-period-v2',
   crossDomain: 'cross-domain-analysis-v1',
-  earlyWarning: 'early-warning-v2',
+  earlyWarning: 'early-warning-v3',
   alertDedupe: 'alert-dedupe-v1',
   recommendation: 'decision-recommendation-v1',
   priority: 'decision-priority-v1',
@@ -860,7 +860,7 @@ function taskDrafts(input: DecisionAlertInput): AlertDraft[] {
       task.status !== 'cancelled' &&
       task.dueDate !== null &&
       task.dueDate >= today &&
-      dayCount(today, task.dueDate) <= 7,
+      daysBetweenLocal(today, task.dueDate) <= 7,
   );
   if (dueSoon.length >= 3) {
     drafts.push({
