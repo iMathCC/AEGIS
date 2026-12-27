@@ -58,8 +58,15 @@ export interface TodayController {
   readonly reload: () => void;
 }
 
+/** Partes da tela cujas consultas só começam quando estão perto de aparecer. */
+export interface TodaySectionsNear {
+  readonly planning: boolean;
+  readonly execution: boolean;
+  readonly capture: boolean;
+}
+
 /** Compõe leituras existentes; nenhum endpoint, cálculo ou dado novo é criado. */
-export function useToday(timezone: string): TodayController {
+export function useToday(timezone: string, near: TodaySectionsNear): TodayController {
   const today = useCurrentDay(timezone);
   const weekStart = weekStartFor(today);
   const execution = useExecutionDashboard(timezone, { date: today });
@@ -104,6 +111,7 @@ export function useToday(timezone: string): TodayController {
     loadProfile,
     `today:profile:${weekStart}`,
     'Não foi possível carregar o perfil de capacidade.',
+    near.planning,
   );
   const tasks = useDecisionRequest(
     loadTasks,
@@ -124,11 +132,13 @@ export function useToday(timezone: string): TodayController {
     loadObservations,
     `today:observations:${today}`,
     'Não foi possível carregar as observações de hoje.',
+    near.capture,
   );
   const studySessions = useDecisionRequest(
     loadStudySessions,
     `today:sessions:${today}`,
     'Não foi possível carregar as sessões de estudo de hoje.',
+    near.execution,
   );
 
   const reload = useCallback(() => {

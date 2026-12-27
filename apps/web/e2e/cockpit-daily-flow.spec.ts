@@ -77,6 +77,8 @@ test.describe('Cockpit — validação E2E do ciclo diário', () => {
     await expect(attention.getByRole('link', { name: 'Planejar a semana' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Semana em um olhar' })).toBeVisible();
     await expect(page.getByText('Nenhuma tarefa registrada')).toBeVisible();
+    // As observações ficam no fim da tela e só são consultadas ao se aproximar.
+    await page.getByText(/Observações registradas hoje/).scrollIntoViewIfNeeded();
     await expect(page.getByText(/Nenhuma observação registrada hoje/)).toBeVisible();
     const taskForm = page.getByRole('form', { name: 'Registrar tarefa rápida' });
     await expect(taskForm.getByLabel('Prazo local')).toHaveValue(today);
@@ -163,6 +165,7 @@ test.describe('Cockpit — validação E2E do ciclo diário', () => {
     await expect(observationsSection.getByText(`tarefa: ${taskTitle}`)).toBeVisible();
     await page.reload();
     await expect(page.getByRole('heading', { name: 'Tarefas concluídas hoje (1)' })).toBeVisible();
+    await page.getByText(/Observações registradas hoje/).scrollIntoViewIfNeeded();
     await expect(observationsSection.getByText(observationTitle)).toBeVisible();
     await expect(observationsSection.getByText(`tarefa: ${taskTitle}`)).toBeVisible();
 
@@ -204,6 +207,7 @@ test.describe('Cockpit — validação E2E do ciclo diário', () => {
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole('heading', { name: 'Tarefas concluídas hoje (1)' })).toBeVisible();
     await expect(page.getByText(taskTitle).first()).toBeVisible();
+    await page.getByText(/Observações registradas hoje/).scrollIntoViewIfNeeded();
     await expect(observationsSection.getByText(observationTitle)).toBeVisible();
     await expect(dueToday.getByText(taskTitle)).toHaveCount(0);
     await expect(completedIndicator.locator('.tabular-nums')).toHaveText('1');

@@ -7,6 +7,7 @@ import { formatClock, formatDay } from '@/features/dashboard/format';
 import { ExecutionSignals } from '@/features/execution/ExecutionSignals';
 import { ObservationQuickCapture } from '@/features/observations/ObservationQuickCapture';
 import { deriveDayIndicators, derivePriorityItems, deriveTaskBuckets, greetingFor } from './model';
+import { useNearViewport } from '@/lib/use-near-viewport';
 import { WeekGlance } from '@/features/weekly-plan/WeekGlance';
 import { WeeklyPrioritiesView } from '@/features/weekly-plan/WeeklyPriorities';
 import { useWeeklyPlan } from '@/features/weekly-plan/use-weekly-plan';
@@ -34,7 +35,14 @@ function stateLabel(value: number | null, state: string): string {
 }
 
 export function TodayPage({ timezone }: TodayPageProps) {
-  const today = useToday(timezone);
+  const [planningRef, planningNear] = useNearViewport<HTMLDivElement>();
+  const [executionRef, executionNear] = useNearViewport<HTMLElement>();
+  const [captureRef, captureNear] = useNearViewport<HTMLDivElement>();
+  const today = useToday(timezone, {
+    planning: planningNear,
+    execution: executionNear,
+    capture: captureNear,
+  });
   const taskActions = useQuickTaskActions(today.reload);
   const now = useMemo(() => new Date(), []);
   const cycle = currentCycleFrom(today.strategy.data);
@@ -248,9 +256,11 @@ export function TodayPage({ timezone }: TodayPageProps) {
 
       <ActiveGoalsSection today={today} />
 
-      <PlanningSection today={today} />
+      <div ref={planningRef}>
+        <PlanningSection today={today} />
+      </div>
 
-      <section aria-labelledby="today-execution-title">
+      <section ref={executionRef} aria-labelledby="today-execution-title">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
             <h3 id="today-execution-title" className="text-base font-semibold">
@@ -379,7 +389,9 @@ export function TodayPage({ timezone }: TodayPageProps) {
               />
             </div>
           </div>
-          <TodayObservations observations={today.observations} tasks={taskItems} />
+          <div ref={captureRef}>
+            <TodayObservations observations={today.observations} tasks={taskItems} />
+          </div>
         </div>
       </section>
 
