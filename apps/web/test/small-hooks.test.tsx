@@ -21,6 +21,7 @@ import {
 } from '@/features/intelligence/use-intelligence';
 import { useMap } from '@/features/map/use-map';
 import { usePlanningDashboard, usePlanningResource } from '@/features/planning/use-planning';
+import { localDateIn } from '@/features/studies/time';
 import { useStudies } from '@/features/studies/use-studies';
 import { useQuickTaskActions, useToday } from '@/features/today/use-today';
 import {
@@ -154,7 +155,7 @@ describe('visão geral e mapa', () => {
       data: { summary: { totalMinutes: 90, sessionCount: 2, daysStudied: 1 } },
     });
     api.on('GET /studies/sessions', { data: Array.from({ length: 7 }, (_, id) => ({ id })) });
-    const view = renderHook(() => useDashboard('UTC')).result;
+    const view = renderHook(() => useDashboard(localDateIn('UTC', new Date()))).result;
     await waitFor(() => expect(view.current.state.status).not.toBe('loading'));
     expect(view.current.state).toMatchObject({
       status: 'ready',

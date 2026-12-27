@@ -17,6 +17,19 @@ describe('caderninho: data ou faixa de repetições', () => {
     '- 10-12-20 abdominais\ncorrida 20min',
     '10-12-15 agachamentos, corrida 20min',
     '10/12 treino leve, corrida 20min',
+    '8-10 agachamentos com peso 20kg',
+    '8-10 peso morto 60kg, corrida 20min',
+    '- 8-10 peso morto 60kg, corrida 20min',
+    '8-10 polichinelos corrida 20min',
+    '8/10: agachamentos, corrida 20min',
+    '8/10 - flexões, corrida 20min',
+    '8.10: agachamentos, corrida 20min',
+    'supino\n8/10\ncorrida 20min',
+    '1- 21/12 peso 72,5',
+    '1 - 21/12 peso 72,5',
+    '21 / 12 peso 72,5',
+    '21–12 peso 72,5',
+    '(21/12) peso 72,5',
     '-21/12 peso 72,5',
     '1. 21/12 peso 72,5',
     '2) 21/12 peso 72,5',
@@ -46,6 +59,17 @@ describe('caderninho: data ou faixa de repetições', () => {
     expect(doubtsOf('5/10 humor')).toEqual(['']);
   });
 
+  it('peso morto é exercício, não peso corporal', () => {
+    const result = parseNotebook('peso morto 60kg', TODAY);
+    expect(result.entries).toEqual([]);
+    expect(result.unrecognized).toHaveLength(1);
+  });
+
+  it('data recente com ano é clara mesmo na virada do ano', () => {
+    const { entries } = parseNotebook('28/12/26 treino A, corrida 20min', '2027-01-03');
+    expect(entries).toMatchObject([{ date: '2026-12-28', doubts: [] }]);
+  });
+
   it('a próxima data clara encerra a dúvida', () => {
     expect(doubtsOf('8-10 agachamentos\n21/12 peso 72,5')).toEqual(['']);
   });
@@ -63,6 +87,9 @@ describe('caderninho: data ou faixa de repetições', () => {
     'ontem treino A\npeso 72,5',
     '20/12 sono 8h\n15-20 agachamentos\npeso 72,5',
     'Peso 72,5; Humor 4/5',
+    '10/12 peso 72,5',
+    '7/10 humor; 8/10 energia',
+    '7/10 humor, peso 72,5',
   ])('data clara continua sem pergunta: %s', (text) => {
     const doubts = doubtsOf(text);
     expect(doubts.length).toBeGreaterThan(0);

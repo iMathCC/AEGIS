@@ -2,8 +2,8 @@
 
 Documento vivo: é a fonte de verdade do "onde estamos". O registro de cada entrega fica na descrição do PR correspondente.
 
-## Fase atual: auditoria e correções concluídas (2026-12-27)
-A auditoria de segurança, integridade de dados, cálculos e qualidade terminou, e as correções estão em produção (PRs #127 a #161). A conferência final incluiu revisão independente do que mudou e nova rodada das ferramentas. Um item foi aceito sem mudança: tabelas técnicas (desafios, idempotência e limites) não têm limpeza automática. O próximo passo é o uso real; as funcionalidades candidatas estão em "Ideias futuras".
+## Fase atual: 1.0.0, estável (2026-12-27)
+A auditoria de segurança, integridade de dados, cálculos e qualidade foi concluída, e o projeto está estável. Dos 40 achados, 39 foram corrigidos; os itens baixos que sobraram foram corrigidos ou aceitos com motivo (PRs #163 a #165, com revisão por um agente que não escreveu o código). Novas funcionalidades só com pedido do proprietário. As candidatas estão em "Ideias futuras".
 
 ## Produção (verificado por smoke test; sem escrita de dados)
 - URL: `https://personal-os.imathscc.workers.dev` (Worker `personal-os`; a URL é o `RP_ID` das passkeys e não muda).
@@ -29,15 +29,16 @@ A auditoria de segurança, integridade de dados, cálculos e qualidade terminou,
 - CI: format, lint (com 37 regras do SonarJS), typecheck, testes (unitários + API) com cobertura mínima, build, **precache da PWA (`verify:pwa`)** e `npm audit --audit-level=high`. CodeQL (security-extended) e Dependabot semanal ativos e gratuitos.
 - Cobertura medida em todos os arquivos; o CI reprova abaixo do limite. API 96,7% das linhas e 86,5% dos desvios (limites 90 e 85); domínio 94,8% e 87,0% (90 e 85); lógica do frontend, isto é, os arquivos `.ts` de `apps/web/src`, 94,9% das linhas (80).
 - E2E no Chromium (passkey virtual) e, nos fluxos que não dependem dela, no Firefox. O axe (WCAG A e AA) cobre todas as telas em 360 e 1280 px, claro e escuro, e o mesmo teste reprova rolagem horizontal e salto de layout acima de 0,1. Workflow `E2E`, check obrigatório da `main`.
-- Desempenho no celular (Lighthouse local, 360 px): telas carregadas sob demanda, nenhum arquivo inicial acima de 261 kB. Abaixo de 80: Hoje (75) e Revisão (77), limitadas pelo número de consultas ao abrir.
+- Desempenho no celular (Lighthouse local, 360 px): telas carregadas sob demanda, nenhum arquivo inicial acima de 261 kB. Mediana de 5 na mesma máquina: Hoje passou de 81 para 85 ao adiar as consultas do que fica longe da primeira tela. Revisão oscila em torno de 80 (77 a 81).
 - Auditorias: `docs/quality/SECURITY_AUDIT_20261222.md`, `..._CYCLE2.md` e `SECURITY_AUDIT_20261223.md`. Verificação externa da produção a cada 6 h (workflow `Verificação de saúde da produção`). `npm audit`: 0 vulnerabilidades (26/12/2026; `glob` do `workbox-build` fixado em `~15.0.9` por override no `package.json`). CodeQL: 0 alertas abertos (5 descartados, scripts de desenvolvimento).
 
 ## Pendências conhecidas
-- **Desempenho:** Hoje e Revisão abaixo de 80 no Lighthouse móvel. Reduzir exige juntar consultas em um endpoint.
-- **Caderninho:** linhas ambíguas são lidas por regra fixa (`8-10 agachamentos` sem marcador é 8 de outubro). Vale conferir a data antes de salvar.
+- **Desempenho da Revisão, limite aceito:** a nota oscila em torno da meta de 80, que não mudou. Adiar o histórico não trouxe ganho e foi desfeito; o restante já aparece ao abrir, e reduzir exige juntar consultas em um endpoint.
+- **Tabelas técnicas, aceito:** desafios, idempotência e limites não têm limpeza automática; com um usuário, o crescimento é pequeno perto do limite gratuito.
+- **Caderninho:** número que pode ser data ou repetições (`8-10 agachamentos`, `8/10`) deixa os registros desmarcados até a confirmação, inclusive os das linhas seguintes. Por isso um cabeçalho como `10/12` também pede confirmação; com o ano (`10/12/26`), não.
 - **Validação física** (2026-12-23, relato do proprietário, execução manual do roteiro em computador e celular reais): acesso por passkey no computador e no celular, reautenticação, barra inferior, login por QR, uso diário (Hoje e revisão), finanças, treino e saúde pelo caderninho, leitura, carreira, exportação CSV/JSON e persistência após sair e entrar foram reportados como corretos. Não houve captura de evidências (prints, vídeo) nem medições; o leitor de tela (TalkBack) não consta como testado.
 - Sem modo offline com dados (hoje nenhuma resposta da API é guardada no aparelho; a exceção é a reflexão diária, um rascunho no `localStorage` do navegador, apagado ao sair ou quando a sessão expira).
-- Decisões de produto registradas como aceitas: contador de passkey em anomalia só audita; Google/QR/e-mail de login descartados (PR #17 fechado, branch preservada).
+- Decisões de produto registradas como aceitas: contador de passkey em anomalia só audita; Google/QR/e-mail de login descartados (PR #17 fechado).
 
 ## Ideias futuras (sem compromisso)
 - Integração com um vault Obsidian do AEGIS (restante da Entrega 3).
@@ -46,7 +47,7 @@ A auditoria de segurança, integridade de dados, cálculos e qualidade terminou,
 - Captura unificada: um campo que vira tarefa, observação ou nota.
 - Painel de contexto e linha do tempo (exigem endpoint novo).
 - Modo offline com dados (depende de decisão de privacidade).
-- Prefixo `__Host-` nos cookies `pos_csrf`/`pos_vid`; renomear pacotes `@personal-os/*` para `@aegis/*`; limpeza de branches antigas (preservar até decisão explícita).
+- Prefixo `__Host-` nos cookies `pos_csrf`/`pos_vid`; renomear pacotes `@personal-os/*` para `@aegis/*`.
 
 ## Autorizações vigentes (proprietário)
 Commits, merge e deploy neste projeto sem pedido prévio. Continuam exigindo autorização específica: migrations remotas, escrita/alteração de dados de produção, secrets, DNS/domínio, `RP_ID`/Origin. Custo sempre R$ 0.

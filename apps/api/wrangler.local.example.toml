@@ -6,7 +6,7 @@ compatibility_date = "2026-11-20"
 workers_dev = true
 
 [vars]
-APP_VERSION = "0.1.0"
+APP_VERSION = "1.0.0"
 # Valores exclusivamente locais/de teste. Nunca usar em produção.
 SETUP_TOKEN = "local-setup-token"
 RP_ID = "personal-os.test"

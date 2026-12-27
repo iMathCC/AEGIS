@@ -6,7 +6,7 @@ import type {
 } from '@personal-os/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { decisionApi, fetchHealth, goalsApi, studiesApi } from '@/lib/api';
-import { localDateIn, shiftLocalDate } from '@/features/studies/time';
+import { shiftLocalDate } from '@/features/studies/time';
 
 interface StudiesSnapshot {
   totalMinutes: number;
@@ -31,7 +31,8 @@ export interface DashboardController {
   reload: () => void;
 }
 
-export function useDashboard(timezone: string): DashboardController {
+/** `today` é o dia local da conta: quando muda, os totais são consultados de novo. */
+export function useDashboard(today: string): DashboardController {
   const [state, setState] = useState<DashboardState>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
 
@@ -41,7 +42,6 @@ export function useDashboard(timezone: string): DashboardController {
   useEffect(() => {
     const controller = new AbortController();
     setState({ status: 'loading' });
-    const today = localDateIn(timezone, new Date());
     const from = shiftLocalDate(today, -29);
     // Falha de módulos não centrais não derruba a visão geral.
     const goalsRequest = goalsApi.dashboard(controller.signal).then(
@@ -83,7 +83,7 @@ export function useDashboard(timezone: string): DashboardController {
         });
       });
     return () => controller.abort();
-  }, [attempt, timezone]);
+  }, [attempt, today]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   return { state, reload };

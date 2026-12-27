@@ -313,7 +313,7 @@ const metadata = {
   mobileConfigPath: join(ENV_DIR, 'personal-os-local-ca.mobileconfig'),
   browserProfileDir: join(ENV_DIR, 'edge-profile'),
   dataDir: join(ENV_DIR, '.wrangler/state'),
-  version: '0.1.0',
+  version: '1.0.0',
 };
 writeFileSync(join(ENV_DIR, 'environment.json'), `${JSON.stringify(metadata, null, 2)}\n`);
 

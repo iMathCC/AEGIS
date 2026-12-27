@@ -4,7 +4,7 @@ import { dueNotes, type NoteLike, type ReviewState } from '@/features/reading/re
 
 /**
  * Sinais das áreas da vida para o dia (`life-today-v1`): só fatos já registrados, sem inferência.
- * Cada sinal leva ao lugar onde se resolve. Sem sinais, a seção não aparece.
+ * Cada sinal leva ao lugar onde se resolve. Sem sinais, a seção diz que não há pendência.
  */
 export const LIFE_TODAY_VERSION = 'life-today-v1';
 

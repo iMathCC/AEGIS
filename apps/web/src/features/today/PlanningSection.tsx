@@ -73,7 +73,14 @@ export function PlanningSection({ today }: { readonly today: TodayController }) 
             </Link>
           </div>
           <div className="mt-3">
-            {capacity.limitation !== null ? (
+            {today.profile.message !== null ? (
+              <p role="alert" className="text-sm text-destructive">
+                Perfil de capacidade indisponível. {today.profile.message}{' '}
+                <button type="button" className="min-h-11 underline" onClick={today.profile.reload}>
+                  Tentar novamente
+                </button>
+              </p>
+            ) : capacity.limitation !== null ? (
               <p className="text-sm text-muted-foreground">{capacity.limitation}</p>
             ) : (
               <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">

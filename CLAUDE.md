@@ -68,6 +68,8 @@ Regras: o frontend nunca acessa D1 diretamente; `packages/domain` é independent
 
 # 5. Entregas e estado
 
+**Situação (27/12/2026): versão 1.0.0. A auditoria foi concluída e o projeto está estável. Novas funcionalidades só com pedido do proprietário**; as entregas 3 e 4 abaixo registram o que ficou de fora, não uma fila de trabalho.
+
 Ordem das entregas (respeitar, salvo justificativa): **1** fundação e acesso seguro, **2** uso diário, **3** áreas da vida, **4** inteligência e automação.
 
 - **Entrega 1: concluída.** Passkeys, recuperação, sessões, audit log, backup/restauração, migrations testadas, validação física feita pelo proprietário em 2026-12-23.
@@ -78,7 +80,7 @@ Ordem das entregas (respeitar, salvo justificativa): **1** fundação e acesso s
 Decisões de produto já tomadas (não reabrir sem pedido):
 
 - Nome **AEGIS**; temas "Mármore e verde profundo" (claro) e "Gabinete de Leonardo" (escuro). Evitar identidade bege/marrom automática.
-- **Login por Google, QR ou e-mail: descartado** (PR #17 fechado; branch preservada só como registro). O acesso é por passkeys + códigos de recuperação. Não envie código por e-mail "de mentira"; não há envio de e-mail gratuito e sustentável.
+- **Login por Google, QR ou e-mail: descartado** (PR #17 fechado). O acesso é por passkeys + códigos de recuperação. Não envie código por e-mail "de mentira"; não há envio de e-mail gratuito e sustentável.
 - **Foto do caderno: sem OCR no app.** O proprietário usa uma IA externa (Gemini), por decisão dele, para converter a foto no formato `AEGIS-TREINO` e cola no app, que interpreta de forma determinística, mostra avisos e pede confirmação. Saúde segue por texto livre. Não integrar API de visão nem enviar imagem a terceiros pelo app.
 - `8/9` no caderno = repetições entre 8 e 9 (o volume usa o menor valor).
 
@@ -93,7 +95,7 @@ Ciclo padrão, pequeno e verificável:
 5. Branch a partir da `main` → PR → **dois checks obrigatórios** (`lint, typecheck, test e build` e `E2E Chromium`; CodeQL também roda) → merge commit → deploy → registro.
 6. Reporte: o que foi feito, o que passou ou falhou, o que foi publicado, riscos e próximo passo.
 
-Não espere o proprietário descrever cada tarefa: identifique o trabalho de maior valor, proponha e execute. Pergunte só o que é decisão de produto, preferência pessoal ou autorização. Não refaça auditorias válidas nem invente fases.
+Funcionalidade nova só com pedido do proprietário. Dentro do que foi pedido, não espere cada passo ser descrito: proponha e execute. Pergunte só o que é decisão de produto, preferência pessoal ou autorização. Não refaça auditorias válidas nem invente fases.
 
 O registro de cada entrega é a **descrição do PR** (objetivo, escopo, decisões, testes rodados e não rodados, limitações, riscos). Não crie relatórios de entrega em `docs/`. Auditorias: `docs/quality/SECURITY_AUDIT_*.md`.
 
@@ -139,7 +141,7 @@ A autorização vale só para a operação pedida, não para as futuras. Antes d
 
 ## Preservação de trabalho
 
-Antes de `git reset --hard`, `git clean`, checkout destrutivo, remoção de worktrees ou apagar branches com trabalho: verifique o que será perdido e confirme a preservação. Nunca `--admin` para driblar a proteção da `main`; nunca `npm audit fix --force` sem avaliar. Branches de histórico e preservação (`preserve/*`, `baseline/*`, `delivery/*`, `release/*`) ficam, salvo decisão do proprietário; veja [docs/operations/BRANCHES.md](docs/operations/BRANCHES.md).
+Antes de `git reset --hard`, `git clean`, checkout destrutivo, remoção de worktrees ou apagar branches com trabalho: verifique o que será perdido e confirme a preservação. Nunca `--admin` para driblar a proteção da `main`; nunca `npm audit fix --force` sem avaliar. O registro das branches antigas, com SHA e motivo da remoção, está em [docs/operations/BRANCHES.md](docs/operations/BRANCHES.md).
 
 ## Produção é somente leitura por padrão
 
@@ -151,7 +153,9 @@ Código local, código no GitHub, código implantado e estado do D1 são coisas 
 - Auditorias de código periódicas: SQL parametrizado, XSS, autorização por rota, cookies, segredos, CI, erros. Registrar achados e correções em `docs/quality/`.
 - Rotina de operação (backup, saúde da produção, recuperação de acesso): `docs/operations/OPERACAO_DIARIA.md`. Um workflow agendado verifica a produção a cada 6 horas.
 
-# 9. Pendências e próximos passos (ver STATUS.md)
+# 9. Pendências (ver STATUS.md)
+
+Nenhuma é iniciada sem pedido do proprietário.
 
 1. O proprietário **usa o sistema de verdade** e registra atritos; transformar a lista em ciclos curtos.
 2. Histórico de carga por exercício (lê as anotações de treino, sem migration), quando houver semanas de dados.
