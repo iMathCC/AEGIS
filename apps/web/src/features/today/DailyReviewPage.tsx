@@ -83,7 +83,8 @@ export function DailyReviewPage({ timezone }: DailyReviewPageProps) {
   const [reflectionDate, setReflectionDate] = useState(today.today);
   const [reflection, setReflection] = useState(() => loadReflection(today.today));
   const [reflectionSaved, setReflectionSaved] = useState(false);
-  if (reflectionDate !== today.today) {
+  // Depois da meia-noite, texto não salvo continua no dia em que foi escrito.
+  if (reflectionDate !== today.today && reflection === loadReflection(reflectionDate)) {
     setReflectionDate(today.today);
     setReflection(loadReflection(today.today));
     setReflectionSaved(false);
@@ -291,6 +292,12 @@ export function DailyReviewPage({ timezone }: DailyReviewPageProps) {
               sincronizado entre dispositivos. Para reflexão versionada no backend, use a revisão
               semanal.
             </p>
+            {reflectionDate !== today.today && (
+              <p role="status" className="mt-2 text-xs font-medium">
+                Texto de {reflectionDate} ainda não salvo. Ao salvar, ele fica nesse dia e o campo
+                passa para hoje.
+              </p>
+            )}
             <label className="mt-4 block text-sm">
               <span className="text-muted-foreground">
                 O que aprendi ou quero ajustar? (opcional)
@@ -313,7 +320,7 @@ export function DailyReviewPage({ timezone }: DailyReviewPageProps) {
                 variant="outline"
                 className="min-h-11"
                 onClick={() => {
-                  saveReflection(today.today, reflection);
+                  saveReflection(reflectionDate, reflection);
                   setReflectionSaved(true);
                 }}
               >
@@ -325,7 +332,7 @@ export function DailyReviewPage({ timezone }: DailyReviewPageProps) {
                 className="min-h-11"
                 onClick={() => {
                   setReflection('');
-                  saveReflection(today.today, '');
+                  saveReflection(reflectionDate, '');
                   setReflectionSaved(false);
                 }}
                 disabled={reflection === ''}

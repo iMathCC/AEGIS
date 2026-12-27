@@ -319,11 +319,19 @@ function splitLongLines(input: string): { text: string; tooLong: string[] } {
   };
 }
 
+/** Dia e mês dentro dos limites, mesmo que a data não exista. */
+function looksLikeDate(token: string): boolean {
+  const [day, month] = token.split(/[/.-]/).map(Number);
+  return day !== undefined && month !== undefined && day <= 31 && month <= 12;
+}
+
 /** Data no começo da linha; "1.5 l de água" é medida, não 1º de maio. */
 function readDateHead(line: string, today: string): { bucket: DayBucket; content: string } | null {
   const [, token, , separator, tail = ''] = DATE_HEAD.exec(fold(line)) ?? [];
   if (token === undefined || (separator === undefined && UNIT_HEAD.test(tail))) return null;
   const date = parseDateToken(token, today);
+  // "30/40 flexões" é faixa de repetições; "31/02 peso" ou "32/12:" são datas escritas errado.
+  if (date === null && separator === undefined && tail !== '' && !looksLikeDate(token)) return null;
   const doubts: string[] = [];
   if (date === null) doubts.push(`A data "${token}" não existe: usei a de hoje.`);
   else if (date > today) doubts.push(`A data "${token}" está no futuro.`);
