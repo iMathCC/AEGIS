@@ -4,6 +4,23 @@ import { parseNotebook, shiftDate } from '../src/features/notebook/parse';
 const TODAY = '2026-12-22';
 
 describe('parseNotebook: datas', () => {
+  it.each(['30/40 flexões', '15-20 agachamentos'])(
+    'faixa no início da linha não é data: %s',
+    (range) => {
+      const r = parseNotebook(`20/12\n${range}\npeso 72,5`, TODAY);
+      expect(r.entries.map((e) => e.date)).toEqual(['2026-12-20']);
+      expect(JSON.stringify(r)).toContain(range.split(' ')[0]);
+      expect(JSON.stringify(r)).not.toContain('não existe');
+    },
+  );
+
+  it.each(['31/02 peso 72,5', '32/12: peso 72,5', '32/12\npeso 72,5'])(
+    'data impossível segue avisada: %s',
+    (text) => {
+      expect(JSON.stringify(parseNotebook(text, TODAY))).toContain('não existe');
+    },
+  );
+
   it('usa hoje sem cabeçalho, entende ontem e datas com e sem ano', () => {
     const r = parseNotebook(
       'peso 72,5\nontem: sono 7h30\n20/12 agua 2L\n05/01/27 passos 8.500',

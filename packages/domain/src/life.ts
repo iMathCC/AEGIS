@@ -646,6 +646,29 @@ export interface TimeSummary {
   readonly algorithmVersion: string;
 }
 
+/**
+ * Pares que se cruzam, sem comparar todos com todos: na ordem de início, cada intervalo cruza os
+ * anteriores que ainda não terminaram. Todo intervalo termina depois de começar.
+ */
+function countOverlappingPairs(entries: readonly TimeEntryLike[]): number {
+  const starts: string[] = [];
+  const ends: string[] = [];
+  for (const { startAt, endAt } of entries) {
+    if (startAt === null || endAt === null) continue;
+    starts.push(startAt);
+    ends.push(endAt);
+  }
+  starts.sort();
+  ends.sort();
+  let pairs = 0;
+  let finished = 0;
+  starts.forEach((start, started) => {
+    while ((ends[finished] ?? start) <= start && finished < ends.length) finished += 1;
+    pairs += started - finished;
+  });
+  return pairs;
+}
+
 /** Só o mesmo id é repetição: registros iguais são trabalho real. Sobreposições são sinalizadas. */
 export function dedupeTimeIntervals(entries: readonly TimeEntryLike[]): {
   unique: TimeEntryLike[];
@@ -663,17 +686,7 @@ export function dedupeTimeIntervals(entries: readonly TimeEntryLike[]): {
     seen.add(entry.id);
     unique.push(entry);
   }
-  let overlappingPairs = 0;
-  for (let left = 0; left < unique.length; left += 1) {
-    for (let right = left + 1; right < unique.length; right += 1) {
-      const a = unique[left];
-      const b = unique[right];
-      if (a === undefined || b === undefined) continue;
-      if (a.startAt === null || a.endAt === null || b.startAt === null || b.endAt === null)
-        continue;
-      if (a.startAt < b.endAt && b.startAt < a.endAt) overlappingPairs += 1;
-    }
-  }
+  const overlappingPairs = countOverlappingPairs(unique);
   return { unique, duplicatesIgnored, overlappingPairs };
 }
 
@@ -698,8 +711,9 @@ export function computeTimeSummary(
       .sort((a, b) => b.minutes - a.minutes);
   };
   const observedMinutes = unique.reduce((sum, row) => sum + row.durationMinutes, 0);
-  const comparableTasks = tasks.filter((task) =>
-    unique.some((entry) => entry.taskId === task.id && task.estimateMinutes !== null),
+  const trackedTaskIds = new Set(unique.map((entry) => entry.taskId));
+  const comparableTasks = tasks.filter(
+    (task) => task.estimateMinutes !== null && trackedTaskIds.has(task.id),
   );
   const estimatedMinutes = comparableTasks.reduce(
     (sum, task) => sum + (task.estimateMinutes ?? 0),

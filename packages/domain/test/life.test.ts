@@ -212,6 +212,57 @@ describe('camada de dados pessoais — domínio puro', () => {
     expect(result.overlappingPairs).toBe(1);
   });
 
+  describe('sobreposições de tempo com muitos registros', () => {
+    const entry = (id: number, start: number | null, minutes: number) => {
+      const at = (minute: number) => new Date(Date.UTC(2026, 10, 1, 0, minute)).toISOString();
+      return {
+        id: String(id),
+        date: '2026-11-01',
+        durationMinutes: minutes,
+        startAt: start === null ? null : at(start),
+        endAt: start === null ? null : at(start + minutes),
+        projectId: null,
+        taskId: null,
+        areaId: null,
+      };
+    };
+
+    it('conta o mesmo que a comparação de todos os pares', () => {
+      let seed = 7;
+      const random = (max: number) =>
+        (seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648) % max;
+      for (let round = 0; round < 40; round += 1) {
+        const entries = Array.from({ length: 30 }, (_, id) =>
+          entry(id, random(6) === 0 ? null : random(40), 1 + random(12)),
+        );
+        let expected = 0;
+        entries.forEach((a, i) =>
+          entries.slice(i + 1).forEach((b) => {
+            if (a.startAt === null || a.endAt === null || b.startAt === null || b.endAt === null)
+              return;
+            if (a.startAt < b.endAt && b.startAt < a.endAt) expected += 1;
+          }),
+        );
+        expect(dedupeTimeIntervals(entries).overlappingPairs).toBe(expected);
+      }
+    });
+
+    it('não compara todos os pares: lê cada horário poucas vezes', () => {
+      let reads = 0;
+      const entries = Array.from({ length: 5_000 }, (_, id) => {
+        const base = entry(id, id * 20, 10);
+        return Object.defineProperty({ ...base }, 'startAt', {
+          get: () => {
+            reads += 1;
+            return base.startAt;
+          },
+        });
+      });
+      expect(dedupeTimeIntervals(entries).overlappingPairs).toBe(0);
+      expect(reads).toBeLessThan(5_000 * 20);
+    });
+  });
+
   it('integra fontes sem afirmar causalidade nem tendência com poucos dados', () => {
     const result = computeLifeIntegration({
       from: FROM,
