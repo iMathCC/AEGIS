@@ -68,7 +68,7 @@ Regras: o frontend nunca acessa D1 diretamente; `packages/domain` é independent
 
 # 5. Entregas e estado
 
-**Situação (27/12/2026): versão 1.0.0. A auditoria foi concluída e o projeto está estável. Novas funcionalidades só com pedido do proprietário**; as entregas 3 e 4 abaixo registram o que ficou de fora, não uma fila de trabalho.
+**Situação (27/12/2026): versão 1.0.1. A auditoria foi concluída e o projeto está estável. Novas funcionalidades só com pedido do proprietário**; as entregas 3 e 4 abaixo registram o que ficou de fora, não uma fila de trabalho.
 
 Ordem das entregas (respeitar, salvo justificativa): **1** fundação e acesso seguro, **2** uso diário, **3** áreas da vida, **4** inteligência e automação.
 

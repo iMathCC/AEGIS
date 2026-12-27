@@ -6,7 +6,7 @@ import type { HealthEntry, HealthKey, NotebookEntry, ParseResult, TrainingEntry 
  * treino e saúde para conferência. Não usa IA; a mesma entrada gera sempre a mesma saída.
  * Nada é gravado aqui: o usuário revisa e confirma antes.
  */
-export const NOTEBOOK_PARSER_VERSION = 'notebook-parser-v3';
+export const NOTEBOOK_PARSER_VERSION = 'notebook-parser-v4';
 
 const fold = (text: string): string =>
   text
@@ -305,6 +305,8 @@ function detectActivity(text: string): string | null {
 
 interface Item {
   readonly text: string;
+  /** A linha inteira, para saber se ela fala de exercício. */
+  readonly line: string;
   /** Dúvidas da linha ou da data: valem para todo registro que sair deste trecho. */
   readonly doubts: readonly string[];
 }
@@ -478,7 +480,11 @@ function groupByDay(text: string, today: string): DayBucket[] {
     const doubts = head?.kind === 'amount' ? [...dayDoubts, ...head.doubts] : dayDoubts;
     const content = head?.kind === 'date' ? head.content : line;
     current.items.push(
-      ...splitItems(content).map((item) => ({ text: item, doubts: [...new Set(doubts)] })),
+      ...splitItems(content).map((item) => ({
+        text: item,
+        line: content,
+        doubts: [...new Set(doubts)],
+      })),
     );
   }
   return buckets;
@@ -509,6 +515,35 @@ function activitySession(
 interface Sourced<T> {
   readonly value: T;
   readonly source: Item;
+}
+
+const EXERCISE =
+  /\b(?:agach|supino|remada|rosca|leg\b|terra|morto|stiff|flex(?:ao|oes)|flexor|extensor|barra|triceps|biceps|desenvolvimento|elevac|levantamento|afundo|avanco|passadas|panturrilha|abdom|abdutor|adutor|puxad|crucifixo|voador|prancha|burpee|polichinelo|hack|gluteo|treino|exercicio|serie|repetic|halter|anilha|kettlebell)|\d\s*[x×]\s*\d/;
+
+const citesExercise = (text: string): boolean =>
+  EXERCISE.test(fold(text)) || detectActivity(text) !== null;
+
+const WEIGHT_WORDS = new Set(
+  'meu peso corporal atual hoje em jejum de da manha ao acordar kg kgs quilo quilos'.split(' '),
+);
+
+/** "peso 72,5", "meu peso 72,5 kg", "peso em jejum 72,5": só o peso, sem outro assunto. */
+const onlyWeight = (text: string): boolean =>
+  (fold(text).match(/[a-z]+/g) ?? []).every((word) => WEIGHT_WORDS.has(word));
+
+/** "peso 72,5 após a corrida": o exercício é o momento da pesagem, talvez não a carga. */
+const WEIGHING_MOMENT = /\b(?:antes|depois|apos|pos)\b/;
+
+/**
+ * Carga de exercício não é peso corporal; `null` recusa a leitura, texto pede confirmação.
+ * Sem pergunta, só quando a linha inteira é de saúde.
+ */
+function bodyWeightDoubt({ text, line }: Item): string | null {
+  if (citesExercise(text) && !WEIGHING_MOMENT.test(fold(text))) return null;
+  const healthLine = splitItems(line).every((item) => parseHealth(item, '') !== null);
+  return onlyWeight(text) && healthLine
+    ? ''
+    : 'Pode ser a carga de um exercício, e não o seu peso corporal.';
 }
 
 /** Os exercícios do dia formam uma sessão; a duração solta do dia, se houver, é a dela. */
@@ -557,8 +592,10 @@ function readDay(bucket: DayBucket): { entries: NotebookEntry[]; unrecognized: s
       continue;
     }
     const health = parseHealth(item.text, bucket.date);
-    if (health !== null) {
-      entries.push({ ...health, doubts: [...item.doubts, ...health.doubts] });
+    const weightDoubt = health?.key === 'peso' ? bodyWeightDoubt(item) : '';
+    if (health !== null && weightDoubt !== null) {
+      const doubts = weightDoubt === '' ? health.doubts : [...health.doubts, weightDoubt];
+      entries.push({ ...health, doubts: [...item.doubts, ...doubts] });
       continue;
     }
     const session = activitySession(item, bucket.date);

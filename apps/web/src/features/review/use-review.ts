@@ -27,7 +27,10 @@ export interface ReviewController {
   reflections: WeeklyReflections;
   busy: boolean;
   history: Page<WeeklyReviewDto>;
+  historyStatus: 'loading' | 'ready' | 'error';
   historyLoadingMore: boolean;
+  /** Só o histórico: recarregar a revisão descartaria reflexões ainda não salvas. */
+  reloadHistory: () => void;
   selectWeek: (week: 'current' | 'previous') => void;
   selectSaved: (id: string) => void;
   setReflection: (field: keyof WeeklyReflections, value: string) => void;
@@ -68,9 +71,12 @@ export function useReview(timezone: string): ReviewController {
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [history, setHistory] = useState<Page<WeeklyReviewDto>>({ items: [], hasMore: false });
+  const [historyStatus, setHistoryStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [historyAttempt, setHistoryAttempt] = useState(0);
   const { loadingMore: historyLoadingMore, cancel, request } = useNextPage();
 
   const reload = useCallback(() => setAttempt((value) => value + 1), []);
+  const reloadHistory = useCallback(() => setHistoryAttempt((value) => value + 1), []);
 
   /* eslint-disable react-hooks/set-state-in-effect -- carregamento assíncrono */
   useEffect(() => {
@@ -109,17 +115,21 @@ export function useReview(timezone: string): ReviewController {
 
   useEffect(() => {
     cancel();
+    setHistoryStatus('loading');
     const controller = new AbortController();
     void intelligenceApi
       .listSavedReviews({ limit: 25 }, controller.signal)
       .then((result) => {
-        if (!controller.signal.aborted) setHistory(result);
+        if (controller.signal.aborted) return;
+        setHistory(result);
+        setHistoryStatus('ready');
       })
       .catch(() => {
-        // Histórico indisponível não invalida a revisão da semana.
+        // Histórico indisponível não invalida a revisão da semana, mas é dito na tela.
+        if (!controller.signal.aborted) setHistoryStatus('error');
       });
     return () => controller.abort();
-  }, [attempt, cancel]);
+  }, [attempt, cancel, historyAttempt]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   const selectWeek = useCallback(
@@ -219,7 +229,9 @@ export function useReview(timezone: string): ReviewController {
     reflections,
     busy,
     history,
+    historyStatus,
     historyLoadingMore,
+    reloadHistory,
     selectWeek,
     selectSaved,
     setReflection,
