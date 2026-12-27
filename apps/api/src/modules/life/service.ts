@@ -299,109 +299,49 @@ async function rowById(ctx: LifeContext, adapter: LifeAdapter, id: string): Prom
 async function assertExists(
   ctx: LifeContext,
   table: string,
-  ids: readonly string[],
+  id: string,
   message: string,
 ): Promise<void> {
-  const unique = [...new Set(ids)];
-  if (unique.length === 0) return;
-  const rows = (await ctx.db.all(sql`
-    SELECT ${identifier('id')} FROM ${identifier(table)}
-    WHERE ${inList(identifier('id'), unique)}
-    LIMIT ${unique.length}
-  `)) as { id: string }[];
-  if (rows.length !== unique.length) throw notFound(message);
+  const rows = await ctx.db.all(
+    sql`SELECT 1 FROM ${identifier(table)} WHERE ${identifier('id')} = ${id} LIMIT 1`,
+  );
+  if (rows.length === 0) throw notFound(message);
 }
+
+/** Vínculos de cada domínio: campo, tabela de destino e recusa. Campo vazio só passa se opcional. */
+const RELATIONS: Partial<
+  Record<LifeAdapter['domain'], readonly [string, string, string, 'required'?][]>
+> = {
+  finance_transactions: [
+    ['accountId', 'finance_accounts', 'Conta inexistente.', 'required'],
+    ['categoryId', 'finance_categories', 'Categoria inexistente.'],
+    ['transferPairId', 'finance_transactions', 'Transferência pareada inexistente.'],
+  ],
+  finance_balance_items: [['accountId', 'finance_accounts', 'Conta inexistente.']],
+  health_observations: [['metricId', 'health_metrics', 'Métrica inexistente.', 'required']],
+  reading_materials: [
+    ['goalId', 'goals', 'Meta inexistente.'],
+    ['courseId', 'courses', 'Curso inexistente.'],
+  ],
+  reading_sessions: [['materialId', 'reading_materials', 'Material inexistente.', 'required']],
+  reading_notes: [['materialId', 'reading_materials', 'Material inexistente.', 'required']],
+  time_entries: [
+    ['taskId', 'tasks', 'Tarefa inexistente.'],
+    ['projectId', 'projects', 'Projeto inexistente.'],
+    ['areaId', 'areas', 'Área inexistente.'],
+  ],
+};
 
 async function assertRelations(
   ctx: LifeContext,
   adapter: LifeAdapter,
   input: LifeRow,
 ): Promise<void> {
-  const stringField = (key: string): string | null => {
-    const snake = key.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase();
-    return nullableString(input[key] ?? input[snake]);
-  };
-  switch (adapter.domain) {
-    case 'finance_transactions':
-      await assertExists(
-        ctx,
-        'finance_accounts',
-        [stringField('accountId') ?? ''],
-        'Conta inexistente.',
-      );
-      if (stringField('categoryId') !== null) {
-        await assertExists(
-          ctx,
-          'finance_categories',
-          [stringField('categoryId') ?? ''],
-          'Categoria inexistente.',
-        );
-      }
-      if (stringField('transferPairId') !== null) {
-        await assertExists(
-          ctx,
-          'finance_transactions',
-          [stringField('transferPairId') ?? ''],
-          'Transferência pareada inexistente.',
-        );
-      }
-      if (stringField('kind') !== 'transfer' && stringField('categoryId') !== null) {
-        // Categoria informada é válida para receita/despesa.
-      }
-      break;
-    case 'finance_balance_items':
-      if (stringField('accountId') !== null) {
-        await assertExists(
-          ctx,
-          'finance_accounts',
-          [stringField('accountId') ?? ''],
-          'Conta inexistente.',
-        );
-      }
-      break;
-    case 'health_observations':
-      await assertExists(
-        ctx,
-        'health_metrics',
-        [stringField('metricId') ?? ''],
-        'Métrica inexistente.',
-      );
-      break;
-    case 'reading_materials':
-      if (stringField('goalId') !== null) {
-        await assertExists(ctx, 'goals', [stringField('goalId') ?? ''], 'Meta inexistente.');
-      }
-      if (stringField('courseId') !== null) {
-        await assertExists(ctx, 'courses', [stringField('courseId') ?? ''], 'Curso inexistente.');
-      }
-      break;
-    case 'reading_sessions':
-    case 'reading_notes':
-      await assertExists(
-        ctx,
-        'reading_materials',
-        [stringField('materialId') ?? ''],
-        'Material inexistente.',
-      );
-      break;
-    case 'time_entries':
-      if (stringField('taskId') !== null) {
-        await assertExists(ctx, 'tasks', [stringField('taskId') ?? ''], 'Tarefa inexistente.');
-      }
-      if (stringField('projectId') !== null) {
-        await assertExists(
-          ctx,
-          'projects',
-          [stringField('projectId') ?? ''],
-          'Projeto inexistente.',
-        );
-      }
-      if (stringField('areaId') !== null) {
-        await assertExists(ctx, 'areas', [stringField('areaId') ?? ''], 'Área inexistente.');
-      }
-      break;
-    default:
-      break;
+  for (const [field, table, message, required] of RELATIONS[adapter.domain] ?? []) {
+    const column = field.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase();
+    const id = nullableString(input[field] ?? input[column]);
+    if (id !== null) await assertExists(ctx, table, id, message);
+    else if (required !== undefined) throw notFound(message);
   }
 }
 

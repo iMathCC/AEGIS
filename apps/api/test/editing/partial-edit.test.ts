@@ -154,6 +154,7 @@ describe('marcos', () => {
       const body = { title: 'Marco', dueDate: '2026-03-01', status: 'completed' };
       const base = `/${kind}/${owner.id}/milestones`;
       const created = await send<Row>('POST', base, {
+        ...(kind === 'goals' ? {} : { version: owner.version }),
         json:
           kind === 'goals' ? { ...body, description: 'D' } : { ...body, version: owner.version },
       });
