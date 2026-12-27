@@ -1284,7 +1284,7 @@ export const lifeApi = {
     signal?: AbortSignal,
   ) =>
     readPage<LifeRecordMap[D]>(
-      withQuery(`/life/${LIFE_PATHS[domain]}`, lifePeriodQuery(period) + queryString({ cursor })),
+      withQuery(`/life/${LIFE_PATHS[domain]}`, queryString({ ...period, cursor })),
       signal,
     ),
   history: <D extends LifeDomainDto>(domain: D, cursor?: string, signal?: AbortSignal) =>
