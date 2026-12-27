@@ -518,23 +518,30 @@ interface Sourced<T> {
 }
 
 const EXERCISE =
-  /\b(?:agach|supino|remada|rosca|leg|terra|morto|stiff|flex(?:ao|oes)|flexor|extensor|barra|triceps|biceps|desenvolvimento|elevac|levantamento|afundo|avanco|passada|panturrilha|abdom|abdutor|adutor|puxad|crucifixo|voador|prancha|burpee|polichinelo|hack|gluteo|treino|exercicio|serie|repetic|halter|anilha|kettlebell)|\d\s*[x×]\s*\d/;
+  /\b(?:agach|supino|remada|rosca|leg\b|terra|morto|stiff|flex(?:ao|oes)|flexor|extensor|barra|triceps|biceps|desenvolvimento|elevac|levantamento|afundo|avanco|passadas|panturrilha|abdom|abdutor|adutor|puxad|crucifixo|voador|prancha|burpee|polichinelo|hack|gluteo|treino|exercicio|serie|repetic|halter|anilha|kettlebell)|\d\s*[x×]\s*\d/;
 
 const citesExercise = (text: string): boolean =>
   EXERCISE.test(fold(text)) || detectActivity(text) !== null;
 
 const WEIGHT_WORDS = new Set(
-  'meu peso corporal atual hoje em jejum de da manha kg kgs quilo quilos'.split(' '),
+  'meu peso corporal atual hoje em jejum de da manha ao acordar kg kgs quilo quilos'.split(' '),
 );
 
 /** "peso 72,5", "meu peso 72,5 kg", "peso em jejum 72,5": só o peso, sem outro assunto. */
 const onlyWeight = (text: string): boolean =>
   (fold(text).match(/[a-z]+/g) ?? []).every((word) => WEIGHT_WORDS.has(word));
 
-/** Carga de exercício não é peso corporal; `null` recusa a leitura, texto pede confirmação. */
+/** "peso 72,5 após a corrida": o exercício é o momento da pesagem, talvez não a carga. */
+const WEIGHING_MOMENT = /\b(?:antes|depois|apos|pos)\b/;
+
+/**
+ * Carga de exercício não é peso corporal; `null` recusa a leitura, texto pede confirmação.
+ * Sem pergunta, só quando a linha inteira é de saúde.
+ */
 function bodyWeightDoubt({ text, line }: Item): string | null {
-  if (citesExercise(text)) return null;
-  return onlyWeight(text) && !citesExercise(line)
+  if (citesExercise(text) && !WEIGHING_MOMENT.test(fold(text))) return null;
+  const healthLine = splitItems(line).every((item) => parseHealth(item, '') !== null);
+  return onlyWeight(text) && healthLine
     ? ''
     : 'Pode ser a carga de um exercício, e não o seu peso corporal.';
 }
