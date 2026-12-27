@@ -211,10 +211,9 @@ export function calculateProjectProgress(
   if (milestoneProgress.basis !== 'none') {
     return { ...milestoneProgress, algorithmVersion: PROJECT_PROGRESS_ALGORITHM };
   }
-  const base = status === 'completed' ? 100 : null;
   return {
-    percent: base,
-    basis: base === null ? 'none' : 'status',
+    percent: null,
+    basis: 'none',
     algorithmVersion: PROJECT_PROGRESS_ALGORITHM,
     completedTasks: 0,
     eligibleTasks: 0,

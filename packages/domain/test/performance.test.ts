@@ -4,12 +4,16 @@ import {
   PERFORMANCE_MAX_SERIES_POINTS,
   buildDomainEvolution,
   buildExecutionLongitudinal,
+  buildGoalProjectEvolution,
   buildPerformancePeriods,
   buildPerformanceProjection,
+  buildPerformanceSnapshot,
   detectRecurringPatterns,
   expectedPeriodEnd,
   expectedPreviousPeriodEnd,
   type PerformanceSeriesPoint,
+  type PerformanceSnapshotInput,
+  type PerformanceTrackedEntity,
 } from '../src/performance';
 
 const series = (start: string, values: (number | null)[]): PerformanceSeriesPoint[] =>
@@ -362,5 +366,198 @@ describe('buildPerformanceProjection', () => {
     });
     expect(result.status).toBe('insufficient_data');
     expect(result.projectedValue).toBeNull();
+  });
+});
+
+it('janela anterior atravessa a virada do ano', () => {
+  expect(expectedPreviousPeriodEnd('2026-01-15', 'month')).toBe('2025-12-31');
+  expect(expectedPreviousPeriodEnd('2026-03-15', 'month')).toBe('2026-02-28');
+  expect(expectedPreviousPeriodEnd('2026-02-10', 'quarter')).toBe('2025-12-31');
+  expect(expectedPreviousPeriodEnd('2026-05-10', 'quarter')).toBe('2026-03-31');
+  expect(expectedPreviousPeriodEnd('2026-01-01', 'week')).toBe('2025-12-28');
+});
+
+describe('evolução de objetivos e projetos', () => {
+  const period = { from: '2026-12-01', to: '2026-12-31' };
+  const entity = (over: Partial<PerformanceTrackedEntity>): PerformanceTrackedEntity => ({
+    id: 'e',
+    kind: 'goal',
+    title: 'e',
+    status: 'active',
+    updatedAt: '2026-12-10',
+    completedAt: null,
+    targetDate: null,
+    ...over,
+  });
+  const cycle = {
+    id: 'c',
+    name: 'c',
+    status: 'active',
+    startDate: '2026-10-01',
+    endDate: '2026-12-31',
+  };
+
+  it('conta só o que mudou dentro do período, com as bordas incluídas', () => {
+    const result = buildGoalProjectEvolution({
+      period,
+      entities: [
+        entity({ updatedAt: '2026-12-01' }),
+        entity({ updatedAt: '2026-12-31', completedAt: '2026-12-31', targetDate: '2026-12-31' }),
+        entity({ updatedAt: '2026-11-30', completedAt: '2026-11-30' }),
+        entity({ updatedAt: '2027-01-01', completedAt: '2027-01-01' }),
+      ],
+      activeCycles: [cycle, { ...cycle, status: 'planned' }],
+    });
+    expect(result).toMatchObject({
+      advanced: 2,
+      stagnant: 2,
+      completed: 1,
+      activeCycles: 1,
+      linkedEntities: 1,
+    });
+    expect(result.limitations.join(' ')).not.toContain('Nenhum ciclo');
+  });
+
+  it.each([
+    ['atualização', entity({ updatedAt: 'x' }), cycle],
+    ['conclusão', entity({ completedAt: 'x' }), cycle],
+    ['Data-alvo', entity({ targetDate: '2026-02-30' }), cycle],
+    ['Ciclo', entity({}), { ...cycle, endDate: '2026-09-01' }],
+  ])('recusa %s inválida', (message, item, activeCycle) => {
+    expect(() =>
+      buildGoalProjectEvolution({ period, entities: [item], activeCycles: [activeCycle] }),
+    ).toThrow(message);
+  });
+});
+
+describe('consolidação do período', () => {
+  const periods = buildPerformancePeriods({ today: '2026-12-22', comparison: 'month' });
+  const base = {
+    kind: 'monthly',
+    createdAt: '2026-12-22T10:00:00.000Z',
+    periods,
+    review: { limitations: ['Da revisão.'] },
+    indicators: [],
+    patterns: [],
+    associations: [],
+    projections: [],
+    execution: [],
+    goals: null,
+    persistedSnapshot: false,
+  } as unknown as PerformanceSnapshotInput;
+  const build = (over: object) =>
+    buildPerformanceSnapshot({ ...base, ...over } as PerformanceSnapshotInput);
+  const items = (over: object, title: string) =>
+    build(over)
+      .sections.find((section) => section.title === title)
+      ?.items.map((entry) => [entry.label, entry.value, entry.kind]);
+
+  it('o mesmo conteúdo tem o mesmo id; conteúdo diferente, outro', () => {
+    expect(build({}).id).toBe(build({ createdAt: '2026-12-23T10:00:00.000Z' }).id);
+    expect(build({ kind: 'quarterly' }).id).not.toBe(build({}).id);
+    expect(() => build({ createdAt: 'agora' })).toThrow('criação');
+  });
+
+  it('resultados separam subida, queda e falta de evidência', () => {
+    const indicator = (
+      label: string,
+      status: string,
+      direction: string,
+      currentValue: unknown,
+    ) => ({
+      label,
+      status,
+      direction,
+      currentValue,
+      unit: 'min',
+      source: 's',
+      limitations: [],
+    });
+    const indicators = [
+      indicator('A', 'calculated', 'down', 5),
+      indicator('B', 'calculated', 'up', 9),
+      indicator('C', 'unavailable', 'unknown', null),
+      indicator('D', 'observed', 'up', 1),
+    ];
+    expect(items({ indicators }, 'Resultados')).toEqual([
+      ['B', 'up · 9 min', 'calculated'],
+      ['A', 'queda · 5 min', 'calculated'],
+      ['C', 'sem evidência suficiente', 'insufficient'],
+    ]);
+  });
+
+  it('execução sem registro é dita como ausência, nunca como zero', () => {
+    const period = periods.current;
+    const execution = (over: object) => ({
+      period,
+      source: 's',
+      limitations: [],
+      completionRate: null,
+      measuredMinutes: null,
+      consistency: { status: 'insufficient_data', coverage: 0 },
+      ...over,
+    });
+    const values = (over: object) =>
+      items({ execution: [execution(over)] }, 'Execução')?.map(([, value]) => value);
+    expect(values({})).toEqual(['indefinida', 'cobertura insuficiente', 'não registrado']);
+    expect(
+      values({
+        completionRate: 0.5,
+        measuredMinutes: 0,
+        consistency: { status: 'available', coverage: 0.8 },
+      }),
+    ).toEqual(['50%', '80% de cobertura', '0 min']);
+  });
+
+  it('associações sem amostra ficam de fora e projeção é sempre simulação', () => {
+    const associations = [
+      { label: 'Ok', status: 'ok', relation: 'positive', correlation: 0.7, limitations: [] },
+      { label: 'Fraca', status: 'insufficient_data', relation: 'none', limitations: [] },
+    ];
+    const pattern = (classification: string) => ({
+      label: classification,
+      classification,
+      observations: 6,
+      source: 's',
+      limitations: [],
+    });
+    expect(
+      items(
+        { associations, patterns: [pattern('pattern'), pattern('hypothesis')] },
+        'Padrões e associações',
+      )?.map(([label, , kind]) => [label, kind]),
+    ).toEqual([
+      ['pattern', 'calculated'],
+      ['hypothesis', 'insufficient'],
+      ['Ok', 'calculated'],
+    ]);
+    const projection = (status: string) => ({
+      label: status,
+      status,
+      projectedValue: 12,
+      unit: 'min',
+      horizonDays: 7,
+      source: 's',
+      limitations: [],
+    });
+    expect(
+      items(
+        {
+          projections: [projection('available'), projection('insufficient_data')],
+          goals: { advanced: 3, limitations: [] },
+        },
+        'Próximo período',
+      ),
+    ).toEqual([
+      ['available', 'projeção 12 min · horizonte 7d', 'simulation'],
+      ['insufficient_data', 'dados insuficientes para projetar', 'simulation'],
+      ['Objetivos atualizados no período', '3', 'observed'],
+    ]);
+  });
+
+  it('avisa quando não há snapshot guardado', () => {
+    const text = 'Nenhum snapshot persistido';
+    expect(build({}).limitations.join(' ')).toContain(text);
+    expect(build({ persistedSnapshot: true }).limitations.join(' ')).not.toContain(text);
   });
 });
