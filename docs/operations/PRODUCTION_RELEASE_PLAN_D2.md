@@ -350,3 +350,11 @@ Nenhuma etapa contrata serviço. Limites a observar no plano Free: D1 (leituras/
 - **Caderninho:** datas com erro de digitação ou marcador de lista, notas de humor e séries de repetições não levam mais registros para o dia errado sem aviso, salvo linhas ambíguas.
 - **Desempenho e acessibilidade:** telas sob demanda, maior arquivo inicial de 1.033 para 261 kB, sem violação WCAG A e AA no axe em nenhuma tela.
 - Smoke: dez páginas 200, health 200 com `db: ok`, oito rotas protegidas 401, bundle `index-DgyEOU3a.js` igual ao build local. Os fluxos foram verificados em testes, não com a conta real.
+
+### 6.47 Quadragésimo quinto deploy: versão 1.0.0 (2026-12-27)
+
+- Commit `0256b2b` (PRs #163 a #165; CI, CodeQL e E2E verdes). **Versão: `cfe33232-d236-44ef-831f-ad0c6bce3e5d`.** Rollback: `e8691f53-ad02-4f71-9900-f8a51563f807`. Sem migration, sem mudança de secrets. Na configuração de produção mudou só `APP_VERSION`.
+- **Caderninho:** número que pode ser data ou repetições deixa os registros desmarcados até a confirmação; a duração digitada não é mais cortada no primeiro algarismo.
+- **Virada do dia:** títulos, prazo proposto na captura e totais da Visão geral acompanham a data.
+- **Hoje:** as consultas do que fica longe da primeira tela só começam ao se aproximar, e a falha delas aparece.
+- Smoke: dez páginas 200, health 200 com `db: ok` e versão `1.0.0`, nove rotas protegidas 401, bundle `index-DqBghTYH.js` igual ao build local. Os fluxos foram verificados em testes, não com a conta real.

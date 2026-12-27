@@ -28,6 +28,7 @@ Ficam só a `main` e as tags. Os commits das branches contidas na `main` continu
 | `docs/claude-md-revision` | `41823f27319a` | local | Contida na `main`. |
 | `docs/code-divergences` | `bd900eec1050` | local | Contida na `main`. |
 | `docs/d2-g1-production-readonly` | `7bae637736e2` | local | **Aguarda decisão.** Documentação obsoleta; 1 commit fora da `main`. A cópia remota foi removida em 2026-12-25. |
+| `docs/deploy-1.0.0` | ponta do PR que registrou o deploy | local e remota | Contida na `main` depois do merge. |
 | `docs/d2-production-release-plan` | `e7b722309a24` | local | Contida na `main`. |
 | `docs/deploy-32-pwa-prompt` | `5eb9e46bcc27` | local | Contida na `main`. |
 | `docs/deploy-33-login-sessions` | `a1c5bff52a1d` | local | Contida na `main`. |
