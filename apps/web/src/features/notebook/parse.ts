@@ -66,6 +66,9 @@ const DATE_HEAD = new RegExp(
 /** "5.5 km": o número tem unidade, então não é data. */
 const UNIT_HEAD = /^(?:km|k|m|metros?|mts|kg|l|litros?|ml|h|horas?|min|minutos?)\b/;
 
+/** Marcador de lista: "- 21/12 peso 72,5". */
+const LIST_MARK = /^[-–—*•]\s+/;
+
 /** Separa itens por `;`, `|` ou vírgula seguida de espaço (a vírgula decimal "72,5" não tem espaço e não separa). */
 function splitItems(line: string): string[] {
   return line
@@ -319,6 +322,10 @@ function splitLongLines(input: string): { text: string; tooLong: string[] } {
   };
 }
 
+function startsKnownRecord(tail: string): boolean {
+  return HEALTH_RULES.some((rule) => rule.test.test(tail)) || detectActivity(tail) !== null;
+}
+
 /**
  * "30/40 flexões": faixa de repetições, não data. Com ano, dia da semana ou um registro conhecido
  * logo depois ("32/12 peso 72,5"), é data digitada errado e precisa do aviso.
@@ -328,13 +335,20 @@ function isRepRange(line: string, token: string, tail: string): boolean {
   const [day = 0, month = 0] = parts;
   if (parts.length !== 2 || !line.startsWith(token) || tail === '') return false;
   if (day <= 31 && month <= 12) return false;
-  return !HEALTH_RULES.some((rule) => rule.test.test(tail)) && detectActivity(tail) === null;
+  return !startsKnownRecord(tail);
 }
 
 /** Data no começo da linha; "1.5 l de água" é medida, não 1º de maio. */
-function readDateHead(line: string, today: string): { bucket: DayBucket; content: string } | null {
+function readDateHead(
+  rawLine: string,
+  today: string,
+): { bucket: DayBucket; content: string } | null {
+  const line = rawLine.replace(LIST_MARK, '');
   const [, token, , separator, tail = ''] = DATE_HEAD.exec(fold(line)) ?? [];
   if (token === undefined || (separator === undefined && UNIT_HEAD.test(tail))) return null;
+  // Em "- 10-12 agachamentos", o número depois do marcador é quantidade.
+  if (line !== rawLine && separator === undefined && tail !== '' && !startsKnownRecord(tail))
+    return null;
   const date = parseDateToken(token, today);
   if (date === null && separator === undefined && isRepRange(fold(line), token, tail)) return null;
   const doubts: string[] = [];

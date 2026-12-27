@@ -29,6 +29,29 @@ describe('parseNotebook: datas', () => {
     if (wrong?.kind === 'health') expect(wrong.value).toBe(72_500);
   });
 
+  it.each(['- 21/12 peso 72,5', '• 21/12: peso 72,5', '* ontem peso 72,5', '– 21/12\npeso 72,5'])(
+    'marcador de lista antes da data não esconde a data: %s',
+    (line) => {
+      const r = parseNotebook(`20/12 sono 8h\n${line}\nagua 2L`, TODAY);
+      expect(r.entries.map((e) => e.date)).toEqual(['2026-12-20', '2026-12-21', '2026-12-21']);
+      expect(r.entries[1]).toMatchObject({ key: 'peso', value: 72_500, doubts: [] });
+    },
+  );
+
+  it('marcador de lista antes de data errada mantém o aviso', () => {
+    const r = parseNotebook('20/12 sono 8h\n- 32/12 peso 72,5', TODAY);
+    expect(r.entries[1]).toMatchObject({ date: TODAY, value: 72_500 });
+    expect(r.entries[1]?.doubts.join()).toContain('não existe');
+  });
+
+  it.each(['- 10-12 agachamentos', '- 8/10 supino', '- 1.5 l de agua'])(
+    'item de lista com quantidade continua no dia corrente: %s',
+    (line) => {
+      const r = parseNotebook(`20/12 sono 8h\n${line}\npeso 72,5`, TODAY);
+      expect(new Set(r.entries.map((e) => e.date))).toEqual(new Set(['2026-12-20']));
+    },
+  );
+
   it.each(['31/02 peso 72,5', '32/12: peso 72,5', '32/12\npeso 72,5'])(
     'data impossível segue avisada: %s',
     (text) => {
