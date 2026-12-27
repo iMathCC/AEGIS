@@ -7,7 +7,7 @@ A auditoria de segurança, integridade de dados, cálculos e qualidade foi concl
 
 ## Produção (verificado por smoke test; sem escrita de dados)
 - URL: `https://personal-os.imathscc.workers.dev` (Worker `personal-os`; a URL é o `RP_ID` das passkeys e não muda).
-- Versão: 1.0.0, `cfe33232-d236-44ef-831f-ad0c6bce3e5d` (commit `0256b2b`). Histórico e rollback de cada versão: `docs/operations/PRODUCTION_RELEASE_PLAN_D2.md` §6.
+- Versão: 1.0.1, `78c2fe43-51ab-4568-9957-4daa526546f0` (commit `8ebb455`). Histórico e rollback de cada versão: `docs/operations/PRODUCTION_RELEASE_PLAN_D2.md` §6.
 - Banco: migrations 0000–0018 aplicadas em produção. Nenhuma pendente.
 - Custo recorrente: **R$ 0** (somente plano gratuito da Cloudflare; GitHub gratuito, repositório público).
 
