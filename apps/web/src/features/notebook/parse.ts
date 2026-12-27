@@ -319,10 +319,16 @@ function splitLongLines(input: string): { text: string; tooLong: string[] } {
   };
 }
 
-/** Dia e mês dentro dos limites, mesmo que a data não exista. */
-function looksLikeDate(token: string): boolean {
-  const [day, month] = token.split(/[/.-]/).map(Number);
-  return day !== undefined && month !== undefined && day <= 31 && month <= 12;
+/**
+ * "30/40 flexões": faixa de repetições, não data. Com ano, dia da semana ou um registro conhecido
+ * logo depois ("32/12 peso 72,5"), é data digitada errado e precisa do aviso.
+ */
+function isRepRange(line: string, token: string, tail: string): boolean {
+  const parts = token.split(/[/.-]/).map(Number);
+  const [day = 0, month = 0] = parts;
+  if (parts.length !== 2 || !line.startsWith(token) || tail === '') return false;
+  if (day <= 31 && month <= 12) return false;
+  return !HEALTH_RULES.some((rule) => rule.test.test(tail)) && detectActivity(tail) === null;
 }
 
 /** Data no começo da linha; "1.5 l de água" é medida, não 1º de maio. */
@@ -330,8 +336,7 @@ function readDateHead(line: string, today: string): { bucket: DayBucket; content
   const [, token, , separator, tail = ''] = DATE_HEAD.exec(fold(line)) ?? [];
   if (token === undefined || (separator === undefined && UNIT_HEAD.test(tail))) return null;
   const date = parseDateToken(token, today);
-  // "30/40 flexões" é faixa de repetições; "31/02 peso" ou "32/12:" são datas escritas errado.
-  if (date === null && separator === undefined && tail !== '' && !looksLikeDate(token)) return null;
+  if (date === null && separator === undefined && isRepRange(fold(line), token, tail)) return null;
   const doubts: string[] = [];
   if (date === null) doubts.push(`A data "${token}" não existe: usei a de hoje.`);
   else if (date > today) doubts.push(`A data "${token}" está no futuro.`);

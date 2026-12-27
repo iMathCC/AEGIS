@@ -14,6 +14,21 @@ describe('parseNotebook: datas', () => {
     },
   );
 
+  it.each([
+    '32/12 peso 72,5',
+    '32/12/26 peso 72,5',
+    'seg 32/12 peso 72,5',
+    '12/25 peso 72,5',
+    '12/25/2026 peso 72,5',
+    '22/13 corrida 30min',
+  ])('data digitada errado antes de um registro: usa hoje, com aviso: %s', (line) => {
+    const r = parseNotebook(`20/12 sono 8h\n${line}\nagua 2L`, TODAY);
+    expect(r.entries.map((e) => e.date)).toEqual(['2026-12-20', TODAY, TODAY]);
+    const wrong = r.entries.find((e) => e.kind === 'training' || e.key === 'peso');
+    expect(wrong?.doubts.join()).toContain('não existe');
+    if (wrong?.kind === 'health') expect(wrong.value).toBe(72_500);
+  });
+
   it.each(['31/02 peso 72,5', '32/12: peso 72,5', '32/12\npeso 72,5'])(
     'data impossível segue avisada: %s',
     (text) => {
