@@ -35,14 +35,16 @@ function errorMessage(error: unknown, fallback: string): string {
  * recebem link para o módulo especializado, sem campo livre genérico.
  */
 export function QuickCapture({ today, timezone, projects, goals, onCreated }: QuickCaptureProps) {
-  const [taskDraft, setTaskDraft] = useState<QuickTaskDraft>({
+  const [taskDraft, setTaskDraft] = useState<Omit<QuickTaskDraft, 'dueDate'>>({
     title: '',
     priority: 'medium',
-    dueDate: today,
     projectId: '',
     goalId: '',
     estimateMinutes: '',
   });
+  // Sem escolha do usuário, o prazo proposto acompanha a virada do dia.
+  const [chosenDueDate, setDueDate] = useState<string | null>(null);
+  const dueDate = chosenDueDate ?? today;
   const [studyDraft, setStudyDraft] = useState<QuickStudyDraft>({
     topic: '',
     durationMinutes: '',
@@ -53,7 +55,10 @@ export function QuickCapture({ today, timezone, projects, goals, onCreated }: Qu
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  function updateTask<K extends keyof QuickTaskDraft>(key: K, value: QuickTaskDraft[K]): void {
+  function updateTask<K extends keyof typeof taskDraft>(
+    key: K,
+    value: (typeof taskDraft)[K],
+  ): void {
     setTaskDraft((current) => ({ ...current, [key]: value }));
   }
 
@@ -69,7 +74,7 @@ export function QuickCapture({ today, timezone, projects, goals, onCreated }: Qu
     setBusy(true);
     try {
       const { buildQuickTaskInput } = await loadQuickInput();
-      const parsed = buildQuickTaskInput(taskDraft);
+      const parsed = buildQuickTaskInput({ ...taskDraft, dueDate });
       if (!parsed.ok) {
         setError(`Tarefa não registrada: ${parsed.error}`);
         return;
@@ -160,8 +165,8 @@ export function QuickCapture({ today, timezone, projects, goals, onCreated }: Qu
           <span className="text-muted-foreground">Prazo local</span>
           <input
             type="date"
-            value={taskDraft.dueDate}
-            onChange={(event) => updateTask('dueDate', event.target.value)}
+            value={dueDate}
+            onChange={(event) => setDueDate(event.target.value)}
             className={FIELD_CLASS}
           />
         </label>

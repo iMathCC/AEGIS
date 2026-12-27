@@ -189,7 +189,8 @@ function capacityItem({ periods, facts }: PlanningExecutionInput): PlanningExecu
     limitations: [
       'Capacidade configurada é distinta de alocação planejada; não assume compromissos explícitos.',
       'Tempo registrado é observação de execução, não resultado.',
-      ...(capComparable
+      ...(hasCap ? [] : ['Capacidade não configurada: não há com o que comparar o tempo.']),
+      ...(periodDays === 7
         ? []
         : ['Período diferente de 7 dias: percentual suprimido para evitar comparação enganosa.']),
     ],

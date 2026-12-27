@@ -20,6 +20,8 @@ interface Row {
   readonly id: number;
   readonly entry: NotebookEntry;
   readonly include: boolean;
+  /** O caderno não trazia a duração: o campo fica visível enquanto a linha não é salva. */
+  readonly asksDuration: boolean;
   readonly result: 'saved' | 'duplicate' | string | null;
   /** Já existe um registro diferente para o mesmo dia: a troca depende do usuário. */
   readonly current?: CurrentRecord;
@@ -83,6 +85,7 @@ export function NotebookImport({
         entry,
         // Leitura incerta começa desmarcada: marcar é a confirmação.
         include: isSavable(entry) && entry.doubts.length === 0,
+        asksDuration: entry.kind === 'training' && entry.durationMinutes === null,
         result: null,
       })),
     );
@@ -203,18 +206,16 @@ export function NotebookImport({
                     </span>
                   </span>
                 </label>
-                {row.entry.kind === 'training' &&
-                  row.result === null &&
-                  row.entry.durationMinutes === null && (
-                    <label className="mt-2 ml-8 block text-xs text-muted-foreground">
-                      Duração (minutos)
-                      <input
-                        className={`${FIELD_CLASS} max-w-40`}
-                        inputMode="numeric"
-                        onChange={(event) => setDuration(row.id, event.target.value)}
-                      />
-                    </label>
-                  )}
+                {row.asksDuration && row.result === null && (
+                  <label className="mt-2 ml-8 block text-xs text-muted-foreground">
+                    Duração (minutos)
+                    <input
+                      className={`${FIELD_CLASS} max-w-40`}
+                      inputMode="numeric"
+                      onChange={(event) => setDuration(row.id, event.target.value)}
+                    />
+                  </label>
+                )}
                 {row.result === null && row.entry.doubts.length > 0 && (
                   <div className="mt-1 ml-8 text-xs text-amber-700 dark:text-amber-400">
                     {row.entry.doubts.map((doubt) => (

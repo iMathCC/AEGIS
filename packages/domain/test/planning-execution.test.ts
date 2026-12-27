@@ -199,4 +199,20 @@ describe('buildPlanningExecution', () => {
     }
     expect(result.limitations.join(' ')).toContain('Ausência de registro não é convertida em zero');
   });
+
+  it('a limitação da capacidade diz o motivo verdadeiro', () => {
+    const limitations = (days: number, minutes: number | null) =>
+      buildPlanningExecution({
+        periods: { ...PERIODS, currentDays: days },
+        timezone: 'America/Sao_Paulo',
+        tasks: [],
+        facts: { ...baseFacts(), capacityWeeklyMinutes: minutes },
+      })
+        .items.find((i) => i.id === 'capacity-vs-time')
+        ?.limitations.join(' ');
+    expect(limitations(7, null)).not.toContain('diferente de 7 dias');
+    expect(limitations(7, null)).toContain('Capacidade não configurada');
+    expect(limitations(30, 600)).toContain('diferente de 7 dias');
+    expect(limitations(7, 600)).not.toMatch(/diferente de 7 dias|não configurada/);
+  });
 });

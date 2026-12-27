@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { EmptyState, ErrorPanel, LoadingPanel } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/icons';
-import { formatToday } from '@/features/dashboard/format';
+import { formatDay } from '@/features/dashboard/format';
 import {
   deriveDailyReview,
   deriveDayIndicators,
@@ -33,12 +33,14 @@ function loadReflection(date: string): string {
   }
 }
 
-function saveReflection(date: string, value: string): void {
+/** Falso quando o navegador bloqueia o armazenamento: o texto fica só na tela. */
+function saveReflection(date: string, value: string): boolean {
   try {
     if (value.trim() === '') localStorage.removeItem(reflectionKey(date));
     else localStorage.setItem(reflectionKey(date), value);
+    return true;
   } catch {
-    // armazenamento local indisponível: mantém apenas em memória
+    return false;
   }
 }
 
@@ -79,15 +81,14 @@ function ListSection({
 
 export function DailyReviewPage({ timezone }: DailyReviewPageProps) {
   const today = useToday(timezone);
-  const now = useMemo(() => new Date(), []);
   const [reflectionDate, setReflectionDate] = useState(today.today);
   const [reflection, setReflection] = useState(() => loadReflection(today.today));
-  const [reflectionSaved, setReflectionSaved] = useState(false);
+  const [reflectionSaved, setReflectionSaved] = useState<boolean | null>(null);
   // Depois da meia-noite, texto não salvo continua no dia em que foi escrito.
   if (reflectionDate !== today.today && reflection === loadReflection(reflectionDate)) {
     setReflectionDate(today.today);
     setReflection(loadReflection(today.today));
-    setReflectionSaved(false);
+    setReflectionSaved(null);
   }
 
   const indicators = useMemo(
@@ -173,7 +174,7 @@ export function DailyReviewPage({ timezone }: DailyReviewPageProps) {
         </h2>
         <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           <Icon name="clock" size={15} />
-          {formatToday(timezone, now)} · semana local iniciada em {today.weekStart}
+          {formatDay(today.today)} · semana local iniciada em {today.weekStart}
         </p>
         <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">
           Fatos são registros, cálculos vêm das regras da API e recomendações são sugestões. Uma
@@ -308,7 +309,7 @@ export function DailyReviewPage({ timezone }: DailyReviewPageProps) {
                 value={reflection}
                 onChange={(event) => {
                   setReflection(event.target.value);
-                  setReflectionSaved(false);
+                  setReflectionSaved(null);
                 }}
                 placeholder="Escreva apenas o que você decidir registrar."
                 className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2"
@@ -320,8 +321,7 @@ export function DailyReviewPage({ timezone }: DailyReviewPageProps) {
                 variant="outline"
                 className="min-h-11"
                 onClick={() => {
-                  saveReflection(reflectionDate, reflection);
-                  setReflectionSaved(true);
+                  setReflectionSaved(saveReflection(reflectionDate, reflection));
                 }}
               >
                 Salvar rascunho local
@@ -333,7 +333,7 @@ export function DailyReviewPage({ timezone }: DailyReviewPageProps) {
                 onClick={() => {
                   setReflection('');
                   saveReflection(reflectionDate, '');
-                  setReflectionSaved(false);
+                  setReflectionSaved(null);
                 }}
                 disabled={reflection === ''}
               >
@@ -344,7 +344,11 @@ export function DailyReviewPage({ timezone }: DailyReviewPageProps) {
               </Link>
               <span className="text-[11px] text-muted-foreground">
                 {reflection.length}/{REFLECTION_MAX} ·{' '}
-                {reflectionSaved ? 'rascunho local salvo' : 'não enviado ao backend'}
+                {reflectionSaved === null
+                  ? 'não enviado ao backend'
+                  : reflectionSaved
+                    ? 'rascunho local salvo'
+                    : 'não foi possível salvar neste navegador; copie o texto antes de sair'}
               </span>
             </div>
           </section>

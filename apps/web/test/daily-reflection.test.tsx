@@ -72,4 +72,24 @@ describe('reflexão do dia aberta na virada da meia-noite', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Salvar rascunho local' }));
     expect(localStorage.getItem(`${PREFIX}2026-12-28`)).toBe('Dia novo');
   });
+
+  it('o título passa ao dia novo', async () => {
+    await open();
+    expect(screen.getByText(/27 de dezembro/)).toBeTruthy();
+    await pass(5 * 60_000);
+    expect(screen.getByText(/28 de dezembro/)).toBeTruthy();
+  });
+
+  it('sem armazenamento local, não afirma que salvou', async () => {
+    await open();
+    fireEvent.change(field(), { target: { value: 'Texto' } });
+    const blocked = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('bloqueado', 'SecurityError');
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar rascunho local' }));
+    blocked.mockRestore();
+    expect(screen.queryByText(/rascunho local salvo/)).toBeNull();
+    expect(screen.getByText(/não foi possível salvar/)).toBeTruthy();
+    expect(field().value).toBe('Texto');
+  });
 });

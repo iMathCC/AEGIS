@@ -6,7 +6,7 @@ import type { HealthEntry, HealthKey, NotebookEntry, ParseResult, TrainingEntry 
  * treino e saúde para conferência. Não usa IA; a mesma entrada gera sempre a mesma saída.
  * Nada é gravado aqui: o usuário revisa e confirma antes.
  */
-export const NOTEBOOK_PARSER_VERSION = 'notebook-parser-v2';
+export const NOTEBOOK_PARSER_VERSION = 'notebook-parser-v3';
 
 const fold = (text: string): string =>
   text
@@ -303,10 +303,15 @@ function detectActivity(text: string): string | null {
   return null;
 }
 
+interface Item {
+  readonly text: string;
+  /** Dúvidas da linha ou da data: valem para todo registro que sair deste trecho. */
+  readonly doubts: readonly string[];
+}
+
 interface DayBucket {
   readonly date: string;
-  readonly items: string[];
-  readonly doubts: readonly string[];
+  readonly items: Item[];
 }
 
 /** Nenhuma anotação real chega perto disto; acima, a leitura ficaria lenta a ponto de travar. */
@@ -360,21 +365,68 @@ function isRepRange(token: string, tail: string): boolean {
   return tail !== '' && (day > 31 || month > 12) && !startsKnownRecord(tail);
 }
 
+const ambiguous = (token: string): string =>
+  `"${token}" pode ser uma data ou uma quantidade (repetições, por exemplo): confira o dia.`;
+
+/** O texto depois do número é um registro com valor próprio, então o número só pode ser a data. */
+function describesRecord(tail: string): boolean {
+  return !isListedAmount(tail) || parseExercise(splitItems(tail)[0] ?? '') !== null;
+}
+
+/**
+ * Número lido como data que também poderia ser quantidade. Não decide qual é: a tela pergunta.
+ * Ano corrente, ano com quatro dígitos, dia da semana e "22/12 -" deixam claro que é data.
+ */
+function mayBeAmount(token: string, tail: string, separated: boolean, today: string): boolean {
+  const year = /^\d+[/.-]\d+(?:[/.-](\d+))?$/.exec(token)?.[1];
+  if (year !== undefined && (year.length === 4 || year === today.slice(2, 4))) return false;
+  if (tail === '') return token.includes('-');
+  return (!separated || token.includes('-')) && !describesRecord(tail);
+}
+
+type LineHead =
+  | {
+      readonly kind: 'date';
+      readonly date: string;
+      readonly content: string;
+      readonly doubts: string[];
+    }
+  /** Número que ficou no dia corrente; `spreads`: se for data, as linhas seguintes também mudam. */
+  | { readonly kind: 'amount'; readonly doubts: string[]; readonly spreads: boolean };
+
+function readAsAmount(token: string, today: string): LineHead {
+  const pair = /^\d{1,2}[/.-]\d{1,2}/.exec(token)?.[0] ?? token;
+  return {
+    kind: 'amount',
+    doubts: [ambiguous(token)],
+    spreads: parseDateToken(pair, today) !== null,
+  };
+}
+
+/** "-21/12 peso 72,5" e "1. 21/12 peso 72,5": número colado a um marcador que não é lido. */
+const GLUED_HEAD = /^(?:[^a-z0-9]+|\d{1,2}[.)]\s+)(\d{1,2}[/-]\d{1,2})(?!\d)/;
+
 /** Data no começo da linha; "1.5 l de água" é medida, não 1º de maio. */
-function readDateHead(
-  rawLine: string,
-  today: string,
-): { bucket: DayBucket; content: string } | null {
+function readLineHead(rawLine: string, today: string): LineHead | null {
   const line = rawLine.replace(LIST_MARK, '');
-  const [, token, , separator, tail = ''] = DATE_HEAD.exec(fold(line)) ?? [];
-  if (token === undefined || (separator === undefined && UNIT_HEAD.test(tail))) return null;
-  if (isRepSeries(fold(line), today)) return null;
+  const folded = fold(line);
+  const [, token, , separator, tail = ''] = DATE_HEAD.exec(folded) ?? [];
+  if (token === undefined) {
+    const glued = GLUED_HEAD.exec(folded)?.[1];
+    return glued === undefined ? null : readAsAmount(glued, today);
+  }
+  if (separator === undefined && UNIT_HEAD.test(tail)) return null;
+  if (isRepSeries(folded, today))
+    return readAsAmount(/^[\d/.-]+/.exec(folded)?.[0] ?? token, today);
   const separated = separator !== undefined;
-  // Ano, dia da semana, "hoje" e "ontem" não deixam dúvida: só dois números podem ser outra coisa.
-  if (/^\d+[/.-]\d+$/.test(token) && fold(line).startsWith(token)) {
-    if (isScore(token, tail, separated)) return null;
-    if (!separated && isRepRange(token, tail)) return null;
-    if (!separated && line !== rawLine && tail !== '' && isListedAmount(tail)) return null;
+  // Dia da semana, "hoje" e "ontem" não deixam dúvida: só números podem ser outra coisa.
+  const numeric = /^\d/.test(token) && folded.startsWith(token);
+  if (numeric && /^\d+[/.-]\d+$/.test(token)) {
+    if (isScore(token, tail, separated))
+      return /^(?:humor|energia)$/.test(tail) ? null : readAsAmount(token, today);
+    if (!separated && isRepRange(token, tail)) return readAsAmount(token, today);
+    if (!separated && line !== rawLine && tail !== '' && isListedAmount(tail))
+      return readAsAmount(token, today);
   }
   const date = parseDateToken(token, today);
   const doubts: string[] = [];
@@ -382,36 +434,51 @@ function readDateHead(
   else if (date > today) doubts.push(`A data "${token}" está no futuro.`);
   else if (/^\d{1,2}\.\d{1,2}$/.test(token) && separator === undefined && tail !== '')
     doubts.push(`"${token}" foi lido como data, não como quantidade.`);
+  if (numeric && mayBeAmount(token, tail, separated, today)) doubts.push(ambiguous(token));
   return {
-    bucket: { date: date ?? today, items: [], doubts },
+    kind: 'date',
+    date: date ?? today,
+    doubts,
     // Preserva a capitalização original do restante da linha.
     content: tail === '' ? '' : line.slice(line.length - tail.length),
   };
 }
 
 function groupByDay(text: string, today: string): DayBucket[] {
-  let current: DayBucket = { date: today, items: [], doubts: [] };
+  let current: DayBucket = { date: today, items: [] };
   const buckets = [current];
+  // Dúvidas sobre o dia: valem até a próxima data.
+  let dayDoubts: readonly string[] = [];
   for (const rawLine of text.split(/\r?\n/)) {
     const line = rawLine.trim();
     if (line === '') continue;
-    const head = readDateHead(line, today);
-    if (head !== null) {
-      current = head.bucket;
+    const head = readLineHead(line, today);
+    if (head?.kind === 'date') {
+      current = { date: head.date, items: [] };
       buckets.push(current);
+      dayDoubts = head.doubts;
+    } else if (head?.spreads === true) {
+      dayDoubts = [...dayDoubts, ...head.doubts];
     }
-    current.items.push(...splitItems(head?.content ?? line));
+    const doubts = head?.kind === 'amount' ? [...dayDoubts, ...head.doubts] : dayDoubts;
+    const content = head?.kind === 'date' ? head.content : line;
+    current.items.push(
+      ...splitItems(content).map((item) => ({ text: item, doubts: [...new Set(doubts)] })),
+    );
   }
   return buckets;
 }
 
-function activitySession(item: string, bucket: DayBucket): TrainingEntry | null {
+function activitySession(
+  { text: item, doubts: lineDoubts }: Item,
+  date: string,
+): TrainingEntry | null {
   const activity = detectActivity(item);
   const { duration, meters, doubts } = parseMeasures(item, activity);
   if (activity === null && (meters === null || duration === null)) return null;
   return {
     kind: 'training',
-    date: bucket.date,
+    date,
     activityType: activity ?? 'treino',
     durationMinutes: duration,
     volume: null,
@@ -420,20 +487,20 @@ function activitySession(item: string, bucket: DayBucket): TrainingEntry | null 
     note: `Caderno: ${item}`,
     sourceText: item,
     warnings: duration === null ? ['Duração não encontrada: informe os minutos.'] : [],
-    doubts: [...bucket.doubts, ...doubts],
+    doubts: [...lineDoubts, ...doubts],
   };
 }
 
 interface Sourced<T> {
   readonly value: T;
-  readonly source: string;
+  readonly source: Item;
 }
 
 /** Os exercícios do dia formam uma sessão; a duração solta do dia, se houver, é a dela. */
 function strengthSession(
   exercises: readonly Sourced<Exercise>[],
   looseDuration: Sourced<number> | undefined,
-  bucket: DayBucket,
+  date: string,
 ): TrainingEntry {
   let volume = 0;
   let missingLoad = false;
@@ -444,21 +511,20 @@ function strengthSession(
   const warnings: string[] = [];
   if (looseDuration === undefined) warnings.push('Duração não encontrada: informe os minutos.');
   if (missingLoad) warnings.push('Exercício sem carga: fora do volume (kg × repetições).');
-  const sources = exercises.map(({ source }) => source);
+  const sources = exercises.map(({ source }) => source.text);
+  const items = [...exercises, ...(looseDuration === undefined ? [] : [looseDuration])];
   return {
     kind: 'training',
-    date: bucket.date,
+    date,
     activityType: 'musculação',
     durationMinutes: looseDuration?.value ?? null,
     volume: volume > 0 ? volume : null,
     distanceMeters: null,
     intensity: null,
     note: `Caderno: ${sources.join('; ')}`,
-    sourceText: [...sources, ...(looseDuration === undefined ? [] : [looseDuration.source])].join(
-      '; ',
-    ),
+    sourceText: items.map(({ source }) => source.text).join('; '),
     warnings,
-    doubts: bucket.doubts,
+    doubts: [...new Set(items.flatMap(({ source }) => source.doubts))],
   };
 }
 
@@ -470,34 +536,34 @@ function readDay(bucket: DayBucket): { entries: NotebookEntry[]; unrecognized: s
   const looseDurations: Sourced<number>[] = [];
 
   for (const item of bucket.items) {
-    const exercise = parseExercise(item);
+    const exercise = parseExercise(item.text);
     if (exercise !== null) {
       exercises.push({ value: exercise, source: item });
       continue;
     }
-    const health = parseHealth(item, bucket.date);
+    const health = parseHealth(item.text, bucket.date);
     if (health !== null) {
-      entries.push({ ...health, doubts: [...bucket.doubts, ...health.doubts] });
+      entries.push({ ...health, doubts: [...item.doubts, ...health.doubts] });
       continue;
     }
-    const session = activitySession(item, bucket);
+    const session = activitySession(item, bucket.date);
     if (session !== null) {
       sessions.push(session);
       continue;
     }
-    const { duration } = parseMeasures(item, null);
-    if (duration !== null && /^\W*\d/.test(item.trim())) {
+    const { duration } = parseMeasures(item.text, null);
+    if (duration !== null && /^\W*\d/.test(item.text.trim())) {
       looseDurations.push({ value: duration, source: item });
     } else {
-      unrecognized.push(item);
+      unrecognized.push(item.text);
     }
   }
 
   if (exercises.length > 0) {
-    sessions.push(strengthSession(exercises, looseDurations.shift(), bucket));
+    sessions.push(strengthSession(exercises, looseDurations.shift(), bucket.date));
   }
   // Duração solta sem sessão a que se agarrar não é descartada.
-  unrecognized.push(...looseDurations.map(({ source }) => source));
+  unrecognized.push(...looseDurations.map(({ source }) => source.text));
   return { entries: [...entries, ...sessions], unrecognized };
 }
 
