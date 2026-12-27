@@ -329,8 +329,30 @@ export function ReviewPage({ timezone }: ReviewPageProps) {
         <p className="mt-1 text-xs text-muted-foreground">
           Revisões antigas conservam o snapshot original, mesmo após atualizações nas reflexões.
         </p>
+        {review.historyStatus === 'error' && (
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <p role="alert" className="text-sm text-destructive">
+              Não foi possível carregar o histórico.
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11"
+              onClick={review.reloadHistory}
+              aria-label="Tentar carregar o histórico de novo"
+            >
+              Tentar de novo
+            </Button>
+          </div>
+        )}
         {review.history.items.length === 0 ? (
-          <p className="mt-3 text-sm text-muted-foreground">Nenhuma revisão salva ainda.</p>
+          review.historyStatus !== 'error' && (
+            <p className="mt-3 text-sm text-muted-foreground">
+              {review.historyStatus === 'loading'
+                ? 'Carregando o histórico…'
+                : 'Nenhuma revisão salva ainda.'}
+            </p>
+          )
         ) : (
           <ul className="mt-3 grid gap-2 sm:grid-cols-2">
             {review.history.items.map((item) => (

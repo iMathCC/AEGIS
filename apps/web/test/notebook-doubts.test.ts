@@ -17,7 +17,7 @@ describe('caderninho: data ou faixa de repetições', () => {
     '- 10-12-20 abdominais\ncorrida 20min',
     '10-12-15 agachamentos, corrida 20min',
     '10/12 treino leve, corrida 20min',
-    '8-10 agachamentos com peso 20kg',
+    '8-10 agachamentos com peso 20kg, corrida 20min',
     '8-10 peso morto 60kg, corrida 20min',
     '- 8-10 peso morto 60kg, corrida 20min',
     '8-10 polichinelos corrida 20min',

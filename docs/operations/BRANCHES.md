@@ -2,13 +2,13 @@
 
 A `main` contém todo o trabalho entregue. Cada PR parte da `main`, passa pelos dois checks obrigatórios (`lint, typecheck, test e build` e `E2E Chromium`) e entra por merge commit; a branch remota é apagada no merge.
 
-## Remoção na versão 1.0.0 (2026-12-27, autorizada pelo proprietário)
+## Remoção na versão 1.0.1 (2026-12-27, autorizada pelo proprietário)
 
 Ficam só a `main` e as tags. Os commits das branches contidas na `main` continuam alcançáveis por ela: `git branch <nome> <sha>` recria qualquer uma. As que têm commits próprios vão antes para um arquivo `git bundle` fora do repositório, verificado e recuperado em um clone de teste.
 
 | Branch | Ponta (SHA) | Onde | Motivo |
 |---|---|---|---|
-| `archive/original-checkout-20261223` | `e19b2087c60f` | local | **Aguarda decisão.** Estado arquivado do checkout original; 1 commit fora da `main`. |
+| `archive/original-checkout-20261223` | `e19b2087c60f` | local | Estado arquivado do checkout original, com conteúdo idêntico ao de `preserve/local-d12-d37-snapshot-20261218`. Tem commit próprio: guardada em bundle. |
 | `baseline/d55-origin-main-20261218` | `21036c409671` | local e remota | Contida na `main`. |
 | `chore/d2-deps-security-20261221` | `05d48b80f58b` | local e remota | Superada pela `main`. Tem commits próprios: guardada em bundle. |
 | `chore/dead-code` | `1e1fe4783f50` | local e remota | Contida na `main`. |
@@ -27,8 +27,10 @@ Ficam só a `main` e as tags. Os commits das branches contidas na `main` continu
 | `docs/claude-md-and-handover-archive` | `b6d5ce65c849` | local | Contida na `main`. |
 | `docs/claude-md-revision` | `41823f27319a` | local | Contida na `main`. |
 | `docs/code-divergences` | `bd900eec1050` | local | Contida na `main`. |
-| `docs/d2-g1-production-readonly` | `7bae637736e2` | local | **Aguarda decisão.** Documentação obsoleta; 1 commit fora da `main`. A cópia remota foi removida em 2026-12-25. |
+| `docs/d2-g1-production-readonly` | `7bae637736e2` | local | Documentação obsoleta. Tem commit próprio: guardada em bundle. A cópia remota foi removida em 2026-12-25. |
 | `docs/deploy-1.0.0` | ponta do PR que registrou o deploy | local e remota | Contida na `main` depois do merge. |
+| `release/1.0.1` | ponta do PR da versão 1.0.1 | local e remota | Contida na `main` depois do merge. |
+| `docs/deploy-1.0.1` | ponta do PR que registrou o deploy da 1.0.1 | local e remota | Contida na `main` depois do merge. |
 | `docs/d2-production-release-plan` | `e7b722309a24` | local | Contida na `main`. |
 | `docs/deploy-32-pwa-prompt` | `5eb9e46bcc27` | local | Contida na `main`. |
 | `docs/deploy-33-login-sessions` | `a1c5bff52a1d` | local | Contida na `main`. |

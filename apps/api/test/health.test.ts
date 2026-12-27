@@ -14,7 +14,7 @@ describe('GET /api/v1/health', () => {
 
     expect(body.status).toBe('ok');
     expect(body.db).toBe('ok');
-    expect(body.version).toBe('1.0.0');
+    expect(body.version).toBe('1.0.1');
     expect(new Date(body.time).toString()).not.toBe('Invalid Date');
   });
 
