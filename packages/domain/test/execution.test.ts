@@ -159,7 +159,7 @@ describe('execução determinística', () => {
     );
     expect(activity).toMatchObject({
       state: 'stalled',
-      daysSinceActivity: 22,
+      daysSinceActivity: 21,
       windowDays: 14,
       algorithmVersion: PROJECT_ACTIVITY_ALGORITHM,
     });
@@ -175,7 +175,7 @@ describe('execução determinística', () => {
         '2026-11-21',
         'America/Sao_Paulo',
       ).daysSinceActivity,
-    ).toBe(1);
+    ).toBe(0);
     expect(
       calculateProjectActivity(
         { status: 'active', updatedAt: '2026-11-21T23:00:00.000Z', completedAt: null },
@@ -183,7 +183,7 @@ describe('execução determinística', () => {
         '2026-11-22',
         'Asia/Tokyo',
       ).daysSinceActivity,
-    ).toBe(1);
+    ).toBe(0);
 
     const dashboard = buildExecutionDashboard({
       date: '2026-11-21',
@@ -287,7 +287,7 @@ describe('execução determinística', () => {
 
   it('mantém os códigos de bloqueio e progresso versionados', () => {
     expect(TASK_BLOCKING_ALGORITHM).toBe('task-blocking-v1');
-    expect(NEXT_ACTION_ALGORITHM).toBe('next-action-v1');
+    expect(NEXT_ACTION_ALGORITHM).toBe('next-action-v2');
   });
 });
 

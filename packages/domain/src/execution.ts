@@ -1,14 +1,15 @@
 import { businessRule, validationError } from './errors';
-import { dayCount, localDateFor } from './studies';
+import { daysBetweenLocal } from './goals';
+import { localDateFor } from './studies';
 
 /** Regras versionadas da camada de execução. Nenhuma delas toma decisão pelo usuário. */
 export const TASK_PROGRESS_ALGORITHM = 'task-progress-v1';
 export const MILESTONE_PROGRESS_ALGORITHM = 'milestone-progress-v1';
 export const PROJECT_PROGRESS_ALGORITHM = 'project-progress-v1';
-export const PROJECT_ACTIVITY_ALGORITHM = 'project-activity-v1';
+export const PROJECT_ACTIVITY_ALGORITHM = 'project-activity-v2';
 export const TASK_BLOCKING_ALGORITHM = 'task-blocking-v1';
-export const NEXT_ACTION_ALGORITHM = 'next-action-v1';
-export const EXECUTION_RISK_ALGORITHM = 'execution-risk-v1';
+export const NEXT_ACTION_ALGORITHM = 'next-action-v2';
+export const EXECUTION_RISK_ALGORITHM = 'execution-risk-v2';
 export const PROJECT_STALL_DAYS = 14;
 export const DUE_SOON_DAYS = 3;
 export const MAX_RISKS = 50;
@@ -225,7 +226,7 @@ export function isOverdue(dueDate: string | null, today: string): boolean {
 }
 
 export function daysUntil(dueDate: string | null, today: string): number | null {
-  return dueDate === null ? null : dayCount(today, dueDate);
+  return dueDate === null ? null : daysBetweenLocal(today, dueDate);
 }
 
 function localDateFromInstant(instant: string, timezone: string): string | null {
@@ -249,7 +250,7 @@ export function calculateProjectActivity(
   const days =
     lastActivity?.localDate === null || lastActivity?.localDate === undefined
       ? null
-      : Math.max(0, dayCount(lastActivity.localDate, today));
+      : Math.max(0, daysBetweenLocal(lastActivity.localDate, today));
   let state: ActivityState;
   if (project.status === 'paused') state = 'paused';
   else if (
@@ -473,7 +474,7 @@ export function buildExecutionRisks(input: ExecutionDashboardInput): Risk[] {
         kind: 'OVERDUE_TASK',
         entityId: task.id,
         title: task.title,
-        severity: severityFor(Math.abs(dayCount(task.dueDate, input.date)), task.priority),
+        severity: severityFor(daysBetweenLocal(task.dueDate, input.date), task.priority),
         dueDate: task.dueDate,
         reasons: [`Vencida em ${task.dueDate}.`],
         algorithmVersion: EXECUTION_RISK_ALGORITHM,
