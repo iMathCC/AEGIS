@@ -82,6 +82,28 @@ describe('parseNotebook: datas', () => {
     expect(later.some((e) => e.kind === 'health' && e.key === 'humor')).toBe(false);
   });
 
+  it.each([
+    '- 10-12-15 agachamentos',
+    '10-12-15 agachamentos, corrida 20min',
+    '- 8.10.12 rosca',
+    '- 12-10-8 supino 40kg, corrida 20min',
+  ])('série de repetições não é data: %s', (line) => {
+    const r = parseNotebook(`20/12 sono 8h\n${line}\npeso 72,5`, TODAY);
+    expect(new Set(r.entries.map((e) => e.date))).toEqual(new Set(['2026-12-20']));
+  });
+
+  it.each([
+    ['05-01-24 peso 72,5', '2024-01-05'],
+    ['05-01-24: peso 72,5', '2024-01-05'],
+    ['05-01-24 corrida\npeso 72,5', '2024-01-05'],
+    ['- 05.01.24\npeso 72,5', '2024-01-05'],
+    ['21-12-26 supino 3x10\npeso 72,5', '2026-12-21'],
+  ])('data com ano continua sendo data: %s', (text, date) => {
+    const r = parseNotebook(`20/12 agua 2L\n${text}`, TODAY);
+    const weight = r.entries.find((e) => e.kind === 'health' && e.key === 'peso');
+    expect(weight).toMatchObject({ date, value: 72_500 });
+  });
+
   it('data antes de humor com nota continua sendo data', () => {
     const r = parseNotebook('5/10 humor 7/10\n- 7/10 humor 8', TODAY);
     expect(r.entries.map((e) => e.date)).toEqual(['2026-10-05', '2026-10-07']);

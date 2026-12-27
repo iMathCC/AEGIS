@@ -343,6 +343,15 @@ function isListedAmount(tail: string): boolean {
   return !(startsKnownRecord(first) && /\d/.test(first));
 }
 
+/** "10-12-15 agachamentos": repetições por série. "05-01-24 corrida" é data (2020 em diante). */
+function isRepSeries(line: string, today: string): boolean {
+  const [, , last = '', tail = ''] =
+    /^\d{1,2}([.-])\d{1,2}\1(\d{1,2})(?=\s|$)\s*(.*)$/.exec(line) ?? [];
+  if (last.length !== 2) return last !== '';
+  const plausibleYear = Number(last) >= 20 && Number(last) <= Number(today.slice(2, 4)) + 1;
+  return !plausibleYear && /^[a-z]/.test(tail) && isListedAmount(tail);
+}
+
 /** "30/40 flexões" é faixa de repetições; "32/12 peso 72,5" é data digitada errado. */
 function isRepRange(token: string, tail: string): boolean {
   const [day = 0, month = 0] = token.split(/[/.-]/).map(Number);
@@ -357,6 +366,7 @@ function readDateHead(
   const line = rawLine.replace(LIST_MARK, '');
   const [, token, , separator, tail = ''] = DATE_HEAD.exec(fold(line)) ?? [];
   if (token === undefined || (separator === undefined && UNIT_HEAD.test(tail))) return null;
+  if (isRepSeries(fold(line), today)) return null;
   const separated = separator !== undefined;
   // Ano, dia da semana, "hoje" e "ontem" não deixam dúvida: só dois números podem ser outra coisa.
   if (/^\d+[/.-]\d+$/.test(token) && fold(line).startsWith(token)) {
