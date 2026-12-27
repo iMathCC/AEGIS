@@ -61,6 +61,8 @@ export function useDecisionRequest<T>(
   load: (signal: AbortSignal) => Promise<T>,
   key: string,
   fallbackMessage: string,
+  /** Falso adia a consulta: enquanto isso, o estado é o de carregamento. */
+  enabled = true,
 ): DecisionRequestController<T> {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
@@ -70,6 +72,7 @@ export function useDecisionRequest<T>(
 
   /* eslint-disable react-hooks/set-state-in-effect -- carregamento assíncrono */
   useEffect(() => {
+    if (!enabled) return;
     const controller = new AbortController();
     setLoading(true);
     setData(null);
@@ -85,7 +88,7 @@ export function useDecisionRequest<T>(
         if (!controller.signal.aborted) startTransition(() => setLoading(false));
       });
     return () => controller.abort();
-  }, [fallbackMessage, key, load, attempt]);
+  }, [enabled, fallbackMessage, key, load, attempt]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   return { data, loading, message, reload };

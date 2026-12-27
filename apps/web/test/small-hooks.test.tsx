@@ -397,7 +397,9 @@ describe('Hoje', () => {
 
   it('um bloco fora do ar não derruba os outros e recarregar consulta tudo', async () => {
     for (const [route, reply] of Object.entries(ROUTES)) api.on(route, reply);
-    const view = renderHook(() => useToday('UTC')).result;
+    const view = renderHook(() =>
+      useToday('UTC', { planning: true, execution: true, capture: true }),
+    ).result;
     await waitFor(() => expect(view.current.updatedAt).toBe('2026-01-01T12:00:00.000Z'));
     await waitFor(() => expect(view.current.strategy.message).toBe('Fora do ar.'));
     await waitFor(() => expect(view.current.tasks.loading).toBe(false));

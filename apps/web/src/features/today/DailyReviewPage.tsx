@@ -18,6 +18,8 @@ interface DailyReviewPageProps {
 
 const ACTION_CLASS =
   'inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm text-foreground hover:border-primary/40 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring';
+/** Perfil de capacidade, sessões e observações do dia não aparecem nesta tela. */
+const NOT_SHOWN = { planning: false, execution: false, capture: false };
 const REFLECTION_MAX = 500;
 const REFLECTION_KEY_PREFIX = 'personal-os:daily-reflection:';
 
@@ -80,7 +82,7 @@ function ListSection({
 }
 
 export function DailyReviewPage({ timezone }: DailyReviewPageProps) {
-  const today = useToday(timezone);
+  const today = useToday(timezone, NOT_SHOWN);
   const [reflectionDate, setReflectionDate] = useState(today.today);
   const [reflection, setReflection] = useState(() => loadReflection(today.today));
   const [reflectionSaved, setReflectionSaved] = useState<boolean | null>(null);

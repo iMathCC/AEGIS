@@ -33,7 +33,7 @@ export function TodayObservations({ observations, tasks }: TodayObservationsProp
         </Link>
       </div>
       {observations.loading && observations.data === null && (
-        <p className="mt-3 text-sm text-muted-foreground">Carregando observações…</p>
+        <p className="mt-3 min-h-15 text-sm text-muted-foreground">Carregando observações…</p>
       )}
       {observations.message !== null && (
         <p role="alert" className="mt-3 text-sm text-destructive">
