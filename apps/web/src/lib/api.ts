@@ -822,6 +822,7 @@ export const projectsApi = {
   createMilestone: (id: string, input: CreateProjectMilestoneBody, idempotencyKey: string) =>
     mutate<ProjectMilestoneDto>(`/projects/${encodeURIComponent(id)}/milestones`, input, {
       'Idempotency-Key': idempotencyKey,
+      'If-Match': String(input.version),
     }),
   updateMilestone: (
     id: string,

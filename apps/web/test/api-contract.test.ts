@@ -112,7 +112,7 @@ const CONTRACT: Record<string, Row[]> = {
     ['update', [ID, B, KEY, V], `PATCH /projects/${E}`],
     ['remove', [ID, V], `DELETE /projects/${E}`],
     ['setGoals', [ID, ['g1'], V, KEY], `PUT /projects/${E}/goals`],
-    ['createMilestone', [ID, B, KEY], `POST /projects/${E}/milestones`],
+    ['createMilestone', [ID, { version: V }, KEY], `POST /projects/${E}/milestones`],
     ['updateMilestone', [ID, 'm1', B, KEY, V], `PATCH /projects/${E}/milestones/m1`],
   ],
   tasksApi: [
