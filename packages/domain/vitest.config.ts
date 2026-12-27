@@ -7,8 +7,8 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
-      // Pisos logo abaixo do nível medido em 2026-12-22 (86,3% / 73,4%): só impedem regressão.
-      thresholds: { lines: 84, branches: 70 },
+      // Metas do projeto; o arquivo sem teste também conta.
+      thresholds: { lines: 90, branches: 85 },
     },
   },
 });
