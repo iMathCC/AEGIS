@@ -69,10 +69,18 @@ Para criar uma conta e entrar com passkey localmente, use o [ambiente HTTPS isol
 
 ## Testes
 
-O CI roda formatação, lint, typecheck, testes, build e `npm audit`. Outro workflow roda os testes E2E no Chromium, com passkey virtual e verificação de acessibilidade (axe).
+O CI roda formatação, lint (com regras do SonarJS), typecheck, testes, build e `npm audit`. Ele reprova se a cobertura ficar abaixo de:
+
+| Parte | Linhas | Desvios |
+| --- | --- | --- |
+| API e domínio | 90% | 85% |
+| Lógica do frontend (arquivos `.ts`) | 80% | sem limite |
+
+As telas são cobertas pelos testes E2E, que rodam em outro workflow, no Chromium com passkey virtual e, nos fluxos que não dependem dela, no Firefox. O axe verifica todas as telas (WCAG A e AA) em 360 e 1280 px, nos temas claro e escuro.
 
 ```bash
 npm run check       # formatação, lint, typecheck, testes e build
+npm run test:coverage
 ```
 
 ## Uso de IA no desenvolvimento
@@ -86,7 +94,8 @@ Defini o objetivo e as restrições do produto, como custo zero e um único usu�
 - Um usuário por instalação, por decisão de projeto. [ADR-0004](docs/decisions/0004-single-tenant.md)
 - Sem modo offline: o cache da PWA guarda só a interface. A reflexão diária é um rascunho salvo apenas no navegador.
 - Não passou por teste de invasão independente nem por teste com leitor de tela.
-- Alguns serviços da API passam de 1.500 linhas e precisam ser divididos.
+- No celular, a tela inicial (Hoje) fica abaixo de 80 no Lighthouse: faz várias consultas ao abrir.
+- Alguns serviços da API têm mais de 1.400 linhas e precisam ser divididos.
 
 ## Documentação
 
