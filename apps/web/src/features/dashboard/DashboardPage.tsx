@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { Link } from 'react-router';
 import { EmptyState, ErrorPanel, LoadingPanel } from '@/components/states';
 import { Icon } from '@/components/icons';
@@ -8,7 +7,8 @@ import { ExecutionSignals } from '@/features/execution/ExecutionSignals';
 import { useExecutionDashboard } from '@/features/execution/use-execution';
 import { NAVIGATION_ITEMS } from '@/lib/navigation';
 import { AreaCard } from './AreaCard';
-import { formatClock, formatToday } from './format';
+import { useCurrentDay } from '@/lib/use-current-day';
+import { formatClock, formatDay } from './format';
 import { coverageLabel, deriveAreaStatus, deriveDataCoverage } from './status';
 import { useDashboard } from './use-dashboard';
 
@@ -22,7 +22,7 @@ export function DashboardPage({ account }: DashboardPageProps) {
   const { state, reload } = useDashboard(account.user.timezone);
   // Consulta separada: uma falha de Execução não altera o estado do dashboard central.
   const execution = useExecutionDashboard(account.user.timezone);
-  const today = useMemo(() => new Date(), []);
+  const today = useCurrentDay(account.user.timezone);
   const health = state.status === 'ready' ? state.health : null;
   const studies = state.status === 'ready' ? state.studies : null;
   const goals = state.status === 'ready' ? state.goals : null;
@@ -65,7 +65,7 @@ export function DashboardPage({ account }: DashboardPageProps) {
         </h2>
         <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
           <Icon name="clock" size={15} />
-          {formatToday(account.user.timezone, today)}
+          {formatDay(today)}
         </p>
         <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">
           Entenda onde você está, de onde veio e qual é o próximo passo. Uma área para fechar o

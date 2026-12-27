@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { EmptyState, ErrorPanel, LoadingPanel } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/icons';
-import { formatClock, formatToday } from '@/features/dashboard/format';
+import { formatClock, formatDay } from '@/features/dashboard/format';
 import { ExecutionSignals } from '@/features/execution/ExecutionSignals';
 import { ObservationQuickCapture } from '@/features/observations/ObservationQuickCapture';
 import { deriveDayIndicators, derivePriorityItems, deriveTaskBuckets, greetingFor } from './model';
@@ -119,7 +119,7 @@ export function TodayPage({ timezone }: TodayPageProps) {
         </h2>
         <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           <Icon name="clock" size={15} />
-          {formatToday(timezone, now)} · fuso {timezone}
+          {formatDay(today.today)} · fuso {timezone}
         </p>
         {cycle !== null && (
           <p className="mt-2 text-sm text-muted-foreground">

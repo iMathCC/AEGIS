@@ -10,14 +10,14 @@ function safeTimezone(timezone: string): string {
   }
 }
 
-/** "Hoje" vem do fuso do usuário, nunca do fuso do servidor. */
-export function formatToday(timezone: string, now: Date): string {
+/** Data local "AAAA-MM-DD" por extenso; quem chama já a obteve no fuso da conta. */
+export function formatDay(day: string): string {
   const value = new Intl.DateTimeFormat(LOCALE, {
-    timeZone: safeTimezone(timezone),
+    timeZone: 'UTC',
     weekday: 'long',
     day: 'numeric',
     month: 'long',
-  }).format(now);
+  }).format(new Date(`${day}T12:00:00.000Z`));
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
