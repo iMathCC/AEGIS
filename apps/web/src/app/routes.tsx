@@ -99,8 +99,11 @@ export function AppRoutes({ account, onSignOut, onAccountRefresh }: AppRoutesPro
       <Route path="/observacoes" element={<ObservationsPage account={account} />} />
       <Route path="/estudos" element={<StudiesPage account={account} />} />
       <Route path="/objetivos" element={<GoalsPage account={account} />} />
+      <Route path="/objetivos/:id" element={<GoalsPage account={account} />} />
       <Route path="/projetos" element={<ProjectsPage account={account} />} />
+      <Route path="/projetos/:id" element={<ProjectsPage account={account} />} />
       <Route path="/tarefas" element={<TasksPage account={account} />} />
+      <Route path="/tarefas/:id" element={<TasksPage account={account} />} />
       <Route path="/execucao" element={<ExecutionPage account={account} />} />
       <Route path="/inteligencia" element={<IntelligencePage />} />
       <Route path="/inteligencia/vida" element={<DecisionDashboardPage />} />
