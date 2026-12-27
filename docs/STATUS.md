@@ -1,13 +1,13 @@
-# AEGIS — estado atual (2026-12-26)
+# AEGIS — estado atual (2026-12-27)
 
 Documento vivo: é a fonte de verdade do "onde estamos". O registro de cada entrega fica na descrição do PR correspondente.
 
-## Fase atual: correções da auditoria (desde 2026-12-26)
-A auditoria de segurança, integridade de dados, cálculos e qualidade terminou. As correções estão em produção (PRs #127 a #141). Seguem análise estática, cobertura de testes, acessibilidade, desempenho e uma conferência final. Funcionalidades novas esperam o fim dessas etapas; as candidatas estão em "Ideias futuras".
+## Fase atual: auditoria e correções concluídas (2026-12-27)
+A auditoria de segurança, integridade de dados, cálculos e qualidade terminou, e as correções estão em produção (PRs #127 a #161). A conferência final incluiu revisão independente do que mudou e nova rodada das ferramentas. Um item foi aceito sem mudança: tabelas técnicas (desafios, idempotência e limites) não têm limpeza automática. O próximo passo é o uso real; as funcionalidades candidatas estão em "Ideias futuras".
 
 ## Produção (verificado por smoke test; sem escrita de dados)
 - URL: `https://personal-os.imathscc.workers.dev` (Worker `personal-os`; a URL é o `RP_ID` das passkeys e não muda).
-- Versão: `efcf5b10-96da-439a-a813-05029c379a3b` (commit `9c75728`). Histórico e rollback de cada versão: `docs/operations/PRODUCTION_RELEASE_PLAN_D2.md` §6.
+- Versão: `e8691f53-ad02-4f71-9900-f8a51563f807` (commit `4b1a404`). Histórico e rollback de cada versão: `docs/operations/PRODUCTION_RELEASE_PLAN_D2.md` §6.
 - Banco: migrations 0000–0018 aplicadas em produção. Nenhuma pendente.
 - Custo recorrente: **R$ 0** (somente plano gratuito da Cloudflare; GitHub gratuito, repositório público).
 
@@ -26,11 +26,15 @@ A auditoria de segurança, integridade de dados, cálculos e qualidade terminou.
 - Exportação em JSON e CSV (exige passkey recente). Autenticação por passkeys com códigos de recuperação, sessões revogáveis e auditoria append-only.
 
 ## Qualidade e segurança (CI obrigatório na `main`)
-- CI: format, lint, typecheck, testes (unitários + API), build, **precache da PWA (`verify:pwa`)** e `npm audit --audit-level=high`. CodeQL (security-extended) e Dependabot semanal ativos e gratuitos.
-- E2E Chromium (passkey virtual) e varredura de acessibilidade axe (WCAG A e AA, 7 telas, 360 e 1280 px, claro e escuro), também no GitHub Actions (workflow `E2E`, gratuito; **check obrigatório da `main` desde 2026-12-23**, ao lado de `lint, typecheck, test e build`; a instabilidade de CI registrada no §6.25 foi corrigida no PR #76) e localmente antes de deploy.
+- CI: format, lint (com 37 regras do SonarJS), typecheck, testes (unitários + API) com cobertura mínima, build, **precache da PWA (`verify:pwa`)** e `npm audit --audit-level=high`. CodeQL (security-extended) e Dependabot semanal ativos e gratuitos.
+- Cobertura medida em todos os arquivos; o CI reprova abaixo do limite. API 96,7% das linhas e 86,5% dos desvios (limites 90 e 85); domínio 94,8% e 87,0% (90 e 85); lógica do frontend, isto é, os arquivos `.ts` de `apps/web/src`, 94,9% das linhas (80).
+- E2E no Chromium (passkey virtual) e, nos fluxos que não dependem dela, no Firefox. O axe (WCAG A e AA) cobre todas as telas em 360 e 1280 px, claro e escuro, e o mesmo teste reprova rolagem horizontal e salto de layout acima de 0,1. Workflow `E2E`, check obrigatório da `main`.
+- Desempenho no celular (Lighthouse local, 360 px): telas carregadas sob demanda, nenhum arquivo inicial acima de 261 kB. Abaixo de 80: Hoje (75) e Revisão (77), limitadas pelo número de consultas ao abrir.
 - Auditorias: `docs/quality/SECURITY_AUDIT_20261222.md`, `..._CYCLE2.md` e `SECURITY_AUDIT_20261223.md`. Verificação externa da produção a cada 6 h (workflow `Verificação de saúde da produção`). `npm audit`: 0 vulnerabilidades (26/12/2026; `glob` do `workbox-build` fixado em `~15.0.9` por override no `package.json`). CodeQL: 0 alertas abertos (5 descartados, scripts de desenvolvimento).
 
 ## Pendências conhecidas
+- **Desempenho:** Hoje e Revisão abaixo de 80 no Lighthouse móvel. Reduzir exige juntar consultas em um endpoint.
+- **Caderninho:** linhas ambíguas são lidas por regra fixa (`8-10 agachamentos` sem marcador é 8 de outubro). Vale conferir a data antes de salvar.
 - **Validação física** (2026-12-23, relato do proprietário, execução manual do roteiro em computador e celular reais): acesso por passkey no computador e no celular, reautenticação, barra inferior, login por QR, uso diário (Hoje e revisão), finanças, treino e saúde pelo caderninho, leitura, carreira, exportação CSV/JSON e persistência após sair e entrar foram reportados como corretos. Não houve captura de evidências (prints, vídeo) nem medições; o leitor de tela (TalkBack) não consta como testado.
 - Sem modo offline com dados (hoje nenhuma resposta da API é guardada no aparelho; a exceção é a reflexão diária, um rascunho no `localStorage` do navegador, apagado ao sair ou quando a sessão expira).
 - Decisões de produto registradas como aceitas: contador de passkey em anomalia só audita; Google/QR/e-mail de login descartados (PR #17 fechado, branch preservada).
