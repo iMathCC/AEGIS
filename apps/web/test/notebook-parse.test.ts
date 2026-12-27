@@ -86,6 +86,8 @@ describe('parseNotebook: datas', () => {
     '- 10-12-15 agachamentos',
     '10-12-15 agachamentos, corrida 20min',
     '- 8.10.12 rosca',
+    '- 10/12/15 agachamentos, corrida 20min',
+    '8/10/12 supino 40kg',
     '- 12-10-8 supino 40kg, corrida 20min',
   ])('série de repetições não é data: %s', (line) => {
     const r = parseNotebook(`20/12 sono 8h\n${line}\npeso 72,5`, TODAY);
@@ -95,6 +97,8 @@ describe('parseNotebook: datas', () => {
   it.each([
     ['05-01-24 peso 72,5', '2024-01-05'],
     ['05-01-24: peso 72,5', '2024-01-05'],
+    ['21-12-8 h sono\npeso 72,5', '2026-12-21'],
+    ['21-12-5 km corrida 30min\npeso 72,5', '2026-12-21'],
     ['05-01-24 corrida\npeso 72,5', '2024-01-05'],
     ['- 05.01.24\npeso 72,5', '2024-01-05'],
     ['21-12-26 supino 3x10\npeso 72,5', '2026-12-21'],

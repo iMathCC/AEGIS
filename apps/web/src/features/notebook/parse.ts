@@ -346,8 +346,10 @@ function isListedAmount(tail: string): boolean {
 /** "10-12-15 agachamentos": repetições por série. "05-01-24 corrida" é data (2020 em diante). */
 function isRepSeries(line: string, today: string): boolean {
   const [, , last = '', tail = ''] =
-    /^\d{1,2}([.-])\d{1,2}\1(\d{1,2})(?=\s|$)\s*(.*)$/.exec(line) ?? [];
-  if (last.length !== 2) return last !== '';
+    /^\d{1,2}([/.-])\d{1,2}\1(\d{1,2})(?=\s|$)\s*(.*)$/.exec(line) ?? [];
+  // "21-12-8 h sono": data colada à medida.
+  if (last === '' || UNIT_HEAD.test(tail)) return false;
+  if (last.length === 1) return true;
   const plausibleYear = Number(last) >= 20 && Number(last) <= Number(today.slice(2, 4)) + 1;
   return !plausibleYear && /^[a-z]/.test(tail) && isListedAmount(tail);
 }
