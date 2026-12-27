@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useParams, useSearchParams } from 'react-router';
 import type {
   CreateProjectBody,
   ProjectDetailDto,
@@ -9,6 +9,7 @@ import type {
 import { EmptyState, ErrorPanel, LoadingPanel } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import type { AccountSummary } from '@/features/auth/use-session';
+import { useLinkedRecord } from '@/lib/use-linked-record';
 import { ProjectDetail } from './ProjectDetail';
 import { ProjectForm } from './ProjectForm';
 import {
@@ -54,6 +55,8 @@ export function ProjectsPage({ account }: ProjectsPageProps) {
   useEffect(() => {
     setFilter('goalId', urlGoalId);
   }, [urlGoalId, setFilter]);
+  // Depois do filtro, que fecha o detalhe aberto.
+  useLinkedRecord(useParams()['id'], select);
 
   const [formOpen, setFormOpen] = useState(false);
 

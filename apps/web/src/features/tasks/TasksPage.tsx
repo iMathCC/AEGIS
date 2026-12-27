@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useState } from 'react';
+import { useParams, useSearchParams } from 'react-router';
 import type { CreateTaskBody, TaskDto, UpdateTaskBody } from '@personal-os/shared';
 import { EmptyState, ErrorPanel, LoadingPanel } from '@/components/states';
 import { OriginChips } from '@/components/OriginChips';
 import { Button } from '@/components/ui/button';
 import type { AccountSummary } from '@/features/auth/use-session';
+import { useLinkedRecord } from '@/lib/use-linked-record';
 import { formatLocalDate, priorityLabel, taskStatusLabel } from '@/features/projects/format';
 import { PRIORITY_OPTIONS } from '@/features/projects/use-projects';
 import { TaskDetail } from './TaskDetail';
@@ -39,15 +40,9 @@ export function TasksPage({ account }: TasksPageProps) {
   const [editing, setEditing] = useState<TaskDto | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [searchParams] = useSearchParams();
-  const deepLinkedTaskId = searchParams.get('taskId');
-  const appliedDeepLink = useRef<string | null>(null);
-
-  // A "próxima ação" da Execução abre a tarefa exata, sem exigir busca manual.
-  useEffect(() => {
-    if (deepLinkedTaskId === null || appliedDeepLink.current === deepLinkedTaskId) return;
-    appliedDeepLink.current = deepLinkedTaskId;
-    select(deepLinkedTaskId);
-  }, [deepLinkedTaskId, select]);
+  const { id } = useParams();
+  // A "próxima ação" e a linha do tempo abrem a tarefa exata, sem exigir busca manual.
+  useLinkedRecord(id ?? searchParams.get('taskId'), select);
 
   function openCreate(): void {
     setEditing(null);
