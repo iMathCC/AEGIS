@@ -35,9 +35,15 @@ import type {
   UpdateProjectMilestoneBody,
 } from '@personal-os/shared';
 import { executeIdempotent, findReplay, type IdempotentResult } from '../operations/idempotency';
+import {
+  asMilestoneStatus,
+  asPriority,
+  asProjectStatus,
+  asTaskStatus,
+  isProjectStatus,
+} from '../../lib/stored-values';
 
 const MANUAL_SOURCE_ID = 'src_manual';
-const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 200;
 const ASSOCIATION_LIMIT = 2_000;
 
@@ -129,39 +135,6 @@ function mutationContext(ctx: ProjectsContext, request: MutatingRequest) {
   };
 }
 
-function isProjectStatus(value: string): value is ProjectStatus {
-  return (
-    value === 'planned' ||
-    value === 'active' ||
-    value === 'paused' ||
-    value === 'completed' ||
-    value === 'cancelled' ||
-    value === 'archived'
-  );
-}
-
-function isPriority(value: string): value is 'low' | 'medium' | 'high' | 'critical' {
-  return value === 'low' || value === 'medium' || value === 'high' || value === 'critical';
-}
-
-function isMilestoneStatus(
-  value: string,
-): value is 'pending' | 'in_progress' | 'completed' | 'cancelled' {
-  return (
-    value === 'pending' || value === 'in_progress' || value === 'completed' || value === 'cancelled'
-  );
-}
-
-function isTaskStatus(value: string): value is TaskStatus {
-  return (
-    value === 'todo' ||
-    value === 'in_progress' ||
-    value === 'blocked' ||
-    value === 'completed' ||
-    value === 'cancelled'
-  );
-}
-
 /** Auditoria guarda apenas identificadores e estado; títulos/descrições ficam fora. */
 function projectSnapshot(row: ProjectRow) {
   return {
@@ -197,7 +170,7 @@ function milestoneToDto(row: MilestoneRow): ProjectMilestoneDto {
     projectId: row.projectId,
     title: row.title,
     dueDate: row.dueDate,
-    status: isMilestoneStatus(row.status) ? row.status : 'pending',
+    status: asMilestoneStatus(row.status),
     position: row.position,
     completedAt: row.completedAt,
     version: row.version,
@@ -258,16 +231,16 @@ function projectToDto(
   associations: Associations,
   goalIds?: readonly string[],
 ): ProjectSummaryDto {
-  const status: ProjectStatus = isProjectStatus(row.status) ? row.status : 'planned';
+  const status: ProjectStatus = asProjectStatus(row.status);
   const statuses = associations.statuses
     .filter((task) => task.projectId === row.id)
     .map((task): Pick<TaskStatusRow, 'status'> => ({
-      status: isTaskStatus(task.status) ? task.status : 'todo',
+      status: asTaskStatus(task.status),
     }));
   const milestones = associations.milestones
     .filter((milestone) => milestone.projectId === row.id)
     .map((milestone): Pick<MilestoneLike, 'status'> => ({
-      status: isMilestoneStatus(milestone.status) ? milestone.status : 'pending',
+      status: asMilestoneStatus(milestone.status),
     }));
   const progress = calculateProjectProgress(status, statuses, milestones);
   return {
@@ -275,7 +248,7 @@ function projectToDto(
     title: row.title,
     description: row.description,
     status,
-    priority: isPriority(row.priority) ? row.priority : 'medium',
+    priority: asPriority(row.priority),
     startDate: row.startDate,
     targetDate: row.targetDate,
     completedAt: row.completedAt,
@@ -366,7 +339,7 @@ export async function listProjects(
   ctx: ProjectsContext,
   query: ListProjectsQuery,
 ): Promise<ProjectPage> {
-  const limit = Math.min(query.limit ?? DEFAULT_LIMIT, MAX_LIMIT);
+  const limit = Math.min(query.limit, MAX_LIMIT);
   const rows = await listProjectRows(ctx, query, limit);
   const hasMore = rows.length > limit;
   const page = hasMore ? rows.slice(0, limit) : rows;
@@ -623,13 +596,13 @@ export async function createProject(
     },
     ({ opId, now }) => {
       const id = newId();
-      const status = input.status ?? 'planned';
+      const status = input.status;
       const row: ProjectRow = {
         id,
         title: input.title,
         description: input.description ?? null,
         status,
-        priority: input.priority ?? 'medium',
+        priority: input.priority,
         startDate: input.startDate ?? null,
         targetDate: input.targetDate ?? null,
         completedAt: projectStatusMeta(status, now).completedAt,
@@ -643,8 +616,8 @@ export async function createProject(
         projectId: id,
         title: milestone.title,
         dueDate: milestone.dueDate ?? null,
-        status: milestone.status ?? 'pending',
-        position: milestone.position ?? 0,
+        status: milestone.status,
+        position: milestone.position,
         completedAt: milestone.status === 'completed' ? now : null,
         version: 1,
         createdAt: now,
@@ -705,10 +678,10 @@ export async function getProjectDetail(
   const associations = await loadAssociations(ctx, [row]);
   const dto = projectToDto(row, associations);
   const milestones = associations.milestones.filter((milestone) => milestone.projectId === id);
-  const status: ProjectStatus = isProjectStatus(row.status) ? row.status : 'planned';
+  const status: ProjectStatus = asProjectStatus(row.status);
   const milestoneProgress = calculateMilestoneProgress(
     milestones.map((milestone): Pick<MilestoneLike, 'status'> => ({
-      status: isMilestoneStatus(milestone.status) ? milestone.status : 'pending',
+      status: asMilestoneStatus(milestone.status),
     })),
     status,
   );
@@ -885,14 +858,14 @@ export async function createProjectMilestone(
     },
     ({ opId, now }) => {
       const milestoneId = newId();
-      const status = input.status ?? 'pending';
+      const status = input.status;
       const row: MilestoneRow = {
         id: milestoneId,
         projectId: id,
         title: input.title,
         dueDate: input.dueDate ?? null,
         status,
-        position: input.position ?? 0,
+        position: input.position,
         completedAt: status === 'completed' ? now : null,
         version: 1,
         createdAt: now,

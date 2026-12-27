@@ -39,8 +39,10 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Testes
-        run: npm test
+      # Os mesmos testes do `npm test`; falha também se a cobertura cair abaixo do limite
+      # definido no vitest.config.ts de cada pacote.
+      - name: Testes e cobertura
+        run: npm run test:coverage
 
       - name: Build
         run: npm run build

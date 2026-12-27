@@ -22,9 +22,7 @@ import {
   validationError,
   type Activity,
   type MilestoneLike,
-  type Priority,
   type ProjectLike,
-  type ProjectStatus,
   type TaskLike,
   type TaskStatus,
 } from '@personal-os/domain';
@@ -34,6 +32,13 @@ import type {
   TimelineEventDto,
   TimelineQuery,
 } from '@personal-os/shared';
+import {
+  asMilestoneStatus,
+  asPriority,
+  asProjectStatus,
+  asTaskStatus,
+  isTaskStatus,
+} from '../../lib/stored-values';
 
 const READ_LIMIT = 200;
 const TASK_JOIN_LIMIT = 1_000;
@@ -74,39 +79,6 @@ interface MilestoneRow {
   projectId: string;
   completedAt: string | null;
   updatedAt: string;
-}
-
-function isProjectStatus(value: string): value is ProjectStatus {
-  return (
-    value === 'planned' ||
-    value === 'active' ||
-    value === 'paused' ||
-    value === 'completed' ||
-    value === 'cancelled' ||
-    value === 'archived'
-  );
-}
-
-function isTaskStatus(value: string): value is TaskStatus {
-  return (
-    value === 'todo' ||
-    value === 'in_progress' ||
-    value === 'blocked' ||
-    value === 'completed' ||
-    value === 'cancelled'
-  );
-}
-
-function isPriority(value: string): value is Priority {
-  return value === 'low' || value === 'medium' || value === 'high' || value === 'critical';
-}
-
-function isMilestoneStatus(
-  value: string,
-): value is 'pending' | 'in_progress' | 'completed' | 'cancelled' {
-  return (
-    value === 'pending' || value === 'in_progress' || value === 'completed' || value === 'cancelled'
-  );
 }
 
 function todayFor(ctx: ExecutionContext): string {
@@ -217,15 +189,15 @@ export async function getExecutionDashboard(
   const projectsInput: ProjectLike[] = projectList.map((row) => ({
     id: row.id,
     title: row.title,
-    status: isProjectStatus(row.status) ? row.status : 'planned',
+    status: asProjectStatus(row.status),
     updatedAt: row.updatedAt,
     completedAt: row.completedAt,
   }));
   const tasksInput: TaskLike[] = [...taskMap.values()].map((row) => ({
     id: row.id,
     title: row.title,
-    status: isTaskStatus(row.status) ? row.status : 'todo',
-    priority: isPriority(row.priority) ? row.priority : 'medium',
+    status: asTaskStatus(row.status),
+    priority: asPriority(row.priority),
     projectId: row.projectId,
     dueDate: row.dueDate,
     createdAt: row.createdAt,
@@ -234,7 +206,7 @@ export async function getExecutionDashboard(
   const milestonesInput: MilestoneLike[] = milestoneList.map((row) => ({
     id: row.id,
     title: row.title,
-    status: isMilestoneStatus(row.status) ? row.status : 'pending',
+    status: asMilestoneStatus(row.status),
     dueDate: row.dueDate,
   }));
 
@@ -417,7 +389,7 @@ export async function getTimeline(
   ctx: ExecutionContext,
   query: TimelineQuery,
 ): Promise<TimelinePage> {
-  const limit = Math.min(query.limit ?? 50, READ_LIMIT);
+  const limit = Math.min(query.limit, READ_LIMIT);
   if (query.from !== undefined && query.to !== undefined && query.from > query.to) {
     throw validationError('Intervalo inválido.');
   }

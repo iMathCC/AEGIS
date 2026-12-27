@@ -20,7 +20,6 @@ import {
   localDateFor,
   notFound,
   validationError,
-  type Priority,
   type TaskStatus,
 } from '@personal-os/domain';
 import type {
@@ -33,9 +32,9 @@ import type {
   UpdateTaskBody,
 } from '@personal-os/shared';
 import { executeIdempotent, findReplay, type IdempotentResult } from '../operations/idempotency';
+import { asPriority, asTaskStatus, isTaskStatus } from '../../lib/stored-values';
 
 const MANUAL_SOURCE_ID = 'src_manual';
-const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 200;
 const GRAPH_LIMIT = 10_000;
 const ASSOCIATION_LIMIT = 2_000;
@@ -124,20 +123,6 @@ function todayFor(ctx: TasksContext): string {
   return localDateFor(nowMs, ctx.timezone);
 }
 
-function isTaskStatus(value: string): value is TaskStatus {
-  return (
-    value === 'todo' ||
-    value === 'in_progress' ||
-    value === 'blocked' ||
-    value === 'completed' ||
-    value === 'cancelled'
-  );
-}
-
-function isPriority(value: string): value is Priority {
-  return value === 'low' || value === 'medium' || value === 'high' || value === 'critical';
-}
-
 /** Auditoria não recebe título, descrição nem qualquer outro texto livre. */
 function taskSnapshot(row: TaskRow) {
   return {
@@ -175,7 +160,7 @@ interface Enrichment {
 }
 
 function taskToDto(row: TaskRow, enrichment: Enrichment): TaskDto {
-  const status: TaskStatus = isTaskStatus(row.status) ? row.status : 'todo';
+  const status: TaskStatus = asTaskStatus(row.status);
   const dependencies = enrichment.dependencies.filter((edge) => edge.taskId === row.id);
   const dependencyIds = dependencies.map((edge) => edge.dependsOnTaskId);
   const statusByTaskId: Record<string, TaskStatus> = {};
@@ -202,7 +187,7 @@ function taskToDto(row: TaskRow, enrichment: Enrichment): TaskDto {
       row.milestoneId === null ? null : (enrichment.milestoneTitles.get(row.milestoneId) ?? null),
     goalId: row.goalId,
     status,
-    priority: isPriority(row.priority) ? row.priority : 'medium',
+    priority: asPriority(row.priority),
     dueDate: row.dueDate,
     estimateMinutes: row.estimateMinutes,
     completedAt: row.completedAt,
@@ -318,7 +303,7 @@ export interface TaskPage {
 }
 
 export async function listTasks(ctx: TasksContext, query: ListTasksQuery): Promise<TaskPage> {
-  const limit = Math.min(query.limit ?? DEFAULT_LIMIT, MAX_LIMIT);
+  const limit = Math.min(query.limit, MAX_LIMIT);
   const rows = (await listTaskRows(ctx, query, limit)).slice(0, limit + 1);
   const hasMore = rows.length > limit;
   const page = hasMore ? rows.slice(0, limit) : rows;
@@ -359,7 +344,7 @@ function dependencyDtos(edges: readonly DependencyRow[]): TaskDetailDto['depende
     taskId: edge.taskId,
     dependsOnTaskId: edge.dependsOnTaskId,
     dependsOnTitle: edge.dependsOnTitle,
-    dependsOnStatus: isTaskStatus(edge.dependsOnStatus) ? edge.dependsOnStatus : 'todo',
+    dependsOnStatus: asTaskStatus(edge.dependsOnStatus),
     createdAt: edge.createdAt,
   }));
 }
@@ -379,7 +364,7 @@ export async function getTaskDetail(ctx: TasksContext, id: string): Promise<Task
     dependents: dependents.map((dependent) => ({
       id: dependent.id,
       title: dependent.title,
-      status: isTaskStatus(dependent.status) ? dependent.status : 'todo',
+      status: asTaskStatus(dependent.status),
     })),
   };
 }
@@ -618,7 +603,7 @@ export async function createTask(
     },
     ({ opId, now }) => {
       const id = newId();
-      const status = input.status ?? 'todo';
+      const status = input.status;
       const row: TaskRow = {
         id,
         title: input.title,
@@ -627,7 +612,7 @@ export async function createTask(
         milestoneId: input.milestoneId ?? null,
         goalId: input.goalId ?? null,
         status,
-        priority: input.priority ?? 'medium',
+        priority: input.priority,
         dueDate: input.dueDate ?? null,
         estimateMinutes: input.estimateMinutes ?? null,
         completedAt: status === 'completed' ? now : null,
