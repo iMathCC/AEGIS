@@ -69,6 +69,19 @@ describe('parseNotebook: datas', () => {
     expect(r.entries.some((e) => e.kind === 'health' && /humor|energia/.test(e.key))).toBe(true);
   });
 
+  it.each([
+    '5/10/26 humor bom, sono 7h',
+    '5/10/2026: humor',
+    'seg 5/10 humor, sono 7h',
+    '- 5/10/26 humor bom, sono 7h',
+    '- seg 5/10 supino 3x10',
+  ])('ano ou dia da semana confirma a data: %s', (line) => {
+    const r = parseNotebook(`20/12 agua 2L\n${line}\npeso 72,5`, TODAY);
+    const later = r.entries.filter((e) => e.kind === 'health' && e.key !== 'agua');
+    expect(new Set(later.map((e) => e.date))).toEqual(new Set(['2026-10-05']));
+    expect(later.some((e) => e.kind === 'health' && e.key === 'humor')).toBe(false);
+  });
+
   it('data antes de humor com nota continua sendo data', () => {
     const r = parseNotebook('5/10 humor 7/10\n- 7/10 humor 8', TODAY);
     expect(r.entries.map((e) => e.date)).toEqual(['2026-10-05', '2026-10-07']);

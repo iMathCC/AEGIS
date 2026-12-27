@@ -336,23 +336,17 @@ function isScore(token: string, tail: string, separated: boolean): boolean {
 
 /**
  * "- 10-12 agachamentos": depois de um marcador, o número é quantidade, salvo antes de um
- * registro com valor próprio ("- 21/12 peso 72,5") ou em "hoje" e "ontem".
+ * registro com valor próprio ("- 21/12 peso 72,5").
  */
-function isListedAmount(token: string, tail: string): boolean {
+function isListedAmount(tail: string): boolean {
   const first = splitItems(tail)[0] ?? '';
-  return !(startsKnownRecord(first) && (/\d/.test(first) || /^[a-z]/.test(token)));
+  return !(startsKnownRecord(first) && /\d/.test(first));
 }
 
-/**
- * "30/40 flexões": faixa de repetições, não data. Com ano, dia da semana ou um registro conhecido
- * logo depois ("32/12 peso 72,5"), é data digitada errado e precisa do aviso.
- */
-function isRepRange(line: string, token: string, tail: string): boolean {
-  const parts = token.split(/[/.-]/).map(Number);
-  const [day = 0, month = 0] = parts;
-  if (parts.length !== 2 || !line.startsWith(token) || tail === '') return false;
-  if (day <= 31 && month <= 12) return false;
-  return !startsKnownRecord(tail);
+/** "30/40 flexões" é faixa de repetições; "32/12 peso 72,5" é data digitada errado. */
+function isRepRange(token: string, tail: string): boolean {
+  const [day = 0, month = 0] = token.split(/[/.-]/).map(Number);
+  return tail !== '' && (day > 31 || month > 12) && !startsKnownRecord(tail);
 }
 
 /** Data no começo da linha; "1.5 l de água" é medida, não 1º de maio. */
@@ -363,11 +357,14 @@ function readDateHead(
   const line = rawLine.replace(LIST_MARK, '');
   const [, token, , separator, tail = ''] = DATE_HEAD.exec(fold(line)) ?? [];
   if (token === undefined || (separator === undefined && UNIT_HEAD.test(tail))) return null;
-  if (isScore(token, tail, separator !== undefined)) return null;
-  const listed = line !== rawLine && separator === undefined && tail !== '';
-  if (listed && isListedAmount(token, tail)) return null;
+  const separated = separator !== undefined;
+  // Ano, dia da semana, "hoje" e "ontem" não deixam dúvida: só dois números podem ser outra coisa.
+  if (/^\d+[/.-]\d+$/.test(token) && fold(line).startsWith(token)) {
+    if (isScore(token, tail, separated)) return null;
+    if (!separated && isRepRange(token, tail)) return null;
+    if (!separated && line !== rawLine && tail !== '' && isListedAmount(tail)) return null;
+  }
   const date = parseDateToken(token, today);
-  if (date === null && separator === undefined && isRepRange(fold(line), token, tail)) return null;
   const doubts: string[] = [];
   if (date === null) doubts.push(`A data "${token}" não existe: usei a de hoje.`);
   else if (date > today) doubts.push(`A data "${token}" está no futuro.`);
