@@ -1110,9 +1110,9 @@ export async function getLifeDashboard(
   }
   const feedbackCounts = { accepted: 0, rejected: 0, deferred: 0 };
   for (const row of feedbackRows) {
-    if (row.action === 'accept') feedbackCounts.accepted = Number(row.c ?? 0);
-    if (row.action === 'reject') feedbackCounts.rejected = Number(row.c ?? 0);
-    if (row.action === 'defer') feedbackCounts.deferred = Number(row.c ?? 0);
+    if (row.action === 'accept') feedbackCounts.accepted = Number(row.c);
+    if (row.action === 'reject') feedbackCounts.rejected = Number(row.c);
+    if (row.action === 'defer') feedbackCounts.deferred = Number(row.c);
   }
   const humanFeedback = {
     ...feedbackCounts,

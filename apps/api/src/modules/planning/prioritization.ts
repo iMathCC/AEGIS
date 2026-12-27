@@ -92,16 +92,16 @@ async function buildPrioritization(
     title: row.title,
     kind: row.kind,
     declaredPriority: declaredPriority(row.declaredPriority),
-    importance: row.importance ?? 1,
+    importance: row.importance,
     dueDate: row.dueDate,
     today,
-    progressPercent: row.progressPercent ?? null,
-    pendingDependencies: row.pendingDependencies ?? 0,
-    minutes: row.minutes ?? null,
+    progressPercent: row.progressPercent,
+    pendingDependencies: row.pendingDependencies,
+    minutes: row.minutes,
     availableMinutes:
       capacity.remainingMinutes > 0 ? capacity.remainingMinutes : capacity.availableMinutes,
-    risk: row.risk ?? 0,
-    contribution: row.contribution ?? 1,
+    risk: row.risk,
+    contribution: row.contribution,
   }));
   const priorities = prioritizeItems(items, DEFAULT_PLANNING_WEIGHTS);
   const tradeoffs = analyzeTradeoffs({

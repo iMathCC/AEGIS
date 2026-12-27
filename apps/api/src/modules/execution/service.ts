@@ -389,7 +389,7 @@ export async function getTimeline(
   ctx: ExecutionContext,
   query: TimelineQuery,
 ): Promise<TimelinePage> {
-  const limit = Math.min(query.limit ?? 50, READ_LIMIT);
+  const limit = Math.min(query.limit, READ_LIMIT);
   if (query.from !== undefined && query.to !== undefined && query.from > query.to) {
     throw validationError('Intervalo inválido.');
   }

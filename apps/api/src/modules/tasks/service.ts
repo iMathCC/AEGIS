@@ -35,7 +35,6 @@ import { executeIdempotent, findReplay, type IdempotentResult } from '../operati
 import { asPriority, asTaskStatus, isTaskStatus } from '../../lib/stored-values';
 
 const MANUAL_SOURCE_ID = 'src_manual';
-const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 200;
 const GRAPH_LIMIT = 10_000;
 const ASSOCIATION_LIMIT = 2_000;
@@ -304,7 +303,7 @@ export interface TaskPage {
 }
 
 export async function listTasks(ctx: TasksContext, query: ListTasksQuery): Promise<TaskPage> {
-  const limit = Math.min(query.limit ?? DEFAULT_LIMIT, MAX_LIMIT);
+  const limit = Math.min(query.limit, MAX_LIMIT);
   const rows = (await listTaskRows(ctx, query, limit)).slice(0, limit + 1);
   const hasMore = rows.length > limit;
   const page = hasMore ? rows.slice(0, limit) : rows;
@@ -604,7 +603,7 @@ export async function createTask(
     },
     ({ opId, now }) => {
       const id = newId();
-      const status = input.status ?? 'todo';
+      const status = input.status;
       const row: TaskRow = {
         id,
         title: input.title,
@@ -613,7 +612,7 @@ export async function createTask(
         milestoneId: input.milestoneId ?? null,
         goalId: input.goalId ?? null,
         status,
-        priority: input.priority ?? 'medium',
+        priority: input.priority,
         dueDate: input.dueDate ?? null,
         estimateMinutes: input.estimateMinutes ?? null,
         completedAt: status === 'completed' ? now : null,

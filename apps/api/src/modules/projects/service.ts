@@ -44,7 +44,6 @@ import {
 } from '../../lib/stored-values';
 
 const MANUAL_SOURCE_ID = 'src_manual';
-const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 200;
 const ASSOCIATION_LIMIT = 2_000;
 
@@ -340,7 +339,7 @@ export async function listProjects(
   ctx: ProjectsContext,
   query: ListProjectsQuery,
 ): Promise<ProjectPage> {
-  const limit = Math.min(query.limit ?? DEFAULT_LIMIT, MAX_LIMIT);
+  const limit = Math.min(query.limit, MAX_LIMIT);
   const rows = await listProjectRows(ctx, query, limit);
   const hasMore = rows.length > limit;
   const page = hasMore ? rows.slice(0, limit) : rows;
@@ -597,13 +596,13 @@ export async function createProject(
     },
     ({ opId, now }) => {
       const id = newId();
-      const status = input.status ?? 'planned';
+      const status = input.status;
       const row: ProjectRow = {
         id,
         title: input.title,
         description: input.description ?? null,
         status,
-        priority: input.priority ?? 'medium',
+        priority: input.priority,
         startDate: input.startDate ?? null,
         targetDate: input.targetDate ?? null,
         completedAt: projectStatusMeta(status, now).completedAt,
@@ -617,8 +616,8 @@ export async function createProject(
         projectId: id,
         title: milestone.title,
         dueDate: milestone.dueDate ?? null,
-        status: milestone.status ?? 'pending',
-        position: milestone.position ?? 0,
+        status: milestone.status,
+        position: milestone.position,
         completedAt: milestone.status === 'completed' ? now : null,
         version: 1,
         createdAt: now,
@@ -859,14 +858,14 @@ export async function createProjectMilestone(
     },
     ({ opId, now }) => {
       const milestoneId = newId();
-      const status = input.status ?? 'pending';
+      const status = input.status;
       const row: MilestoneRow = {
         id: milestoneId,
         projectId: id,
         title: input.title,
         dueDate: input.dueDate ?? null,
         status,
-        position: input.position ?? 0,
+        position: input.position,
         completedAt: status === 'completed' ? now : null,
         version: 1,
         createdAt: now,
