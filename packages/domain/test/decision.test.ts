@@ -666,7 +666,7 @@ describe('motor de decisão determinística', () => {
         priority: 'medium' as const,
         projectId: null,
         goalId: null,
-        dueDate: '2026-11-28',
+        dueDate: '2026-11-29',
         estimateMinutes: null,
         updatedAt: '2026-11-20T12:00:00.000Z',
         completedAt: null,

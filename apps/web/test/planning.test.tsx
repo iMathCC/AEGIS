@@ -220,8 +220,8 @@ describe('painel e página de execução', () => {
     expect(html).toContain('Próxima ação: tarefa vence hoje, prioridade high.');
     expect(html).toContain('Tarefa atrasada real');
     expect(html).toContain('Vencida em 2026-11-20.');
-    expect(html).toContain('next-action-v1');
-    expect(html).toContain('execution-risk-v1');
+    expect(html).toContain('next-action-v2');
+    expect(html).toContain('execution-risk-v2');
     expect(html).toContain(`/tarefas?taskId=${executionDashboard.nextAction?.taskId}`);
     expect(html).toContain('Abrir tarefa indicada');
     expect(html).not.toContain('Recomendamos');

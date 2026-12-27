@@ -163,7 +163,7 @@ export const executionDashboard: ExecutionDashboardData = {
     score: 75,
     reasonCodes: ['DUE_TODAY', 'HIGH_PRIORITY'],
     explanation: 'Próxima ação: tarefa vence hoje, prioridade high.',
-    algorithmVersion: 'next-action-v1',
+    algorithmVersion: 'next-action-v2',
   },
   risks: [
     {
@@ -173,7 +173,7 @@ export const executionDashboard: ExecutionDashboardData = {
       severity: 'medium',
       dueDate: '2026-11-20',
       reasons: ['Vencida em 2026-11-20.'],
-      algorithmVersion: 'execution-risk-v1',
+      algorithmVersion: 'execution-risk-v2',
     },
   ],
   projects: [
@@ -188,10 +188,10 @@ export const executionDashboard: ExecutionDashboardData = {
   ],
   algorithms: {
     progress: 'project-progress-v1',
-    activity: 'project-activity-v1',
+    activity: 'project-activity-v2',
     blocking: 'task-blocking-v1',
-    nextAction: 'next-action-v1',
-    risk: 'execution-risk-v1',
+    nextAction: 'next-action-v2',
+    risk: 'execution-risk-v2',
   },
   truncated: false,
 };

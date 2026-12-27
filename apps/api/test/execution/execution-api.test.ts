@@ -200,10 +200,10 @@ describe('API de Execução da Entrega 14', () => {
     expect(painel.generatedAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
     expect(painel.algorithms).toEqual({
       progress: 'project-progress-v1',
-      activity: 'project-activity-v1',
+      activity: 'project-activity-v2',
       blocking: 'task-blocking-v1',
-      nextAction: 'next-action-v1',
-      risk: 'execution-risk-v1',
+      nextAction: 'next-action-v2',
+      risk: 'execution-risk-v2',
     });
 
     expect(painel.nextAction).not.toBeNull();
@@ -213,7 +213,7 @@ describe('API de Execução da Entrega 14', () => {
     );
     expect(painel.nextAction?.explanation).toContain('atrasada');
     expect(painel.nextAction?.explanation).toContain('high');
-    expect(painel.nextAction?.algorithmVersion).toBe('next-action-v1');
+    expect(painel.nextAction?.algorithmVersion).toBe('next-action-v2');
 
     expect(painel.risks).toHaveLength(3);
     expect(painel.risks.map((risco) => risco.kind)).toEqual(
@@ -223,7 +223,7 @@ describe('API de Execução da Entrega 14', () => {
       entityId: atrasada.id,
       severity: 'high',
       dueDate: PASSADO,
-      algorithmVersion: 'execution-risk-v1',
+      algorithmVersion: 'execution-risk-v2',
     });
 
     const resumoProjeto = painel.projects.find((item) => item.id === projeto.id);
