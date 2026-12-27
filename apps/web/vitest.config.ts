@@ -12,5 +12,13 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['test/**/*.test.ts', 'test/**/*.test.tsx'],
+    coverage: {
+      // Lógica = todo `.ts` (cálculo, caderninho, formatação, estado e cliente HTTP), importado ou
+      // não por um teste. Telas são os `.tsx`, cobertas pelo E2E.
+      include: ['src/**/*.ts'],
+      exclude: ['**/*.d.ts'],
+      reporter: ['text-summary', 'lcov', 'json-summary'],
+      thresholds: { lines: 80 },
+    },
   },
 });
