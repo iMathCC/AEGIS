@@ -358,3 +358,10 @@ Nenhuma etapa contrata serviço. Limites a observar no plano Free: D1 (leituras/
 - **Virada do dia:** títulos, prazo proposto na captura e totais da Visão geral acompanham a data.
 - **Hoje:** as consultas do que fica longe da primeira tela só começam ao se aproximar, e a falha delas aparece.
 - Smoke: dez páginas 200, health 200 com `db: ok` e versão `1.0.0`, nove rotas protegidas 401, bundle `index-DqBghTYH.js` igual ao build local. Os fluxos foram verificados em testes, não com a conta real.
+
+### 6.48 Quadragésimo sexto deploy: versão 1.0.1 (2026-12-27)
+
+- Commit `8ebb455` (PR #167; CI, CodeQL e E2E verdes). **Versão: `78c2fe43-51ab-4568-9957-4daa526546f0`.** Rollback: `cfe33232-d236-44ef-831f-ad0c6bce3e5d`. Sem migration, sem mudança de secrets. Na configuração de produção mudou só `APP_VERSION`.
+- **Caderninho:** carga de exercício não entra mais como peso corporal; na dúvida, pede confirmação.
+- **Revisão:** o histórico distingue carregando, falha e vazio.
+- Smoke: dez páginas 200, health 200 com `db: ok` e versão `1.0.1`, nove rotas protegidas 401, bundle `index-D763rWrq.js` igual ao build local. Os fluxos foram verificados em testes, não com a conta real.
