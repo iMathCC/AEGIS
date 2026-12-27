@@ -94,7 +94,7 @@ Defini o objetivo e as restrições do produto, como custo zero e um único usu�
 - Um usuário por instalação, por decisão de projeto. [ADR-0004](docs/decisions/0004-single-tenant.md)
 - Sem modo offline: o cache da PWA guarda só a interface. A reflexão diária é um rascunho salvo apenas no navegador.
 - Não passou por teste de invasão independente nem por teste com leitor de tela.
-- No Lighthouse móvel, as telas Hoje (75) e Revisão (77) ficam abaixo de 80: fazem várias consultas ao abrir.
+- No Lighthouse móvel (medição local), a tela Revisão oscila em torno de 80, entre 77 e 81: quase tudo que ela consulta já aparece ao abrir.
 - Alguns serviços da API têm mais de 1.400 linhas e precisam ser divididos.
 
 ## Documentação
