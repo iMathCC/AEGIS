@@ -6,10 +6,12 @@
 
 Aplicação web pessoal que reúne tarefas, metas, finanças, estudos, treino e leitura em um só lugar. Roda em produção na Cloudflare, com custo de R$ 0, login por passkey e uso no celular como PWA.
 
-![Tela de finanças com receitas, despesas e resultado do mês](docs/assets/financas.png)
+![Demonstração do AEGIS: login com passkey, registro da tarefa "Revisar capítulo 3" no painel Hoje, lançamento de um almoço de R$ 25,90 em Finanças, resumo do mês e orçamento atualizados e, após corrigir o valor para R$ 120,00, o aviso "Orçamento estourado"](docs/assets/demo.gif)
 
 <details>
-<summary>Mais telas: painel do dia e versão para celular</summary>
+<summary>Mais telas: finanças, painel do dia e versão para celular</summary>
+
+![Tela de finanças com receitas, despesas e resultado do mês](docs/assets/financas.png)
 
 ![Painel Hoje](docs/assets/hoje.png)
 
@@ -17,7 +19,7 @@ Aplicação web pessoal que reúne tarefas, metas, finanças, estudos, treino e 
 
 </details>
 
-As telas usam dados fictícios. A [instância em produção](https://personal-os.imathscc.workers.dev) é de uso pessoal: não há cadastro público, então só a tela de login é visível.
+As telas usam dados fictícios, e o login do vídeo usa uma passkey virtual de teste. A [instância em produção](https://personal-os.imathscc.workers.dev) é de uso pessoal: não há cadastro público, então só a tela de login é visível.
 
 ## Destaques técnicos
 
