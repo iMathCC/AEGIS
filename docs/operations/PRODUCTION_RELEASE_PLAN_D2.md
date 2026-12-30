@@ -383,3 +383,12 @@ Nenhuma etapa contrata serviço. Limites a observar no plano Free: D1 (leituras/
 - Conector: `/.well-known/oauth-protected-resource` (também com o sufixo `/api/connector/mcp`) e `/.well-known/oauth-authorization-server` 200 em JSON; `POST /api/connector/mcp` sem token 401 com `WWW-Authenticate`.
 - Smoke: mesmas doze páginas 200 e oito rotas protegidas 401 do 6.49, health 200 com `db: ok`, bundle `index-C0IVD9vQ.js` igual ao build local.
 - Não testado: autorização com passkey e uso das ferramentas a partir do claude.ai.
+
+### 6.51 Quadragésimo nono deploy: cadastros pelo conector e migration 0022 (2026-12-30)
+
+- Commit `53ac18c` (PR #177; CI, CodeQL e E2E verdes). **Versão: `7e447215-4576-41e8-bf0b-eb1e53713ad5`.** Rollback: `ac3aea53-d465-4a56-a96d-dd3819fefac2`, que ignora a coluna nova; a migration fica. Sem mudança de secrets nem da configuração de produção; o conector continua ligado.
+- **Migration 0022 (aditiva: `reading_materials.pages_before`, inteiro, padrão 0) aplicada com autorização explícita do proprietário**, antes do deploy. Backup `prod-backup-20261230-pre0022` fora do repositório: 56 tabelas, 1.752 linhas (inclui os dados fictícios `dede0000-` da demonstração), `data.sql` SHA-256 `8d12dd919f1b7bc9c43a615457785e99ebeafb50aaae8a583e9f322e311ae5e5`. Bookmark do Time Travel anotado junto do backup.
+- Conferido depois: `reading_materials` com 26 linhas antes e depois, `pages_before` presente (`INTEGER NOT NULL DEFAULT 0`, soma 0), `foreign_key_check` vazio e `quick_check` ok.
+- **Conector:** 15 ferramentas, com cadastro e edição de matéria, livro e hábito, sem exclusão.
+- Smoke: doze páginas 200, health 200 com `db: ok`, oito rotas protegidas 401, metadados OAuth 200 em JSON, `POST /api/connector/mcp` sem token 401 com `WWW-Authenticate`, bundle `index-B_gcnzMG.js` igual ao build local.
+- Não verificado em produção: `tools/list` autenticado, porque exige um token que só sai da autorização do proprietário com passkey. A lista de 15 foi conferida no código publicado e no teste do CI.

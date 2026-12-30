@@ -936,7 +936,7 @@ Token temporário para registro de nova passkey durante recuperação.
 
 `connector_grants(id, user_id → users ON DELETE CASCADE, client_name, scope, created_at, last_used_at, revoked_at)` e `connector_tokens(token_hash PK, grant_id → connector_grants ON DELETE CASCADE, kind code|access|refresh, code_challenge, redirect_uri, expires_at, used_at, created_at)` (migration 0021, aditiva). Só o SHA-256 dos tokens é gravado; os vencidos são apagados a cada emissão. São credenciais: **fora** do backup lógico e da exportação. Ver ADR-0029.
 
-`reading_materials.pages_before` (inteiro, `NOT NULL DEFAULT 0`; migration 0022, aditiva, **ainda não aplicada em produção**): páginas lidas fora do AEGIS. A posição do livro é `pages_before` mais as sessões ativas; ritmo, meta semanal e resumo de leitura contam só as sessões. Sem `CHECK` (exigiria reconstruir a tabela): o limite de 0 a 20.000 é validado na API. Ver a revisão de 2026-12-30 do ADR-0029.
+`reading_materials.pages_before` (inteiro, `NOT NULL DEFAULT 0`; migration 0022, aditiva): páginas lidas fora do AEGIS. A posição do livro é `pages_before` mais as sessões ativas; ritmo, meta semanal e resumo de leitura contam só as sessões. Sem `CHECK` (exigiria reconstruir a tabela): o limite de 0 a 20.000 é validado na API. Ver a revisão de 2026-12-30 do ADR-0029.
 
 ## 8. Campos de check-in (proposta a validar)
 
