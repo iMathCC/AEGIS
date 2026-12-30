@@ -8,12 +8,12 @@ A auditoria de segurança, integridade de dados, cálculos e qualidade foi concl
 ## Publicado em 2026-12-30
 - **Tracker diário de hábitos** com nota e projeção do mês (#171, ADR-0027).
 - **Metas do período, marcação automática e visão do ano** (#172, ADR-0028).
-- **Conector do Claude: publicado, mas desligado** (#173, ADR-0029). As rotas respondem 404. Ligar depende de decisão do proprietário e exige `CONNECTOR_ENABLED = "true"` e `/.well-known/oauth-*` em `run_worker_first` na configuração de produção.
+- **Conector do Claude: ligado em produção** com autorização do proprietário (#173, ADR-0029). A conexão real com o claude.ai ainda não foi testada. Para desligar: `CONNECTOR_ENABLED = "false"` na configuração de produção e novo deploy.
 - Correções da auditoria de dezembro (#174).
 
 ## Produção (verificado por smoke test; sem escrita de dados)
 - URL: `https://personal-os.imathscc.workers.dev` (Worker `personal-os`; a URL é o `RP_ID` das passkeys e não muda).
-- Versão: 1.0.1, `8b6d4b91-5a66-4dd8-ac81-c63639f8e9c9` (commit `b4b5870`). Histórico e rollback de cada versão: `docs/operations/PRODUCTION_RELEASE_PLAN_D2.md` §6.
+- Versão: 1.0.1, `ac3aea53-d465-4a56-a96d-dd3819fefac2` (commit `181a665`). Histórico e rollback de cada versão: `docs/operations/PRODUCTION_RELEASE_PLAN_D2.md` §6.
 - Banco: migrations 0000–0021 aplicadas em produção. Nenhuma pendente.
 - Custo recorrente: **R$ 0** (somente plano gratuito da Cloudflare; GitHub gratuito, repositório público).
 
