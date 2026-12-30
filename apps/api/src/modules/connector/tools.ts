@@ -22,6 +22,7 @@ import { sha256Hex } from '../auth/security';
 import {
   createHabit,
   getHabitsMonth,
+  habitAutoStatements,
   getHabitsToday,
   saveHabitLog,
   updateHabit,
@@ -31,7 +32,13 @@ import { todayFor, type DeclaredContext } from '../operations/declared';
 import type { IdempotentResult } from '../operations/idempotency';
 import { getProgressMonth } from '../progress/read';
 import { createEvidence } from '../progress/write';
-import { createCourse, createStudySession, listAllCourses, updateCourse } from '../studies/service';
+import {
+  createCourse,
+  createStudySession,
+  listAllCourses,
+  updateCourse,
+  type CourseLink,
+} from '../studies/service';
 import { createTask, listTasks } from '../tasks/service';
 
 interface ToolRun {
@@ -159,9 +166,6 @@ function assertNew<T extends { id: string }>(
   if (twin !== undefined) throw conflict(`Já existe ${what} com esse nome: "${nameOf(twin)}".`);
 }
 
-const idOf = (result: IdempotentResult) =>
-  (JSON.parse(result.bodyJson) as { data: { id: string } }).data.id;
-
 /** Hábitos que ainda valem, do mês corrente: só eles podem ser editados ou vinculados. */
 async function activeHabits(run: ToolRun): Promise<HabitMonthItemDto[]> {
   const month = await getHabitsMonth(run.ctx, run.today.slice(0, 7));
@@ -171,25 +175,42 @@ async function activeHabits(run: ToolRun): Promise<HabitMonthItemDto[]> {
 /** Minutos para a marcação automática: o informado, o que o hábito já usava ou 20. */
 const DEFAULT_AUTO_MINUTES = 20;
 
-async function linkHabit(
+interface HabitLinkPlan {
+  readonly text: string;
+  /** Já está ligado assim a esta matéria: não há o que gravar. */
+  unchangedFor(courseId: string): boolean;
+  /** Gravação no lote da matéria: criar ou editar e ligar caem ou ficam juntos. */
+  readonly link: CourseLink;
+  /** Só o vínculo, quando a matéria não muda. */
+  alone(courseId: string): Promise<boolean>;
+}
+
+function habitLinkPlan(
   run: ToolRun,
   habit: HabitMonthItemDto,
-  courseId: string,
   wantedMinutes: number | undefined,
-): Promise<{ wrote: boolean; text: string }> {
+): HabitLinkPlan {
   const minutes =
     wantedMinutes ?? (habit.auto?.kind === 'study' ? habit.auto.minutes : DEFAULT_AUTO_MINUTES);
-  const auto: HabitAuto = { kind: 'study', ref: courseId, minutes };
-  const text = `hábito ${habit.name} marcado com ${minutes} min desta matéria`;
-  if (JSON.stringify(habit.auto) === JSON.stringify(auto)) return { wrote: false, text };
-  const result = await updateHabit(
-    run.ctx,
-    await run.request('vinculo', `${habit.id}:${habit.version}`),
-    habit.id,
-    { auto },
-    habit.version,
-  );
-  return { wrote: !result.replayed, text };
+  const autoFor = (courseId: string): HabitAuto => ({ kind: 'study', ref: courseId, minutes });
+  return {
+    text: `hábito ${habit.name} marcado com ${minutes} min desta matéria`,
+    unchangedFor: (courseId) => JSON.stringify(habit.auto) === JSON.stringify(autoFor(courseId)),
+    link: (courseId, { opId, now }) => ({
+      statements: habitAutoStatements(run.ctx, habit, autoFor(courseId), opId, now),
+      assertChangedAt: [0],
+    }),
+    async alone(courseId) {
+      const result = await updateHabit(
+        run.ctx,
+        await run.request('vinculo', `${habit.id}:${habit.version}`),
+        habit.id,
+        { auto: autoFor(courseId) },
+        habit.version,
+      );
+      return !result.replayed;
+    },
+  };
 }
 
 const WEEKDAYS = ['domingo', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado'] as const;
@@ -258,23 +279,63 @@ function bookChanges(
 }
 
 const CONFIRM = 'Confirme com a pessoa antes de gravar.';
-const ADJUSTMENT_NOTE = 'Ajuste de página atual (conector).';
+const ADVANCE_NOTE = 'Avanço de página informado pelo conector.';
 
-/** Página atual vira uma sessão com a diferença: o progresso da estante é a soma das sessões. */
-async function adjustPages(
+/** Avanço contado como leitura de hoje: uma sessão com a diferença de páginas. */
+async function readingSession(
   run: ToolRun,
   bookId: string,
-  done: number,
-  wanted: number,
+  position: number,
+  advance: number,
 ): Promise<boolean> {
-  if (wanted === done) return false;
   const result = await createRecord(
     run.ctx,
-    await run.request('ajuste', `${bookId}:${done}`),
+    await run.request('leitura-avanco', `${bookId}:${position}`),
     'reading_sessions',
-    { materialId: bookId, date: run.today, pagesRead: wanted - done, note: ADJUSTMENT_NOTE },
+    { materialId: bookId, date: run.today, pagesRead: advance, note: ADVANCE_NOTE },
   );
   return !result.replayed;
+}
+
+/** Posição do livro (páginas de antes + sessões), validando a página pedida contra ela. */
+async function bookPosition(
+  run: ToolRun,
+  book: ReadingMaterialDto,
+  wanted: number | undefined,
+  newTotal: number | undefined,
+): Promise<number> {
+  if (wanted === undefined) return 0;
+  const position = book.pagesBefore + (await readingPagesFor(run.ctx, book.id));
+  const total = newTotal ?? book.totalPages;
+  if (total !== null && wanted > total) {
+    throw validationError('pagina_atual não pode passar de total_paginas.');
+  }
+  if (wanted < position) {
+    throw validationError(
+      `O livro já está na página ${position}; a página atual só avança. Para voltar, corrija no app.`,
+    );
+  }
+  return position;
+}
+
+function bookSummary(
+  edit: BookEdit,
+  changes: Record<string, unknown>,
+  advance: number,
+  counted: boolean,
+): string {
+  const parts = [
+    ...(changes['title'] === undefined ? [] : [`agora "${edit.novo_titulo}"`]),
+    ...(changes['author'] === undefined ? [] : [`autor ${edit.autor}`]),
+    ...(changes['totalPages'] === undefined ? [] : [`${edit.total_paginas} páginas`]),
+    ...(advance > 0
+      ? [`na página ${edit.pagina_atual}${counted ? ' (leitura de hoje)' : ' (só a posição)'}`]
+      : []),
+    ...(changes['finishedOn'] === undefined
+      ? []
+      : [edit.concluido === true ? 'concluído' : 'reaberto']),
+  ];
+  return parts.join(', ') || 'em leitura';
 }
 
 const HABIT_STATE = {
@@ -591,7 +652,7 @@ export const TOOLS: readonly Tool[] = [
   defineTool({
     name: 'criar_materia',
     title: 'Criar matéria',
-    description: `Cria uma matéria de estudo que ainda não existe em listar_opcoes. Pode ligar um hábito existente, que passa a ser marcado sozinho pelos minutos estudados nela. ${CONFIRM}`,
+    description: `Cria uma matéria de estudo que ainda não existe em listar_opcoes. Pode ligar um hábito existente, que passa a ser marcado sozinho pelos minutos estudados nela; matéria e vínculo são gravados juntos ou nenhum dos dois. ${CONFIRM}`,
     scope: 'aegis:write',
     input: z
       .object({
@@ -605,27 +666,27 @@ export const TOOLS: readonly Tool[] = [
         throw validationError('minutos_minimos só vale com habito_vinculado.');
       }
       assertNew(await listAllCourses(run.ctx), (item) => item.title, nome, 'uma matéria');
-      const habit =
+      const plan =
         habito_vinculado === undefined
           ? null
-          : pick(await activeHabits(run), (item) => item.name, habito_vinculado, 'Hábito');
-      const result = await createCourse(run.ctx, await run.request('materia'), {
-        title: nome,
-        status: 'active',
-      });
-      const link =
-        habit === null ? null : await linkHabit(run, habit, idOf(result), minutos_minimos);
-      const summary = `Matéria "${nome}"${link === null ? '' : `; ${link.text}`}.`;
-      return {
-        gravado: !result.replayed || link?.wrote === true,
-        resumo: result.replayed ? `Já estava registrado, nada foi repetido: ${summary}` : summary,
-      };
+          : habitLinkPlan(
+              run,
+              pick(await activeHabits(run), (item) => item.name, habito_vinculado, 'Hábito'),
+              minutos_minimos,
+            );
+      const result = await createCourse(
+        run.ctx,
+        await run.request('materia'),
+        { title: nome, status: 'active' },
+        plan?.link,
+      );
+      return saved(result, `Matéria "${nome}"${plan === null ? '' : `; ${plan.text}`}.`);
     },
   }),
   defineTool({
     name: 'editar_materia',
     title: 'Editar matéria',
-    description: `Renomeia, liga a um hábito, arquiva ou reativa uma matéria. Arquivar tira a matéria das opções sem apagar as sessões; não existe exclusão. ${CONFIRM}`,
+    description: `Renomeia, liga a um hábito, arquiva ou reativa uma matéria. Arquivar tira a matéria das opções sem apagar as sessões; não existe exclusão. As mudanças são gravadas juntas ou nenhuma. ${CONFIRM}`,
     scope: 'aegis:write',
     input: z
       .object({
@@ -648,15 +709,19 @@ export const TOOLS: readonly Tool[] = [
       if (novo_nome !== undefined) {
         assertNew(courses, (item) => item.title, novo_nome, 'uma matéria', course.id);
       }
-      const habit =
+      const plan =
         habito_vinculado === undefined
           ? null
-          : pick(await activeHabits(run), (item) => item.name, habito_vinculado, 'Hábito');
-      const parts: string[] = [];
-      let wrote = false;
+          : habitLinkPlan(
+              run,
+              pick(await activeHabits(run), (item) => item.name, habito_vinculado, 'Hábito'),
+              minutos_minimos,
+            );
+      const relink = plan !== null && !plan.unchangedFor(course.id);
       const rename = novo_nome !== undefined && novo_nome !== course.title;
       const archive =
         arquivar !== undefined && arquivar !== (course.status === 'dropped') ? arquivar : undefined;
+      let wrote = false;
       if (rename || archive !== undefined) {
         const result = await updateCourse(
           run.ctx,
@@ -667,17 +732,17 @@ export const TOOLS: readonly Tool[] = [
             ...(archive === undefined ? {} : { archived: archive }),
           },
           course.version,
+          relink ? plan.link : undefined,
         );
-        wrote ||= !result.replayed;
+        wrote = !result.replayed;
+      } else if (relink) {
+        wrote = await plan.alone(course.id);
       }
-      if (rename) parts.push(`agora "${novo_nome}"`);
-      if (arquivar === true) parts.push('arquivada');
-      if (arquivar === false) parts.push('ativa');
-      if (habit !== null) {
-        const link = await linkHabit(run, habit, course.id, minutos_minimos);
-        wrote ||= link.wrote;
-        parts.push(link.text);
-      }
+      const parts = [
+        ...(rename ? [`agora "${novo_nome}"`] : []),
+        ...(arquivar === undefined ? [] : [arquivar ? 'arquivada' : 'ativa']),
+        ...(plan === null ? [] : [plan.text]),
+      ];
       return {
         gravado: wrote,
         resumo: `${wrote ? '' : 'Nada mudou: '}Matéria "${course.title}": ${parts.join('; ')}.`,
@@ -687,7 +752,7 @@ export const TOOLS: readonly Tool[] = [
   defineTool({
     name: 'adicionar_livro',
     title: 'Adicionar livro',
-    description: `Coloca na estante um livro que não está em listar_opcoes. pagina_atual registra o que já foi lido como uma sessão de ajuste com a data de hoje. ${CONFIRM}`,
+    description: `Coloca na estante um livro que não está em listar_opcoes. pagina_atual guarda onde a pessoa está, sem contar como leitura: não entra no ritmo nem na meta semanal. ${CONFIRM}`,
     scope: 'aegis:write',
     input: z
       .object({
@@ -708,10 +773,10 @@ export const TOOLS: readonly Tool[] = [
         kind: 'book',
         status: pagina_atual > 0 ? 'reading' : 'planned',
         totalPages: total_paginas ?? null,
+        pagesBefore: pagina_atual,
       });
-      const adjusted = await adjustPages(run, idOf(result), 0, pagina_atual);
       return saved(
-        { ...result, replayed: result.replayed && !adjusted },
+        result,
         `Livro "${titulo}"${total_paginas === undefined ? '' : `, ${total_paginas} páginas`}${pagina_atual > 0 ? `, na página ${pagina_atual}` : ''}.`,
       );
     },
@@ -719,7 +784,7 @@ export const TOOLS: readonly Tool[] = [
   defineTool({
     name: 'editar_livro',
     title: 'Editar livro',
-    description: `Corrige título, autor ou total de páginas, ajusta a página atual ou marca como concluído (ou reabre) sem registrar leitura. A página atual só avança; para voltar, corrija as sessões no app. ${CONFIRM}`,
+    description: `Corrige título, autor ou total de páginas, ajusta a página atual ou marca como concluído (ou reabre) sem registrar leitura. A página atual só avança. Use contar_como_leitura: true só quando a pessoa leu essas páginas hoje: o avanço vira sessão do dia e conta no ritmo e na meta semanal. Sem isso, só a posição muda (leu fora do app, corrigiu onde parou). ${CONFIRM}`,
     scope: 'aegis:write',
     input: z
       .object({
@@ -728,35 +793,33 @@ export const TOOLS: readonly Tool[] = [
         autor: z.string().trim().min(1).max(200).optional(),
         total_paginas: pages.min(1).optional(),
         pagina_atual: pages.optional(),
+        contar_como_leitura: z
+          .boolean()
+          .optional()
+          .describe('true: o avanço é leitura de hoje. Padrão false: só ajusta a posição.'),
         concluido: z.boolean().optional(),
       })
       .strict(),
     async run(run, input) {
-      const { titulo_atual, novo_titulo, autor, total_paginas, pagina_atual, concluido } = input;
+      const { titulo_atual, novo_titulo, total_paginas, pagina_atual, contar_como_leitura } = input;
+      if (contar_como_leitura !== undefined && pagina_atual === undefined) {
+        throw validationError('contar_como_leitura só vale com pagina_atual.');
+      }
       const books = await shelf(run);
       const book = pick(books, (item) => item.title, titulo_atual, 'Livro');
       if (novo_titulo !== undefined) {
         assertNew(books, (item) => item.title, novo_titulo, 'um livro', book.id);
       }
-      const total = total_paginas ?? book.totalPages;
-      const done = pagina_atual === undefined ? 0 : await readingPagesFor(run.ctx, book.id);
-      if (pagina_atual !== undefined) {
-        if (total !== null && pagina_atual > total) {
-          throw validationError('pagina_atual não pode passar de total_paginas.');
-        }
-        if (pagina_atual < done) {
-          throw validationError(
-            `Já há ${done} páginas registradas; a página atual só avança. Para voltar, corrija as sessões no app.`,
-          );
-        }
-      }
-      const changes = bookChanges(book, input, run.today, done);
-      const advance = pagina_atual !== undefined && pagina_atual > done;
-      if (Object.keys(changes).length === 0 && !advance) {
+      const position = await bookPosition(run, book, pagina_atual, total_paginas);
+      const advance = pagina_atual === undefined ? 0 : pagina_atual - position;
+      const counted = advance > 0 && contar_como_leitura === true;
+      const changes = bookChanges(book, input, run.today, position);
+      if (advance > 0 && !counted) changes['pagesBefore'] = book.pagesBefore + advance;
+      if (Object.keys(changes).length === 0 && !counted) {
         return { gravado: false, resumo: `Nada mudou em "${book.title}".` };
       }
       // A sessão vem antes: a correção cria um id novo e leva as sessões ativas junto.
-      let wrote = advance && (await adjustPages(run, book.id, done, pagina_atual));
+      let wrote = counted && (await readingSession(run, book.id, position, advance));
       if (Object.keys(changes).length > 0) {
         const result = await correctRecord(
           run.ctx,
@@ -768,18 +831,9 @@ export const TOOLS: readonly Tool[] = [
         );
         wrote ||= !result.replayed;
       }
-      const parts = [
-        ...(changes['title'] === undefined ? [] : [`agora "${novo_titulo}"`]),
-        ...(changes['author'] === undefined ? [] : [`autor ${autor}`]),
-        ...(changes['totalPages'] === undefined ? [] : [`${total_paginas} páginas`]),
-        ...(advance ? [`na página ${pagina_atual}`] : []),
-        ...(changes['finishedOn'] === undefined
-          ? []
-          : [concluido === true ? 'concluído' : 'reaberto']),
-      ];
       return {
         gravado: wrote,
-        resumo: `${wrote ? '' : 'Já estava registrado, nada foi repetido: '}"${book.title}": ${parts.join(', ') || 'em leitura'}.`,
+        resumo: `${wrote ? '' : 'Já estava registrado, nada foi repetido: '}"${book.title}": ${bookSummary(input, changes, advance, counted)}.`,
       };
     },
   }),

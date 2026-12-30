@@ -23,6 +23,19 @@ const s = (date: string, pagesRead: number | null, minutes: number | null = null
 });
 
 describe('materialProgress', () => {
+  it('soma as páginas lidas antes na posição, mas não no ritmo', () => {
+    const material = book({ pagesBefore: 100 });
+    const sessions = [s('2026-12-21', 20)];
+    expect(materialProgress(material, sessions)).toMatchObject({ pagesRead: 120, ratio: 0.4 });
+    // O ritmo (readingPace) recebe só sessões: as páginas de antes não entram nele.
+    expect(
+      suggestsFinished(
+        book({ pagesBefore: 300 }),
+        materialProgress(book({ pagesBefore: 300 }), []),
+      ),
+    ).toBe(true);
+  });
+
   it('soma só as sessões do material e acha a última data', () => {
     const p = materialProgress(book(), [
       s('2026-12-10', 30, 40),

@@ -588,6 +588,65 @@ describe('Conector do Claude', () => {
         expect(audit.n).toBe(1);
       });
 
+      it('criar_materia: se o vínculo falhar, a matéria não é gravada (lote único)', async () => {
+        await create('/habits', { name: 'Inglês' });
+        const before = await count('audit_log');
+        const operations = await count('operation_results');
+        // Falha simulada só na gravação do vínculo: a matéria vem antes no mesmo lote.
+        await run(
+          "CREATE TRIGGER falha_vinculo BEFORE UPDATE OF auto_ref ON habits BEGIN SELECT RAISE(ABORT, 'falha simulada'); END",
+        );
+        const response = await rpc(token, {
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'tools/call',
+          params: {
+            name: 'criar_materia',
+            arguments: { nome: 'Inglês B2', habito_vinculado: 'Inglês' },
+          },
+        });
+        // RAISE(ABORT) é SQLITE_CONSTRAINT: o tratador geral responde 409, sem gravar nada.
+        expect(response.status).toBe(409);
+        expect(await count('courses')).toBe(0);
+        expect(await count('audit_log')).toBe(before);
+        expect(await count('operation_results')).toBe(operations);
+        expect(await first("SELECT auto_ref, version FROM habits WHERE name = 'Inglês'")).toEqual({
+          auto_ref: null,
+          version: 1,
+        });
+        await run('DROP TRIGGER falha_vinculo');
+        const retry = await call(token, 'criar_materia', {
+          nome: 'Inglês B2',
+          habito_vinculado: 'Inglês',
+        });
+        expect(retry.data).toMatchObject({ gravado: true });
+        expect(await count('courses')).toBe(1);
+      });
+
+      it('editar_materia: renomear e vincular caem juntos quando o vínculo falha', async () => {
+        await create('/habits', { name: 'Estudo' });
+        await call(token, 'criar_materia', { nome: 'Redes' });
+        await run(
+          "CREATE TRIGGER falha_vinculo BEFORE UPDATE OF auto_ref ON habits BEGIN SELECT RAISE(ABORT, 'falha simulada'); END",
+        );
+        const response = await rpc(token, {
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'tools/call',
+          params: {
+            name: 'editar_materia',
+            arguments: { nome_atual: 'Redes', novo_nome: 'Redes II', habito_vinculado: 'Estudo' },
+          },
+        });
+        // RAISE(ABORT) é SQLITE_CONSTRAINT: o tratador geral responde 409, sem gravar nada.
+        expect(response.status).toBe(409);
+        expect(await first('SELECT title, version FROM courses')).toEqual({
+          title: 'Redes',
+          version: 1,
+        });
+        await run('DROP TRIGGER falha_vinculo');
+      });
+
       it('criar_materia: recusa duplicata, limites e hábito inexistente sem gravar', async () => {
         expect((await call(token, 'criar_materia', { nome: 'Cálculo' })).ok).toBe(true);
         await failsWith('criar_materia', { nome: ' calculo ' }, /Já existe uma matéria/);
@@ -677,7 +736,7 @@ describe('Conector do Claude', () => {
         });
       });
 
-      it('adicionar_livro: estante, página atual como ajuste, duplicata e limites', async () => {
+      it('adicionar_livro: página atual guarda a posição sem criar sessão nem contar no ritmo', async () => {
         const made = await call(token, 'adicionar_livro', {
           titulo: 'Memórias Póstumas',
           autor: 'Machado de Assis',
@@ -685,21 +744,28 @@ describe('Conector do Claude', () => {
           pagina_atual: 40,
         });
         expect(made.data).toMatchObject({ gravado: true });
+        expect(await count('reading_sessions')).toBe(0);
+        expect(
+          await first(
+            "SELECT reading_status, pages_before FROM reading_materials WHERE status = 'active'",
+          ),
+        ).toEqual({ reading_status: 'reading', pages_before: 40 });
         expect((await call(token, 'listar_opcoes')).data).toMatchObject({
           livros: [{ titulo: 'Memórias Póstumas', situacao: 'reading', concluido: false }],
         });
-        expect(
-          await first(
-            "SELECT pages_read, date, note FROM reading_sessions WHERE status = 'active'",
-          ),
-        ).toEqual({ pages_read: 40, date: today, note: 'Ajuste de página atual (conector).' });
+        // Ritmo e meta semanal vêm só das sessões: as 40 páginas de antes não aparecem.
+        const summary = await bodyOf<{ data: { pagesRead: number; minutes: number } }>(
+          await client.request(`/life/reading/summary?from=${today}&to=${today}`),
+        );
+        expect(summary.data).toMatchObject({ pagesRead: 0, minutes: 0 });
 
         const plain = await call(token, 'adicionar_livro', { titulo: 'Dom Casmurro' });
         expect(plain.data).toMatchObject({ gravado: true });
-        expect(await count('reading_sessions')).toBe(1);
         expect(
-          await first("SELECT reading_status FROM reading_materials WHERE title = 'Dom Casmurro'"),
-        ).toEqual({ reading_status: 'planned' });
+          await first(
+            "SELECT reading_status, pages_before FROM reading_materials WHERE title = 'Dom Casmurro'",
+          ),
+        ).toEqual({ reading_status: 'planned', pages_before: 0 });
 
         await failsWith('adicionar_livro', { titulo: 'MEMORIAS POSTUMAS' }, /Já existe um livro/);
         await failsWith(
@@ -709,24 +775,76 @@ describe('Conector do Claude', () => {
         );
         await failsWith('adicionar_livro', { titulo: 'Novo', total_paginas: 0 }, /inválidos/);
         await failsWith('adicionar_livro', { titulo: 'Novo', pagina_atual: -1 }, /inválidos/);
+        await failsWith('adicionar_livro', { titulo: 'Novo', pagina_atual: 20_001 }, /inválidos/);
         await failsWith('adicionar_livro', { titulo: 'x'.repeat(301) }, /inválidos/);
         expect(await count('reading_materials')).toBe(2);
+        expect(await count('reading_sessions')).toBe(0);
       });
 
-      it('editar_livro: avança a página, conclui sem leitura, reabre e não volta', async () => {
-        await call(token, 'adicionar_livro', { titulo: 'Livro B', total_paginas: 300 });
-        await call(token, 'adicionar_livro', { titulo: 'Livro C' });
-
-        const forward = await call(token, 'editar_livro', {
-          titulo_atual: 'livro b',
+      it('editar_livro: avanço só de posição, por padrão, não cria sessão', async () => {
+        await call(token, 'adicionar_livro', {
+          titulo: 'Livro P',
+          total_paginas: 300,
+          pagina_atual: 50,
+        });
+        const moved = await call(token, 'editar_livro', {
+          titulo_atual: 'livro p',
           pagina_atual: 120,
         });
-        expect(forward.data).toMatchObject({ gravado: true });
+        expect(moved.data).toMatchObject({ gravado: true });
+        expect(moved.data['resumo']).toMatch(/página 120 \(só a posição\)/);
+        expect(await count('reading_sessions')).toBe(0);
+        expect(
+          await first("SELECT pages_before FROM reading_materials WHERE status = 'active'"),
+        ).toEqual({ pages_before: 120 });
         await failsWith(
           'editar_livro',
-          { titulo_atual: 'Livro B', pagina_atual: 100 },
+          { titulo_atual: 'Livro P', contar_como_leitura: true },
+          /só vale com pagina_atual/,
+        );
+        await failsWith(
+          'editar_livro',
+          { titulo_atual: 'Livro P', pagina_atual: 100 },
           /só avança/,
         );
+      });
+
+      it('editar_livro: contar_como_leitura cria a sessão de hoje com a diferença', async () => {
+        await call(token, 'adicionar_livro', {
+          titulo: 'Livro L',
+          total_paginas: 300,
+          pagina_atual: 50,
+        });
+        const read = await call(token, 'editar_livro', {
+          titulo_atual: 'Livro L',
+          pagina_atual: 80,
+          contar_como_leitura: true,
+        });
+        expect(read.data).toMatchObject({ gravado: true });
+        expect(read.data['resumo']).toMatch(/página 80 \(leitura de hoje\)/);
+        expect(await first('SELECT pages_read, date FROM reading_sessions')).toEqual({
+          pages_read: 30,
+          date: today,
+        });
+        expect(
+          await first("SELECT pages_before FROM reading_materials WHERE status = 'active'"),
+        ).toEqual({ pages_before: 50 });
+        const summary = await bodyOf<{ data: { pagesRead: number } }>(
+          await client.request(`/life/reading/summary?from=${today}&to=${today}`),
+        );
+        expect(summary.data.pagesRead).toBe(30);
+        // A posição soma as páginas de antes e as sessões: 50 + 30.
+        await failsWith('editar_livro', { titulo_atual: 'Livro L', pagina_atual: 79 }, /página 80/);
+      });
+
+      it('editar_livro: conclui sem leitura, reabre, recusa duplicata e preserva páginas', async () => {
+        await call(token, 'adicionar_livro', { titulo: 'Livro B', total_paginas: 300 });
+        await call(token, 'adicionar_livro', { titulo: 'Livro C' });
+        await call(token, 'editar_livro', {
+          titulo_atual: 'Livro B',
+          pagina_atual: 120,
+          contar_como_leitura: true,
+        });
         await failsWith(
           'editar_livro',
           { titulo_atual: 'Livro B', pagina_atual: 301 },

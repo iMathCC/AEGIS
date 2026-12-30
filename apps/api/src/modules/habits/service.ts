@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm';
+import { sql, type SQL } from 'drizzle-orm';
 import { newId } from '@personal-os/db';
 import {
   HABIT_CLOSE_DAY,
@@ -373,6 +373,35 @@ const autoColumns = (auto: HabitAuto | null) => ({
   ref: auto?.kind === 'study' ? auto.ref : null,
   minutes: auto?.kind === 'study' ? auto.minutes : null,
 });
+
+/**
+ * Liga a marcação automática de um hábito dentro do lote de outra operação (criar ou editar uma
+ * matéria): as duas gravações caem ou ficam juntas. O primeiro comando precisa alterar uma linha.
+ */
+export function habitAutoStatements(
+  ctx: DeclaredContext,
+  habit: { readonly id: string; readonly version: number; readonly auto: HabitAuto | null },
+  auto: HabitAuto,
+  opId: string,
+  now: string,
+): SQL[] {
+  const columns = autoColumns(auto);
+  const version = habit.version + 1;
+  return [
+    sql`UPDATE habits SET auto_kind = ${columns.kind}, auto_ref = ${columns.ref},
+      auto_minutes = ${columns.minutes}, version = ${version}, updated_operation_id = ${opId},
+      updated_at = ${now}
+      WHERE id = ${habit.id} AND version = ${habit.version} AND end_date IS NULL`,
+    userAudit(
+      ctx,
+      'habit',
+      habit.id,
+      'update',
+      { auto, version },
+      { auto: habit.auto, version: habit.version },
+    ),
+  ];
+}
 
 export async function createHabit(
   ctx: DeclaredContext,

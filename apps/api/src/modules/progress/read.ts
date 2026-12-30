@@ -92,7 +92,7 @@ async function finishedBooks(ctx: DeclaredContext, range: PeriodRange) {
 /** Fração lida dos livros em andamento, só com total de páginas; cada um vale no máximo 0,99. */
 async function booksInProgress(ctx: DeclaredContext): Promise<number> {
   const rows = (await ctx.db.all(sql`
-    SELECT m.total_pages AS "pages", COALESCE(SUM(s.pages_read), 0) AS "read"
+    SELECT m.total_pages AS "pages", m.pages_before + COALESCE(SUM(s.pages_read), 0) AS "read"
     FROM reading_materials m
     LEFT JOIN reading_sessions s ON s.material_id = m.id AND s.status = 'active'
     WHERE m.status = 'active' AND m.kind = 'book' AND m.reading_status = 'reading'

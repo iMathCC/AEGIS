@@ -53,7 +53,8 @@ A pedido do proprietário, depois de ligar o conector: sem cadastrar matérias e
 
 - **Ferramentas novas:** `criar_materia`, `editar_materia`, `adicionar_livro`, `editar_livro`, `criar_habito` e `editar_habito`. Continuam sem exclusão: matérias são arquivadas (`status = 'dropped'`, reversível), hábitos são encerrados (`end_date`) e livros seguem a correção com id novo das áreas da vida.
 - **Nomes únicos** sem acento nem maiúscula, para matérias, livros e hábitos (a regra de hábitos vale também no app).
-- **Página atual:** o AEGIS não guarda página atual; o progresso é a soma das sessões. Informar a página grava uma sessão com a diferença, data de hoje e a nota "Ajuste de página atual (conector).", e por isso conta como leitura do dia. A página só avança; voltar exige corrigir as sessões no app.
-- **Hábito vinculado a uma matéria:** passa a ser marcado pelos minutos estudados nela (mínimo informado, o que o hábito já usava ou 20).
+- **Página atual:** a posição do livro é `reading_materials.pages_before` (migration 0022, páginas lidas fora do AEGIS) mais as sessões. `adicionar_livro` grava só `pages_before`: nenhuma sessão, nada no ritmo nem na meta semanal. Em `editar_livro`, o avanço também muda só a posição, salvo com `contar_como_leitura: true`, que grava uma sessão de hoje com a diferença. A página só avança; voltar exige corrigir no app.
+- **Hábito vinculado a uma matéria:** passa a ser marcado pelos minutos estudados nela (mínimo informado, o que o hábito já usava ou 20). Matéria e vínculo são gravados no mesmo lote: se um falhar, nenhum fica.
+- **Id novo do livro corrigido:** as sessões e notas ativas são reapontadas no mesmo lote da correção; nenhuma outra tabela guarda o id do livro (metas de livros contam por `finished_on`, as estatísticas leem as linhas ativas e o app não guarda cache de dados).
 - `listar_opcoes` devolve também os livros concluídos (`concluido`) e as matérias arquivadas, em lista separada.
-- Sem migration: as colunas usadas já existiam.
+- Uma migration aditiva (0022: `pages_before`, inteiro, padrão 0). O código só pode ser publicado depois dela.

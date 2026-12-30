@@ -1,0 +1,1 @@
+ALTER TABLE `reading_materials` ADD `pages_before` integer DEFAULT 0 NOT NULL;

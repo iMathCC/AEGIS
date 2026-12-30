@@ -12,7 +12,8 @@ A auditoria de segurança, integridade de dados, cálculos e qualidade foi concl
 - Correções da auditoria de dezembro (#174).
 
 ## No repositório, ainda não publicado (2026-12-30)
-- **Cadastros pelo conector:** criar e editar matéria, livro e hábito, sem exclusão (revisão do ADR-0029). Sem migration; publicar é só deploy do código.
+- **Cadastros pelo conector:** criar e editar matéria, livro e hábito, sem exclusão (revisão do ADR-0029).
+- Publicar exige a migration 0022 (`reading_materials.pages_before`, aditiva), com autorização específica do proprietário. O código lê a coluna: não publicar antes dela.
 
 ## Produção (verificado por smoke test; sem escrita de dados)
 - URL: `https://personal-os.imathscc.workers.dev` (Worker `personal-os`; a URL é o `RP_ID` das passkeys e não muda).

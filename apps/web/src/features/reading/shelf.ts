@@ -12,6 +12,8 @@ export interface MaterialLike {
   readonly id: string;
   readonly status: ReadingStatus;
   readonly totalPages: number | null;
+  /** Páginas lidas fora do AEGIS: somam na posição, não no ritmo. */
+  readonly pagesBefore?: number;
 }
 
 export interface ReadingSessionLike {
@@ -37,7 +39,8 @@ export function materialProgress(
   sessions: readonly ReadingSessionLike[],
 ): MaterialProgress {
   const own = sessions.filter((s) => s.materialId === material.id);
-  const pagesRead = own.reduce((sum, s) => sum + (s.pagesRead ?? 0), 0);
+  const pagesRead =
+    (material.pagesBefore ?? 0) + own.reduce((sum, s) => sum + (s.pagesRead ?? 0), 0);
   const dates = own.map((s) => s.date).sort();
   return {
     pagesRead,
