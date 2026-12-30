@@ -40,6 +40,7 @@ const materialFields: readonly FieldDef[] = [
   },
   { key: 'totalPages', label: 'Total de páginas', type: 'number', nullable: true },
   { key: 'finishedOn', label: 'Concluído em', type: 'date', nullable: true },
+  { key: 'pagesBefore', label: 'Páginas lidas antes (fora do AEGIS)', type: 'number' },
   { key: 'goalId', label: 'ID da meta vinculada', nullable: true },
   { key: 'courseId', label: 'ID do curso vinculado', nullable: true },
   { key: 'externalId', label: 'ID externo', nullable: true },

@@ -16,7 +16,7 @@ Digitar cada registro no app é o que faz o acompanhamento ser abandonado. O pro
 - **Autorizar exige passkey recente.** Dá para autorizar só consulta.
 - **Tokens:** só o SHA-256 é gravado. Código vale 2 min, acesso 1 h, renovação 60 dias com rotação. Reusar um código ou uma renovação antiga revoga a autorização; 60 s de tolerância cobrem repetição do cliente.
 - **Revogação** em Configurações, imediata. Sair de todos os dispositivos e recuperar a conta também revogam.
-- **Ferramentas em lista fechada:** consultar dia, mês e opções; responder hábito; registrar estudo, treino, leitura e resultado; criar tarefa. **Finanças, saúde e carreira não são expostas; nada apaga, exporta ou altera a conta.**
+- **Ferramentas em lista fechada:** consultar dia, mês e opções; responder hábito; registrar estudo, treino, leitura e resultado; criar tarefa; criar e editar matéria, livro e hábito (revisão de 2026-12-30, abaixo). **Finanças, saúde e carreira não são expostas; nada apaga, exporta ou altera a conta.**
 - **Reuso dos serviços do app:** as mesmas validações, transações e auditoria. `audit_log.request_id` começa com `mcp_` quando a origem é o conector.
 - **Repetição segura:** a chave de idempotência deriva da ferramenta, dos argumentos e do dia.
 
@@ -46,3 +46,15 @@ Digitar cada registro no app é o que faz o acompanhamento ser abandonado. O pro
 
 - Finanças: só depois de 30 dias de uso real, em ADR próprio.
 - Mudança no endereço de retorno do Claude ou no transporte do MCP.
+
+## Revisão de 2026-12-30: cadastros pelo conector
+
+A pedido do proprietário, depois de ligar o conector: sem cadastrar matérias e livros, sessões de matéria nova e leituras fora da estante ficavam sem registro.
+
+- **Ferramentas novas:** `criar_materia`, `editar_materia`, `adicionar_livro`, `editar_livro`, `criar_habito` e `editar_habito`. Continuam sem exclusão: matérias são arquivadas (`status = 'dropped'`, reversível), hábitos são encerrados (`end_date`) e livros seguem a correção com id novo das áreas da vida.
+- **Nomes únicos** sem acento nem maiúscula, para matérias, livros e hábitos (a regra de hábitos vale também no app).
+- **Página atual:** a posição do livro é `reading_materials.pages_before` (migration 0022, páginas lidas fora do AEGIS) mais as sessões. `adicionar_livro` grava só `pages_before`: nenhuma sessão, nada no ritmo nem na meta semanal. Em `editar_livro`, o avanço também muda só a posição, salvo com `contar_como_leitura: true`, que grava uma sessão de hoje com a diferença. A página só avança; voltar exige corrigir no app.
+- **Hábito vinculado a uma matéria:** passa a ser marcado pelos minutos estudados nela (mínimo informado, o que o hábito já usava ou 20). Matéria e vínculo são gravados no mesmo lote: se um falhar, nenhum fica.
+- **Id novo do livro corrigido:** as sessões e notas ativas são reapontadas no mesmo lote da correção; nenhuma outra tabela guarda o id do livro (metas de livros contam por `finished_on`, as estatísticas leem as linhas ativas e o app não guarda cache de dados).
+- `listar_opcoes` devolve também os livros concluídos (`concluido`) e as matérias arquivadas, em lista separada.
+- Uma migration aditiva (0022: `pages_before`, inteiro, padrão 0). O código só pode ser publicado depois dela.

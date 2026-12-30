@@ -244,6 +244,15 @@ export interface RecordPage {
   readonly truncated: boolean;
 }
 
+/** Páginas lidas de um material: a soma das sessões ativas, como a estante calcula. */
+export async function readingPagesFor(ctx: LifeContext, materialId: string): Promise<number> {
+  const rows = (await ctx.db.all(sql`
+    SELECT coalesce(sum(pages_read), 0) AS pages FROM reading_sessions
+    WHERE material_id = ${materialId} AND status = 'active'
+  `)) as Array<{ pages: number }>;
+  return Number(rows[0]?.pages ?? 0);
+}
+
 export async function listRecords(
   ctx: LifeContext,
   domain: LifeDomainDto,

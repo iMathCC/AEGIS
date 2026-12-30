@@ -550,6 +550,7 @@ const readingMaterialsAdapter: LifeAdapter = {
     'reading_status',
     'total_pages',
     'finished_on',
+    'pages_before',
     'goal_id',
     'course_id',
   ],
@@ -566,6 +567,8 @@ const readingMaterialsAdapter: LifeAdapter = {
     paginas: 'totalPages',
     finished_on: 'finishedOn',
     concluido_em: 'finishedOn',
+    pages_before: 'pagesBefore',
+    paginas_antes: 'pagesBefore',
     goal_id: 'goalId',
     meta: 'goalId',
     course_id: 'courseId',
@@ -581,6 +584,7 @@ const readingMaterialsAdapter: LifeAdapter = {
       reading_status: input.status ?? 'planned',
       total_pages: input.totalPages ?? null,
       finished_on: input.finishedOn ?? null,
+      pages_before: input.pagesBefore ?? 0,
       goal_id: input.goalId ?? null,
       course_id: input.courseId ?? null,
     };
@@ -594,6 +598,7 @@ const readingMaterialsAdapter: LifeAdapter = {
     present(output, 'reading_status', input.status);
     present(output, 'total_pages', input.totalPages);
     present(output, 'finished_on', input.finishedOn);
+    present(output, 'pages_before', input.pagesBefore);
     present(output, 'goal_id', input.goalId);
     present(output, 'course_id', input.courseId);
     present(output, 'external_id', input.externalId);
@@ -608,6 +613,7 @@ const readingMaterialsAdapter: LifeAdapter = {
       status: row.reading_status,
       totalPages: nullableNumber(row.total_pages),
       finishedOn: nullableString(row.finished_on),
+      pagesBefore: Number(row.pages_before ?? 0),
       goalId: nullableString(row.goal_id),
       courseId: nullableString(row.course_id),
     }),

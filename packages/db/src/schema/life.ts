@@ -339,6 +339,12 @@ export const readingMaterials = sqliteTable(
     totalPages: integer('total_pages'),
     /** Dia da conclusão; nulo em livros concluídos antes da migration 0020. */
     finishedOn: text('finished_on'),
+    /**
+     * Páginas lidas fora do AEGIS ou antes de registrar sessões (migration 0022). Entram na
+     * posição do livro, nunca no ritmo nem na meta semanal, que só contam sessões. Sem CHECK: a
+     * restrição exigiria reconstruir a tabela; o limite (0 a 20.000) é validado na API.
+     */
+    pagesBefore: integer('pages_before').notNull().default(0),
     goalId: text('goal_id'),
     courseId: text('course_id'),
     ...provenanceColumns(),

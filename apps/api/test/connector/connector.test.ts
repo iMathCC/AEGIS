@@ -392,7 +392,7 @@ describe('Conector do Claude', () => {
       const list = await bodyOf<{
         result: { tools: Array<{ name: string; inputSchema: { type: string } }> };
       }>(await rpc(token, { jsonrpc: '2.0', id: 2, method: 'tools/list' }));
-      expect(list.result.tools).toHaveLength(9);
+      expect(list.result.tools).toHaveLength(15);
       expect(list.result.tools.every((tool) => tool.inputSchema.type === 'object')).toBe(true);
       const names = list.result.tools.map((tool) => tool.name).join(' ');
       expect(names).not.toMatch(/apagar|excluir|financ|saude|export/);
@@ -500,7 +500,9 @@ describe('Conector do Claude', () => {
       expect(end.data).toMatchObject({ gravado: true });
       const month = await call(token, 'consultar_mes');
       expect(month.data).toMatchObject({ livros: { concluidos: 1 } });
-      expect((await call(token, 'listar_opcoes')).data).toMatchObject({ livros: [] });
+      expect((await call(token, 'listar_opcoes')).data).toMatchObject({
+        livros: [{ titulo: 'Livro A', situacao: 'finished', concluido: true }],
+      });
 
       const task = await call(token, 'criar_tarefa', { titulo: 'Prova', prazo: today });
       expect(task.data).toMatchObject({ gravado: true });
@@ -525,6 +527,473 @@ describe('Conector do Claude', () => {
         ['consultar_dia', 'consultar_mes', 'listar_opcoes'].map((name) => call(token, name)),
       );
       expect(all.map((item) => item.text).join()).not.toMatch(/amount|financ|health|sono|peso_kg/i);
+    });
+    describe('cadastros', () => {
+      const sum = async (sqlText: string) => (await first<{ n: number | null }>(sqlText)).n ?? 0;
+      const failsWith = async (name: string, args: object, pattern: RegExp) => {
+        const reply = await call(token, name, args);
+        expect(reply.ok, `${name} ${JSON.stringify(args)}`).toBe(false);
+        expect(reply.text).toMatch(pattern);
+      };
+
+      it('toda ferramenta de escrita pede confirmação e nenhuma exclui', async () => {
+        const list = await bodyOf<{
+          result: { tools: Array<{ name: string; description: string; annotations: object }> };
+        }>(await rpc(token, { jsonrpc: '2.0', id: 1, method: 'tools/list' }));
+        const writers = list.result.tools.filter(
+          (tool) => !['consultar_dia', 'consultar_mes', 'listar_opcoes'].includes(tool.name),
+        );
+        expect(writers).toHaveLength(12);
+        for (const tool of writers) {
+          expect(tool.description, tool.name).toContain('Confirme com a pessoa antes de gravar.');
+          expect(tool.annotations, tool.name).toMatchObject({ destructiveHint: false });
+        }
+        const init = await bodyOf<{ result: { instructions: string } }>(
+          await rpc(token, { jsonrpc: '2.0', id: 1, method: 'initialize', params: {} }),
+        );
+        expect(init.result.instructions).toMatch(/criar_materia, adicionar_livro, criar_habito/);
+      });
+
+      it('criar_materia: cria, liga o hábito e o estudo passa a marcá-lo', async () => {
+        await create('/habits', { name: 'Inglês', weight: 2 });
+        const made = await call(token, 'criar_materia', {
+          nome: 'Inglês B2',
+          habito_vinculado: 'ingles',
+        });
+        expect(made.data).toMatchObject({ gravado: true });
+        expect(made.data['resumo']).toMatch(/Inglês B2.*20 min/);
+        const course = await first<{ id: string; status: string }>(
+          "SELECT id, status FROM courses WHERE title = 'Inglês B2'",
+        );
+        expect(course.status).toBe('active');
+        expect(
+          await first("SELECT auto_kind, auto_ref, auto_minutes FROM habits WHERE name = 'Inglês'"),
+        ).toEqual({ auto_kind: 'study', auto_ref: course.id, auto_minutes: 20 });
+        expect((await call(token, 'listar_opcoes')).data).toMatchObject({
+          materias: ['Inglês B2'],
+          materiasArquivadas: [],
+        });
+        const study = await call(token, 'registrar_estudo', {
+          assunto: 'Conversação',
+          minutos: 25,
+          materia: 'ingles b2',
+        });
+        expect(study.data).toMatchObject({ gravado: true });
+        expect((await call(token, 'consultar_dia')).data).toMatchObject({
+          habitos: [{ nome: 'Inglês', situacao: 'done', automatico: true }],
+        });
+        const audit = await first<{ n: number }>(
+          "SELECT count(*) AS n FROM audit_log WHERE entity_type = 'course' AND request_id LIKE 'mcp_%'",
+        );
+        expect(audit.n).toBe(1);
+      });
+
+      it('criar_materia: se o vínculo falhar, a matéria não é gravada (lote único)', async () => {
+        await create('/habits', { name: 'Inglês' });
+        const before = await count('audit_log');
+        const operations = await count('operation_results');
+        // Falha simulada só na gravação do vínculo: a matéria vem antes no mesmo lote.
+        await run(
+          "CREATE TRIGGER falha_vinculo BEFORE UPDATE OF auto_ref ON habits BEGIN SELECT RAISE(ABORT, 'falha simulada'); END",
+        );
+        const response = await rpc(token, {
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'tools/call',
+          params: {
+            name: 'criar_materia',
+            arguments: { nome: 'Inglês B2', habito_vinculado: 'Inglês' },
+          },
+        });
+        // RAISE(ABORT) é SQLITE_CONSTRAINT: o tratador geral responde 409, sem gravar nada.
+        expect(response.status).toBe(409);
+        expect(await count('courses')).toBe(0);
+        expect(await count('audit_log')).toBe(before);
+        expect(await count('operation_results')).toBe(operations);
+        expect(await first("SELECT auto_ref, version FROM habits WHERE name = 'Inglês'")).toEqual({
+          auto_ref: null,
+          version: 1,
+        });
+        await run('DROP TRIGGER falha_vinculo');
+        const retry = await call(token, 'criar_materia', {
+          nome: 'Inglês B2',
+          habito_vinculado: 'Inglês',
+        });
+        expect(retry.data).toMatchObject({ gravado: true });
+        expect(await count('courses')).toBe(1);
+      });
+
+      it('editar_materia: renomear e vincular caem juntos quando o vínculo falha', async () => {
+        await create('/habits', { name: 'Estudo' });
+        await call(token, 'criar_materia', { nome: 'Redes' });
+        await run(
+          "CREATE TRIGGER falha_vinculo BEFORE UPDATE OF auto_ref ON habits BEGIN SELECT RAISE(ABORT, 'falha simulada'); END",
+        );
+        const response = await rpc(token, {
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'tools/call',
+          params: {
+            name: 'editar_materia',
+            arguments: { nome_atual: 'Redes', novo_nome: 'Redes II', habito_vinculado: 'Estudo' },
+          },
+        });
+        // RAISE(ABORT) é SQLITE_CONSTRAINT: o tratador geral responde 409, sem gravar nada.
+        expect(response.status).toBe(409);
+        expect(await first('SELECT title, version FROM courses')).toEqual({
+          title: 'Redes',
+          version: 1,
+        });
+        await run('DROP TRIGGER falha_vinculo');
+      });
+
+      it('criar_materia: recusa duplicata, limites e hábito inexistente sem gravar', async () => {
+        expect((await call(token, 'criar_materia', { nome: 'Cálculo' })).ok).toBe(true);
+        await failsWith('criar_materia', { nome: ' calculo ' }, /Já existe uma matéria/);
+        await failsWith('criar_materia', { nome: '' }, /Argumentos inválidos/);
+        await failsWith('criar_materia', { nome: 'x'.repeat(61) }, /Argumentos inválidos/);
+        await failsWith('criar_materia', { nome: 'Física', minutos_minimos: 30 }, /só vale com/);
+        await failsWith(
+          'criar_materia',
+          { nome: 'Física', habito_vinculado: 'Nenhum' },
+          /Hábito "Nenhum" não encontrado/,
+        );
+        await failsWith(
+          'criar_materia',
+          { nome: 'Física', habito_vinculado: 'x', minutos_minimos: 0 },
+          /Argumentos inválidos/,
+        );
+        expect(await count('courses')).toBe(1);
+      });
+
+      it('editar_materia: renomeia, liga, arquiva sem perder sessões e reativa', async () => {
+        await create('/habits', { name: 'Estudo' });
+        await call(token, 'criar_materia', { nome: 'Algoritmos' });
+        await call(token, 'criar_materia', { nome: 'Redes' });
+        await call(token, 'registrar_estudo', {
+          assunto: 'Grafos',
+          minutos: 40,
+          materia: 'Algoritmos',
+        });
+        await failsWith(
+          'editar_materia',
+          { nome_atual: 'Algoritmos', novo_nome: 'REDES' },
+          /Já existe uma matéria com esse nome: "Redes"/,
+        );
+        await failsWith('editar_materia', { nome_atual: 'Algoritmos' }, /Nada para alterar/);
+        await failsWith(
+          'editar_materia',
+          { nome_atual: 'Algoritmos', novo_nome: 'x'.repeat(61) },
+          /Argumentos inválidos/,
+        );
+        await failsWith(
+          'editar_materia',
+          { nome_atual: 'Química', arquivar: true },
+          /não encontrad/,
+        );
+
+        const renamed = await call(token, 'editar_materia', {
+          nome_atual: 'algoritmos',
+          novo_nome: 'Algoritmos II',
+          habito_vinculado: 'Estudo',
+          minutos_minimos: 30,
+        });
+        expect(renamed.data).toMatchObject({ gravado: true });
+        const course = await first<{ id: string; version: number }>(
+          "SELECT id, version FROM courses WHERE title = 'Algoritmos II'",
+        );
+        expect(course.version).toBe(2);
+        expect(
+          await first("SELECT auto_ref, auto_minutes FROM habits WHERE name = 'Estudo'"),
+        ).toEqual({ auto_ref: course.id, auto_minutes: 30 });
+
+        const archived = await call(token, 'editar_materia', {
+          nome_atual: 'Algoritmos II',
+          arquivar: true,
+        });
+        expect(archived.data).toMatchObject({ gravado: true });
+        expect((await call(token, 'listar_opcoes')).data).toMatchObject({
+          materias: ['Redes'],
+          materiasArquivadas: ['Algoritmos II'],
+        });
+        expect(await first('SELECT status FROM courses WHERE id = ?', course.id)).toEqual({
+          status: 'dropped',
+        });
+        expect(await count(`study_sessions WHERE course_id = '${course.id}'`)).toBe(1);
+        const same = await call(token, 'editar_materia', {
+          nome_atual: 'Algoritmos II',
+          arquivar: true,
+        });
+        expect(same.data).toMatchObject({ gravado: false });
+
+        const back = await call(token, 'editar_materia', {
+          nome_atual: 'Algoritmos II',
+          arquivar: false,
+        });
+        expect(back.data).toMatchObject({ gravado: true });
+        expect(await first('SELECT status FROM courses WHERE id = ?', course.id)).toEqual({
+          status: 'active',
+        });
+      });
+
+      it('adicionar_livro: página atual guarda a posição sem criar sessão nem contar no ritmo', async () => {
+        const made = await call(token, 'adicionar_livro', {
+          titulo: 'Memórias Póstumas',
+          autor: 'Machado de Assis',
+          total_paginas: 200,
+          pagina_atual: 40,
+        });
+        expect(made.data).toMatchObject({ gravado: true });
+        expect(await count('reading_sessions')).toBe(0);
+        expect(
+          await first(
+            "SELECT reading_status, pages_before FROM reading_materials WHERE status = 'active'",
+          ),
+        ).toEqual({ reading_status: 'reading', pages_before: 40 });
+        expect((await call(token, 'listar_opcoes')).data).toMatchObject({
+          livros: [{ titulo: 'Memórias Póstumas', situacao: 'reading', concluido: false }],
+        });
+        // Ritmo e meta semanal vêm só das sessões: as 40 páginas de antes não aparecem.
+        const summary = await bodyOf<{ data: { pagesRead: number; minutes: number } }>(
+          await client.request(`/life/reading/summary?from=${today}&to=${today}`),
+        );
+        expect(summary.data).toMatchObject({ pagesRead: 0, minutes: 0 });
+
+        const plain = await call(token, 'adicionar_livro', { titulo: 'Dom Casmurro' });
+        expect(plain.data).toMatchObject({ gravado: true });
+        expect(
+          await first(
+            "SELECT reading_status, pages_before FROM reading_materials WHERE title = 'Dom Casmurro'",
+          ),
+        ).toEqual({ reading_status: 'planned', pages_before: 0 });
+
+        await failsWith('adicionar_livro', { titulo: 'MEMORIAS POSTUMAS' }, /Já existe um livro/);
+        await failsWith(
+          'adicionar_livro',
+          { titulo: 'Novo', total_paginas: 100, pagina_atual: 101 },
+          /não pode passar de total_paginas/,
+        );
+        await failsWith('adicionar_livro', { titulo: 'Novo', total_paginas: 0 }, /inválidos/);
+        await failsWith('adicionar_livro', { titulo: 'Novo', pagina_atual: -1 }, /inválidos/);
+        await failsWith('adicionar_livro', { titulo: 'Novo', pagina_atual: 20_001 }, /inválidos/);
+        await failsWith('adicionar_livro', { titulo: 'x'.repeat(301) }, /inválidos/);
+        expect(await count('reading_materials')).toBe(2);
+        expect(await count('reading_sessions')).toBe(0);
+      });
+
+      it('editar_livro: avanço só de posição, por padrão, não cria sessão', async () => {
+        await call(token, 'adicionar_livro', {
+          titulo: 'Livro P',
+          total_paginas: 300,
+          pagina_atual: 50,
+        });
+        const moved = await call(token, 'editar_livro', {
+          titulo_atual: 'livro p',
+          pagina_atual: 120,
+        });
+        expect(moved.data).toMatchObject({ gravado: true });
+        expect(moved.data['resumo']).toMatch(/página 120 \(só a posição\)/);
+        expect(await count('reading_sessions')).toBe(0);
+        expect(
+          await first("SELECT pages_before FROM reading_materials WHERE status = 'active'"),
+        ).toEqual({ pages_before: 120 });
+        await failsWith(
+          'editar_livro',
+          { titulo_atual: 'Livro P', contar_como_leitura: true },
+          /só vale com pagina_atual/,
+        );
+        await failsWith(
+          'editar_livro',
+          { titulo_atual: 'Livro P', pagina_atual: 100 },
+          /só avança/,
+        );
+      });
+
+      it('editar_livro: contar_como_leitura cria a sessão de hoje com a diferença', async () => {
+        await call(token, 'adicionar_livro', {
+          titulo: 'Livro L',
+          total_paginas: 300,
+          pagina_atual: 50,
+        });
+        const read = await call(token, 'editar_livro', {
+          titulo_atual: 'Livro L',
+          pagina_atual: 80,
+          contar_como_leitura: true,
+        });
+        expect(read.data).toMatchObject({ gravado: true });
+        expect(read.data['resumo']).toMatch(/página 80 \(leitura de hoje\)/);
+        expect(await first('SELECT pages_read, date FROM reading_sessions')).toEqual({
+          pages_read: 30,
+          date: today,
+        });
+        expect(
+          await first("SELECT pages_before FROM reading_materials WHERE status = 'active'"),
+        ).toEqual({ pages_before: 50 });
+        const summary = await bodyOf<{ data: { pagesRead: number } }>(
+          await client.request(`/life/reading/summary?from=${today}&to=${today}`),
+        );
+        expect(summary.data.pagesRead).toBe(30);
+        // A posição soma as páginas de antes e as sessões: 50 + 30.
+        await failsWith('editar_livro', { titulo_atual: 'Livro L', pagina_atual: 79 }, /página 80/);
+      });
+
+      it('editar_livro: conclui sem leitura, reabre, recusa duplicata e preserva páginas', async () => {
+        await call(token, 'adicionar_livro', { titulo: 'Livro B', total_paginas: 300 });
+        await call(token, 'adicionar_livro', { titulo: 'Livro C' });
+        await call(token, 'editar_livro', {
+          titulo_atual: 'Livro B',
+          pagina_atual: 120,
+          contar_como_leitura: true,
+        });
+        await failsWith(
+          'editar_livro',
+          { titulo_atual: 'Livro B', pagina_atual: 301 },
+          /não pode passar de total_paginas/,
+        );
+        await failsWith(
+          'editar_livro',
+          { titulo_atual: 'Livro B', novo_titulo: 'livro c' },
+          /Já existe um livro/,
+        );
+        const nothing = await call(token, 'editar_livro', {
+          titulo_atual: 'Livro B',
+          pagina_atual: 120,
+        });
+        expect(nothing.data).toMatchObject({ gravado: false });
+
+        const done = await call(token, 'editar_livro', {
+          titulo_atual: 'Livro B',
+          novo_titulo: 'Livro B (2ª ed.)',
+          concluido: true,
+        });
+        expect(done.data).toMatchObject({ gravado: true });
+        const active = await first<{ id: string; finished_on: string; reading_status: string }>(
+          "SELECT id, finished_on, reading_status FROM reading_materials WHERE status = 'active' AND title LIKE 'Livro B%'",
+        );
+        expect(active).toMatchObject({ finished_on: today, reading_status: 'finished' });
+        // A correção cria um id novo; as páginas seguem com ele e a versão antiga fica no histórico.
+        expect(
+          await sum(
+            `SELECT sum(pages_read) AS n FROM reading_sessions WHERE status = 'active' AND material_id = '${active.id}'`,
+          ),
+        ).toBe(120);
+        // Duas correções: a página passou o livro para "lendo" e depois ele foi concluído.
+        expect(await count("reading_materials WHERE status = 'superseded'")).toBe(2);
+        expect((await call(token, 'listar_opcoes')).data).toMatchObject({
+          livros: expect.arrayContaining([
+            { titulo: 'Livro B (2ª ed.)', situacao: 'finished', concluido: true },
+          ]),
+        });
+        await failsWith(
+          'registrar_leitura',
+          { livro: 'Livro B (2ª ed.)', paginas: 5 },
+          /não encontrado/,
+        );
+
+        const reopened = await call(token, 'editar_livro', {
+          titulo_atual: 'Livro B (2ª ed.)',
+          concluido: false,
+        });
+        expect(reopened.data).toMatchObject({ gravado: true });
+        expect(
+          await first(
+            "SELECT reading_status, finished_on FROM reading_materials WHERE status = 'active' AND title LIKE 'Livro B%'",
+          ),
+        ).toEqual({ reading_status: 'reading', finished_on: null });
+        await failsWith('editar_livro', { titulo_atual: 'Livro C', autor: '' }, /inválidos/);
+        await failsWith('editar_livro', { titulo_atual: 'Livro C', total_paginas: 0 }, /inválidos/);
+      });
+
+      it('criar_habito: peso, folgas, duplicata sem acento e limites', async () => {
+        const made = await call(token, 'criar_habito', {
+          nome: 'Meditação',
+          minimo: '10 minutos',
+          peso: 3,
+          dias_de_folga: ['domingo', 'sabado'],
+        });
+        expect(made.data).toMatchObject({ gravado: true });
+        expect(
+          await first(
+            'SELECT h.minimum, r.weight, r.rest_mask FROM habits h JOIN habit_rules r ON r.habit_id = h.id',
+          ),
+        ).toEqual({ minimum: '10 minutos', weight: 3, rest_mask: 0b1000001 });
+
+        await failsWith('criar_habito', { nome: 'meditacao', minimo: '' }, /Já existe um hábito/);
+        await failsWith('criar_habito', { nome: 'X', minimo: '', peso: 6 }, /inválidos/);
+        await failsWith('criar_habito', { nome: 'x'.repeat(61), minimo: '' }, /inválidos/);
+        await failsWith('criar_habito', { nome: 'X', minimo: 'y'.repeat(121) }, /inválidos/);
+        await failsWith(
+          'criar_habito',
+          { nome: 'X', minimo: '', dias_de_folga: ['segunda', 'segunda'] },
+          /repetidos/,
+        );
+        await failsWith(
+          'criar_habito',
+          {
+            nome: 'X',
+            minimo: '',
+            dias_de_folga: ['domingo', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado'],
+          },
+          /inválidos/,
+        );
+        await failsWith(
+          'criar_habito',
+          { nome: 'X', minimo: '', dias_de_folga: ['terça'] },
+          /inválidos/,
+        );
+        for (let index = 2; index <= 8; index += 1) {
+          expect((await call(token, 'criar_habito', { nome: `H${index}`, minimo: '' })).ok).toBe(
+            true,
+          );
+        }
+        await failsWith('criar_habito', { nome: 'H9', minimo: '' }, /no máximo 8/);
+        expect(await count('habits')).toBe(8);
+      });
+
+      it('editar_habito: renomeia, muda regras, arquiva e preserva o histórico', async () => {
+        await call(token, 'criar_habito', { nome: 'Leitura', minimo: '10 páginas' });
+        await call(token, 'criar_habito', { nome: 'Corrida', minimo: '20 min' });
+        await call(token, 'responder_habito', { habito: 'Leitura', situacao: 'feito' });
+
+        await failsWith('editar_habito', { nome_atual: 'Leitura' }, /Nada para alterar/);
+        await failsWith(
+          'editar_habito',
+          { nome_atual: 'Leitura', novo_nome: 'CORRIDA' },
+          /Já existe um hábito/,
+        );
+        await failsWith('editar_habito', { nome_atual: 'Leitura', peso: 0 }, /inválidos/);
+        await failsWith('editar_habito', { nome_atual: 'Leitura', arquivar: false }, /inválidos/);
+
+        const edited = await call(token, 'editar_habito', {
+          nome_atual: 'leitura',
+          novo_nome: 'Leitura diária',
+          minimo: '15 páginas',
+          peso: 2,
+          dias_de_folga: ['domingo'],
+        });
+        expect(edited.data).toMatchObject({ gravado: true });
+        expect(
+          await first(
+            "SELECT h.minimum, r.weight, r.rest_mask FROM habits h JOIN habit_rules r ON r.habit_id = h.id WHERE h.name = 'Leitura diária'",
+          ),
+        ).toEqual({ minimum: '15 páginas', weight: 2, rest_mask: 1 });
+
+        const archived = await call(token, 'editar_habito', {
+          nome_atual: 'Leitura diária',
+          arquivar: true,
+        });
+        expect(archived.data).toMatchObject({ gravado: true });
+        expect(await first("SELECT end_date FROM habits WHERE name = 'Leitura diária'")).toEqual({
+          end_date: today,
+        });
+        expect(await count('habit_logs')).toBe(1);
+        expect(await count('habits')).toBe(2);
+        await failsWith(
+          'editar_habito',
+          { nome_atual: 'Leitura diária', peso: 3 },
+          /não encontrado/,
+        );
+      });
     });
   });
 });

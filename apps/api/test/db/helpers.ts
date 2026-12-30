@@ -21,6 +21,7 @@ import personalRecordsMigration from '../../migrations/0017_remarkable_the_initi
 import habitsMigration from '../../migrations/0019_clumsy_mandroid.sql?raw';
 import progressMigration from '../../migrations/0020_metas_e_ano.sql?raw';
 import connectorMigration from '../../migrations/0021_conector.sql?raw';
+import pagesBeforeMigration from '../../migrations/0022_paginas_antes.sql?raw';
 import sessionBrowserMigration from '../../migrations/0018_session_browser_summary.sql?raw';
 
 export type Binding = string | number | null | Uint8Array | ArrayBuffer;
@@ -402,10 +403,21 @@ export async function applyProgressSchema(): Promise<void> {
   await applyProgressMigration();
 }
 
-/** Schema completo até a entrega atual. */
-export async function applyCurrentSchema(): Promise<void> {
+/** Schema até o conector (0021), para testes de upgrade a partir dele. */
+export async function applyConnectorSchema(): Promise<void> {
   await applyProgressSchema();
   await applyMigration(connectorMigration);
+}
+
+/** Apenas a migração 0022, para testes de upgrade a partir da 0021. */
+export async function applyPagesBeforeMigration(): Promise<void> {
+  await applyMigration(pagesBeforeMigration);
+}
+
+/** Schema completo até a entrega atual. */
+export async function applyCurrentSchema(): Promise<void> {
+  await applyConnectorSchema();
+  await applyPagesBeforeMigration();
 }
 
 export async function all<T>(sql: string, ...values: Binding[]): Promise<T[]> {

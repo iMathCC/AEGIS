@@ -1,5 +1,5 @@
 import { envelope, type MutatingRequest } from '../../lib/route-helpers';
-import { sql } from 'drizzle-orm';
+import { sql, type SQL } from 'drizzle-orm';
 import {
   areas,
   auditStatement,
@@ -67,7 +67,12 @@ import type {
   StudySessionDto,
   SupersedeObservationRequest,
 } from '@personal-os/shared';
-import { executeIdempotent, findReplay, type IdempotentResult } from '../operations/idempotency';
+import {
+  executeIdempotent,
+  findReplay,
+  type IdempotentResult,
+  type MutationContext,
+} from '../operations/idempotency';
 import { asGoalHorizon, asGoalStatus } from '../../lib/stored-values';
 
 /** Área de Estudos criada pelo seed; ID fixo documentado no DATA_MODEL. */
@@ -190,10 +195,34 @@ function mutationContext(ctx: StudiesContext, request: MutatingRequest) {
   };
 }
 
+/**
+ * Gravações de outro módulo que entram no mesmo lote da matéria (o vínculo com um hábito). Se
+ * qualquer uma falhar, nada é gravado. Os índices de `assertChangedAt` são relativos a `statements`.
+ */
+export type CourseLink = (
+  courseId: string,
+  mutation: MutationContext,
+) => { readonly statements: readonly SQL[]; readonly assertChangedAt: readonly number[] };
+
+function withLink(
+  base: readonly SQL[],
+  baseAsserts: readonly number[],
+  linked: ReturnType<CourseLink> | undefined,
+) {
+  return {
+    statements: [...base, ...(linked?.statements ?? [])],
+    assertChangedAt: [
+      ...baseAsserts,
+      ...(linked?.assertChangedAt ?? []).map((index) => index + base.length),
+    ],
+  };
+}
+
 export async function createCourse(
   ctx: StudiesContext,
   request: MutatingRequest,
   input: CreateCourseRequest,
+  link?: CourseLink,
 ): Promise<IdempotentResult> {
   return executeIdempotent(mutationContext(ctx, request), ({ opId, now }) => {
     const id = newId();
@@ -208,44 +237,111 @@ export async function createCourse(
       version: 1,
       createdAt: now,
     };
-    return {
-      status: 201,
-      bodyJson: envelope(ctx.requestId, dto),
-      statements: [
-        insertCourseStatement({
+    const base = [
+      insertCourseStatement({
+        id,
+        title: input.title,
+        provider: input.provider ?? null,
+        status: dto.status,
+        startDate: dto.startDate,
+        targetEndDate: dto.targetEndDate,
+        plannedMinutes: dto.plannedMinutes,
+        sourceId: MANUAL_SOURCE_ID,
+        opId,
+        now,
+      }),
+      auditStatement({
+        entityType: 'course',
+        entityId: id,
+        action: 'create',
+        actorType: 'user',
+        actorId: ctx.subject,
+        afterJson: JSON.stringify({
           id,
+          areaId: STUDIES_AREA_ID,
           title: input.title,
-          provider: input.provider ?? null,
           status: dto.status,
           startDate: dto.startDate,
           targetEndDate: dto.targetEndDate,
           plannedMinutes: dto.plannedMinutes,
-          sourceId: MANUAL_SOURCE_ID,
-          opId,
-          now,
+          version: 1,
         }),
-        auditStatement({
-          entityType: 'course',
-          entityId: id,
-          action: 'create',
-          actorType: 'user',
-          actorId: ctx.subject,
-          afterJson: JSON.stringify({
-            id,
-            areaId: STUDIES_AREA_ID,
-            title: input.title,
-            status: dto.status,
-            startDate: dto.startDate,
-            targetEndDate: dto.targetEndDate,
-            plannedMinutes: dto.plannedMinutes,
-            version: 1,
-          }),
-          requestId: ctx.requestId,
-          ipHash: ctx.ipHash,
-        }),
-      ],
+        requestId: ctx.requestId,
+        ipHash: ctx.ipHash,
+      }),
+    ];
+    return {
+      status: 201,
+      bodyJson: envelope(ctx.requestId, dto),
+      ...withLink(base, [], link?.(id, { opId, now })),
     };
   });
+}
+
+export interface UpdateCourseInput {
+  readonly title?: string;
+  /** `true` arquiva (status `dropped`); `false` reativa uma arquivada. O histórico permanece. */
+  readonly archived?: boolean;
+}
+
+export async function updateCourse(
+  ctx: StudiesContext,
+  request: MutatingRequest,
+  id: string,
+  input: UpdateCourseInput,
+  expectedVersion: number,
+  link?: CourseLink,
+): Promise<IdempotentResult> {
+  let existing: CourseRow | undefined;
+  return executeIdempotent(
+    {
+      ...mutationContext(ctx, request),
+      validate: async () => {
+        existing = await findCourseById(ctx.db, id);
+        if (existing === undefined) throw notFound('Matéria não encontrada.');
+        if (existing.version !== expectedVersion) {
+          throw conflict('Matéria foi alterada por outra operação.');
+        }
+      },
+    },
+    ({ opId, now }) => {
+      if (existing === undefined) throw notFound('Matéria não encontrada.');
+      const before = existing;
+      const version = before.version + 1;
+      const title = input.title ?? before.title;
+      let status = before.status;
+      if (input.archived === true) status = 'dropped';
+      else if (input.archived === false && before.status === 'dropped') status = 'active';
+      return {
+        status: 200,
+        bodyJson: envelope(ctx.requestId, courseToDto({ ...before, title, status, version })),
+        ...withLink(
+          [
+            sql`UPDATE courses SET title = ${title}, status = ${status}, version = ${version},
+            updated_operation_id = ${opId}, updated_at = ${now}
+            WHERE id = ${id} AND version = ${before.version} AND deleted_at IS NULL`,
+            auditStatement({
+              entityType: 'course',
+              entityId: id,
+              action: 'update',
+              actorType: 'user',
+              actorId: ctx.subject,
+              beforeJson: JSON.stringify({
+                title: before.title,
+                status: before.status,
+                version: before.version,
+              }),
+              afterJson: JSON.stringify({ title, status, version }),
+              requestId: ctx.requestId,
+              ipHash: ctx.ipHash,
+            }),
+          ],
+          [0],
+          link?.(id, { opId, now }),
+        ),
+      };
+    },
+  );
 }
 
 export async function createGoal(
