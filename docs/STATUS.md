@@ -10,15 +10,12 @@ A auditoria de segurança, integridade de dados, cálculos e qualidade foi concl
 - **Metas do período, marcação automática e visão do ano** (#172, ADR-0028).
 - **Conector do Claude: ligado em produção** com autorização do proprietário (#173, ADR-0029). A conexão real com o claude.ai ainda não foi testada. Para desligar: `CONNECTOR_ENABLED = "false"` na configuração de produção e novo deploy.
 - Correções da auditoria de dezembro (#174).
-
-## No repositório, ainda não publicado (2026-12-30)
-- **Cadastros pelo conector:** criar e editar matéria, livro e hábito, sem exclusão (revisão do ADR-0029).
-- Publicar exige a migration 0022 (`reading_materials.pages_before`, aditiva), com autorização específica do proprietário. O código lê a coluna: não publicar antes dela.
+- **Cadastros pelo conector** (#177, revisão do ADR-0029): criar e editar matéria, livro e hábito, sem exclusão; o conector tem 15 ferramentas. A página atual de um livro fica em `pages_before` e só conta como leitura com `contar_como_leitura`.
 
 ## Produção (verificado por smoke test; sem escrita de dados)
 - URL: `https://personal-os.imathscc.workers.dev` (Worker `personal-os`; a URL é o `RP_ID` das passkeys e não muda).
-- Versão: 1.0.1, `ac3aea53-d465-4a56-a96d-dd3819fefac2` (commit `181a665`). Histórico e rollback de cada versão: `docs/operations/PRODUCTION_RELEASE_PLAN_D2.md` §6.
-- Banco: migrations 0000–0021 aplicadas em produção. Nenhuma pendente.
+- Versão: 1.0.1, `7e447215-4576-41e8-bf0b-eb1e53713ad5` (commit `53ac18c`). Histórico e rollback de cada versão: `docs/operations/PRODUCTION_RELEASE_PLAN_D2.md` §6.
+- Banco: migrations 0000–0022 aplicadas em produção. Nenhuma pendente.
 - Custo recorrente: **R$ 0** (somente plano gratuito da Cloudflare; GitHub gratuito, repositório público).
 
 ## O que o produto faz hoje
