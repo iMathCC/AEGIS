@@ -365,3 +365,13 @@ Nenhuma etapa contrata serviço. Limites a observar no plano Free: D1 (leituras/
 - **Caderninho:** carga de exercício não entra mais como peso corporal; na dúvida, pede confirmação.
 - **Revisão:** o histórico distingue carregando, falha e vazio.
 - Smoke: dez páginas 200, health 200 com `db: ok` e versão `1.0.1`, nove rotas protegidas 401, bundle `index-D763rWrq.js` igual ao build local. Os fluxos foram verificados em testes, não com a conta real.
+
+### 6.49 Quadragésimo sétimo deploy: hábitos, metas, visão do ano e migrations 0019 a 0021 (2026-12-30)
+
+- Commit `b4b5870` (PRs #171 a #174; CI, CodeQL e E2E verdes em cada um). **Versão: `8b6d4b91-5a66-4dd8-ac81-c63639f8e9c9`.** Rollback: `78c2fe43-51ab-4568-9957-4daa526546f0` (o código anterior ignora as tabelas e colunas novas; as migrations ficam). `APP_VERSION` continua `1.0.1`. Sem mudança de secrets nem da configuração de produção.
+- **Migrations 0019, 0020 e 0021 (aditivas: 8 tabelas e 4 colunas anuláveis) aplicadas com autorização explícita do proprietário**, antes do deploy. Backup `prod-backup-20261230-pre0019` fora do repositório, com `--pre-migration`: 50 tabelas, 381 linhas, `data.sql` SHA-256 `869e7a2b0f9bd751cc82a88feb37b185a95265d3c3de661fdcd26fb4c08df823`. Bookmark do Time Travel anotado junto do backup.
+- Conferido depois: contagens das 57 tabelas de aplicação iguais às do backup, `foreign_key_check` vazio, `quick_check` ok, 13 gatilhos presentes, 8 tabelas novas vazias e as 4 colunas novas presentes.
+- **Hábitos e metas:** mínimos do dia no Hoje, revisão do mês e do ano, metas de estudo, treino e livros, marcação automática e provas de resultado.
+- **Conector do Claude:** publicado, mas desligado (sem `CONNECTOR_ENABLED` na configuração de produção); `POST /api/connector/mcp` responde 404.
+- **Auditoria de dezembro:** foco da captura rápida, aviso quando "Carregar mais" falha e texto livre dos hábitos fora do log de auditoria.
+- Smoke: doze páginas 200 (com `/revisao/mes` e `/revisao/ano`), health 200 com `db: ok`, oito rotas protegidas 401 (com `habits/today`), bundle `index-C0IVD9vQ.js` igual ao build local. As telas novas foram verificadas em testes, não com a conta real em produção.

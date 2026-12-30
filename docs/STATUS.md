@@ -5,16 +5,16 @@ Documento vivo: é a fonte de verdade do "onde estamos". O registro de cada entr
 ## Fase atual: 1.0.1, estável (2026-12-27)
 A auditoria de segurança, integridade de dados, cálculos e qualidade foi concluída, e o projeto está estável. Dos 40 achados, 39 foram corrigidos; os itens baixos que sobraram foram corrigidos ou aceitos com motivo (PRs #163 a #165 e #167, com revisão por um agente que não escreveu o código). Novas funcionalidades só com pedido do proprietário. As candidatas estão em "Ideias futuras".
 
-## No repositório, ainda não publicado (2026-12-30)
+## Publicado em 2026-12-30
 - **Tracker diário de hábitos** com nota e projeção do mês (#171, ADR-0027).
 - **Metas do período, marcação automática e visão do ano** (#172, ADR-0028).
-- **Conector do Claude**, desligado por padrão (#173, ADR-0029).
-- Publicar exige as migrations 0019 a 0021, com autorização específica do proprietário. O conector exige também `CONNECTOR_ENABLED = "true"` e `/.well-known/oauth-*` em `run_worker_first`.
+- **Conector do Claude: publicado, mas desligado** (#173, ADR-0029). As rotas respondem 404. Ligar depende de decisão do proprietário e exige `CONNECTOR_ENABLED = "true"` e `/.well-known/oauth-*` em `run_worker_first` na configuração de produção.
+- Correções da auditoria de dezembro (#174).
 
 ## Produção (verificado por smoke test; sem escrita de dados)
 - URL: `https://personal-os.imathscc.workers.dev` (Worker `personal-os`; a URL é o `RP_ID` das passkeys e não muda).
-- Versão: 1.0.1, `78c2fe43-51ab-4568-9957-4daa526546f0` (commit `8ebb455`). Histórico e rollback de cada versão: `docs/operations/PRODUCTION_RELEASE_PLAN_D2.md` §6.
-- Banco: migrations 0000–0018 aplicadas em produção. Pendentes: 0019 a 0021, dos PRs acima.
+- Versão: 1.0.1, `8b6d4b91-5a66-4dd8-ac81-c63639f8e9c9` (commit `b4b5870`). Histórico e rollback de cada versão: `docs/operations/PRODUCTION_RELEASE_PLAN_D2.md` §6.
+- Banco: migrations 0000–0021 aplicadas em produção. Nenhuma pendente.
 - Custo recorrente: **R$ 0** (somente plano gratuito da Cloudflare; GitHub gratuito, repositório público).
 
 ## O que o produto faz hoje
@@ -27,6 +27,7 @@ A auditoria de segurança, integridade de dados, cálculos e qualidade foi concl
   - **Leitura**: estante com progresso e ritmo, notas, revisão espaçada e meta semanal.
   - **Carreira**: conquistas com texto para currículo e pipeline de oportunidades.
   - **Estudos** e tempo.
+- **Hábitos e metas**: mínimos do dia no Hoje, revisão do mês (`/revisao/mes`) com nota, metas e provas de resultado, e revisão do ano (`/revisao/ano`).
 - **Hoje** também mostra pendências das áreas da vida (orçamento estourado, próximo passo de carreira vencido, notas para revisar, lembrete de backup).
 - Navegação em cinco destinos, paleta de comandos (Ctrl/Cmd+K), barra inferior no celular, temas claro/escuro, movimento reduzido, exportação de dados, PWA com shell offline e **sem cache de dados privados**.
 - Exportação em JSON e CSV (exige passkey recente). Autenticação por passkeys com códigos de recuperação, sessões revogáveis e auditoria append-only.
