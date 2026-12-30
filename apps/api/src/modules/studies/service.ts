@@ -248,6 +248,68 @@ export async function createCourse(
   });
 }
 
+export interface UpdateCourseInput {
+  readonly title?: string;
+  /** `true` arquiva (status `dropped`); `false` reativa uma arquivada. O histórico permanece. */
+  readonly archived?: boolean;
+}
+
+export async function updateCourse(
+  ctx: StudiesContext,
+  request: MutatingRequest,
+  id: string,
+  input: UpdateCourseInput,
+  expectedVersion: number,
+): Promise<IdempotentResult> {
+  let existing: CourseRow | undefined;
+  return executeIdempotent(
+    {
+      ...mutationContext(ctx, request),
+      validate: async () => {
+        existing = await findCourseById(ctx.db, id);
+        if (existing === undefined) throw notFound('Matéria não encontrada.');
+        if (existing.version !== expectedVersion) {
+          throw conflict('Matéria foi alterada por outra operação.');
+        }
+      },
+    },
+    ({ opId, now }) => {
+      if (existing === undefined) throw notFound('Matéria não encontrada.');
+      const before = existing;
+      const version = before.version + 1;
+      const title = input.title ?? before.title;
+      let status = before.status;
+      if (input.archived === true) status = 'dropped';
+      else if (input.archived === false && before.status === 'dropped') status = 'active';
+      return {
+        status: 200,
+        bodyJson: envelope(ctx.requestId, courseToDto({ ...before, title, status, version })),
+        assertChangedAt: [0],
+        statements: [
+          sql`UPDATE courses SET title = ${title}, status = ${status}, version = ${version},
+            updated_operation_id = ${opId}, updated_at = ${now}
+            WHERE id = ${id} AND version = ${before.version} AND deleted_at IS NULL`,
+          auditStatement({
+            entityType: 'course',
+            entityId: id,
+            action: 'update',
+            actorType: 'user',
+            actorId: ctx.subject,
+            beforeJson: JSON.stringify({
+              title: before.title,
+              status: before.status,
+              version: before.version,
+            }),
+            afterJson: JSON.stringify({ title, status, version }),
+            requestId: ctx.requestId,
+            ipHash: ctx.ipHash,
+          }),
+        ],
+      };
+    },
+  );
+}
+
 export async function createGoal(
   ctx: StudiesContext,
   request: MutatingRequest,

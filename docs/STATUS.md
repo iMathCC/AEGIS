@@ -11,6 +11,9 @@ A auditoria de segurança, integridade de dados, cálculos e qualidade foi concl
 - **Conector do Claude: ligado em produção** com autorização do proprietário (#173, ADR-0029). A conexão real com o claude.ai ainda não foi testada. Para desligar: `CONNECTOR_ENABLED = "false"` na configuração de produção e novo deploy.
 - Correções da auditoria de dezembro (#174).
 
+## No repositório, ainda não publicado (2026-12-30)
+- **Cadastros pelo conector:** criar e editar matéria, livro e hábito, sem exclusão (revisão do ADR-0029). Sem migration; publicar é só deploy do código.
+
 ## Produção (verificado por smoke test; sem escrita de dados)
 - URL: `https://personal-os.imathscc.workers.dev` (Worker `personal-os`; a URL é o `RP_ID` das passkeys e não muda).
 - Versão: 1.0.1, `ac3aea53-d465-4a56-a96d-dd3819fefac2` (commit `181a665`). Histórico e rollback de cada versão: `docs/operations/PRODUCTION_RELEASE_PLAN_D2.md` §6.

@@ -350,8 +350,11 @@ function assertUniqueName(
   name: string,
   ownId?: string,
 ): void {
-  const wanted = name.toLocaleLowerCase('pt-BR');
-  if (active.some((h) => h.id !== ownId && h.name.toLocaleLowerCase('pt-BR') === wanted)) {
+  // Sem acento nem maiúscula: "Inglês" e "ingles" seriam o mesmo hábito para quem fala com o conector.
+  const key = (text: string) =>
+    text.normalize('NFD').replace(/\p{M}/gu, '').trim().toLocaleLowerCase('pt-BR');
+  const wanted = key(name);
+  if (active.some((h) => h.id !== ownId && key(h.name) === wanted)) {
     throw conflict('Já existe um hábito ativo com esse nome.');
   }
 }
