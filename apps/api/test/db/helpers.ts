@@ -20,6 +20,7 @@ import financeBudgetsMigration from '../../migrations/0016_sparkling_outlaw_kid.
 import personalRecordsMigration from '../../migrations/0017_remarkable_the_initiative.sql?raw';
 import habitsMigration from '../../migrations/0019_clumsy_mandroid.sql?raw';
 import progressMigration from '../../migrations/0020_metas_e_ano.sql?raw';
+import connectorMigration from '../../migrations/0021_conector.sql?raw';
 import sessionBrowserMigration from '../../migrations/0018_session_browser_summary.sql?raw';
 
 export type Binding = string | number | null | Uint8Array | ArrayBuffer;
@@ -38,6 +39,8 @@ export function testDb(): D1Database {
 // Ordem inversa das dependências: filhos antes dos pais, para que o DROP não
 // viole FKs remanescentes. Inclui as tabelas da migração 0003.
 const DROP_ORDER = [
+  'connector_tokens',
+  'connector_grants',
   'habit_evidence',
   'period_targets',
   'month_reviews',
@@ -393,10 +396,16 @@ export async function applyProgressMigration(): Promise<void> {
   await applyMigration(progressMigration);
 }
 
-/** Schema completo até a entrega atual. */
-export async function applyCurrentSchema(): Promise<void> {
+/** Schema completo incluindo metas e ano. */
+export async function applyProgressSchema(): Promise<void> {
   await applyHabitsSchema();
   await applyProgressMigration();
+}
+
+/** Schema completo até a entrega atual. */
+export async function applyCurrentSchema(): Promise<void> {
+  await applyProgressSchema();
+  await applyMigration(connectorMigration);
 }
 
 export async function all<T>(sql: string, ...values: Binding[]): Promise<T[]> {

@@ -934,6 +934,8 @@ Token temporário para registro de nova passkey durante recuperação.
 
 `period_targets(id, period AAAA-MM|AAAA-Tn, kind study|training|books, ref, target, original_target, source_id, version, …)` com unicidade `(period, kind, ref)`; `month_reviews(month PK, worked, hindered, change_text ≤600, source_id, version, …)`; `habit_evidence(id, habit_id → habits ON DELETE RESTRICT, local_date, content ≤200, status active|archived, source_id, version, …)`. Colunas novas, todas nulas por padrão: `habits.auto_kind`, `auto_ref`, `auto_minutes` e `reading_materials.finished_on` (migration 0020, aditiva, **ainda não aplicada em produção**). `target = 0` retira a meta. Projeções, etiquetas de treino e marcação automática são derivadas, nunca gravadas. Incluídas no backup lógico e na exportação pela UI. Ver ADR-0028.
 
+`connector_grants(id, user_id → users ON DELETE CASCADE, client_name, scope, created_at, last_used_at, revoked_at)` e `connector_tokens(token_hash PK, grant_id → connector_grants ON DELETE CASCADE, kind code|access|refresh, code_challenge, redirect_uri, expires_at, used_at, created_at)` (migration 0021, aditiva, **ainda não aplicada em produção**). Só o SHA-256 dos tokens é gravado; os vencidos são apagados a cada emissão. São credenciais: **fora** do backup lógico e da exportação. Ver ADR-0029.
+
 ## 8. Campos de check-in (proposta a validar)
 
 Conforme Q-05 da [PRODUCT_SPEC](PRODUCT_SPEC.md), o check-in diário terá:

@@ -96,6 +96,7 @@ import {
   sha256Hex,
   verifyCsrfToken,
 } from './security';
+import { revokeAllGrantsStatement } from '../connector/grants';
 
 const CHALLENGE_TTL_MS = 10 * 60 * 1000;
 const RECOVERY_TOKEN_TTL_MS = 10 * 60 * 1000;
@@ -644,6 +645,7 @@ export class AuthService {
     const session = await this.requireActiveSession();
     await atomicBatch(this.db, [
       revokeAllSessionsStatement(session.userId, toIso(this.now)),
+      revokeAllGrantsStatement(session.userId, toIso(this.now)),
       this.audit({
         entityType: 'user',
         entityId: session.userId,
@@ -689,6 +691,7 @@ export class AuthService {
         true,
       ),
       revokeAllSessionsStatement(code.userId, nowIso),
+      revokeAllGrantsStatement(code.userId, nowIso),
       this.audit({
         entityType: 'user',
         entityId: code.userId,

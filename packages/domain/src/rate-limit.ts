@@ -11,7 +11,8 @@ export type RateLimitOperation =
   | 'recoveryRegenerate'
   | 'sessionManage'
   | 'authenticatedRead'
-  | 'authenticatedWrite';
+  | 'authenticatedWrite'
+  | 'connectorCall';
 
 export interface RateLimitRule {
   windowMs: number;
@@ -60,6 +61,8 @@ export const RATE_LIMIT_RULES: Record<RateLimitOperation, RateLimitRule> = {
   sessionManage: { windowMs: FIFTEEN_MINUTES, limit: 20, prefix: 'session:manage' },
   authenticatedRead: { windowMs: ONE_MINUTE, limit: 600, prefix: 'auth:read' },
   authenticatedWrite: { windowMs: ONE_MINUTE, limit: 300, prefix: 'auth:write' },
+  /** Por autorização: cada chamada pode gravar, e a cota diária do D1 é compartilhada. */
+  connectorCall: { windowMs: ONE_MINUTE, limit: 60, prefix: 'connector:call' },
 };
 
 export interface RateLimitState {

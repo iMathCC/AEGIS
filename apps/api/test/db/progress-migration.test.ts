@@ -1,9 +1,9 @@
 import seedSql from '../../../../packages/db/src/seed.sql?raw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  applyCurrentSchema,
   applyHabitsSchema,
   applyProgressMigration,
+  applyProgressSchema,
   executeSql,
   first,
   resetDatabase,
@@ -20,7 +20,7 @@ describe('migração 0020 — metas, revisão do mês e provas', () => {
   });
 
   it('instala tabelas e restrições', async () => {
-    await applyCurrentSchema();
+    await applyProgressSchema();
     await executeSql(seedSql);
     expect(await tableNames()).toEqual(
       expect.arrayContaining(['period_targets', 'month_reviews', 'habit_evidence']),

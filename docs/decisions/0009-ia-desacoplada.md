@@ -17,7 +17,7 @@ O briefing exige recomendações fundamentadas, projeções e uma aplicação fu
 - Recomendações são persistidas com `provider`, `provider_model`, `prompt_version`, `confidence` e `evidence_json`.
 - A IA recebe apenas o recorte necessário, com consentimento explícito, redaction e timeout.
 - Respostas de LLM são conteúdo não confiável: renderizar sanitizado, nunca executar.
-- Sem tool calling que escreva dados na v1.
+- Sem tool calling que escreva dados na v1. (Revisto pelo [ADR-0029](0029-conector-do-claude.md) só para o conector do Claude.)
 - Falha da IA não bloqueia o app.
 
 ## Alternativas consideradas

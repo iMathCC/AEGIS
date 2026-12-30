@@ -146,6 +146,11 @@ const ReviewYearPage = lazyPage(
   () => import('@/features/habits/ReviewYearPage'),
   'ReviewYearPage',
 );
+const ConnectPage = lazyPage(
+  '/conectar',
+  () => import('@/features/connector/ConnectPage'),
+  'ConnectPage',
+);
 const HabitsMonthPage = lazyPage(
   '/revisao/mes',
   () => import('@/features/habits/HabitsMonthPage'),
@@ -261,6 +266,7 @@ function PageRoutes({ account, onSignOut, onAccountRefresh }: AppRoutesProps) {
       <Route path="/revisao" element={<ReviewPage timezone={account.user.timezone} />} />
       <Route path="/revisao/mes" element={<HabitsMonthPage timezone={account.user.timezone} />} />
       <Route path="/revisao/ano" element={<ReviewYearPage timezone={account.user.timezone} />} />
+      <Route path="/conectar" element={<ConnectPage />} />
       <Route path="/estrategia" element={<StrategyPage />} />
       <Route path="/planejamento" element={<PlanningPage />} />
       <Route path="/planejamento/semana" element={<WeeklyPlanPage />} />

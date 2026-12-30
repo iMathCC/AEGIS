@@ -8,6 +8,8 @@ import { adaptationRoutes } from './modules/adaptation/routes';
 import { decisionRoutes } from './modules/decision/routes';
 import { observationsRoutes } from './modules/observations/routes';
 import { originAndCsrf } from './middleware/csrf';
+import { connectorManagementRoutes } from './modules/connector/management';
+import { connectorContext, connectorRoutes, wellKnownRoutes } from './modules/connector/routes';
 import { errorHandler } from './middleware/error';
 import { hsts, HSTS_VALUE } from './middleware/hsts';
 import { requestLogging } from './middleware/observability';
@@ -30,27 +32,40 @@ import { personalRecordRoutes } from './modules/personal-records/routes';
 import { weeklyPlanRoutes } from './modules/weekly-plan/routes';
 import { tasksRoutes } from './modules/tasks/routes';
 
+/** Respostas da API são só JSON: nada nelas pode carregar recurso nem ser emoldurado. */
+const apiHeaders = secureHeaders({
+  strictTransportSecurity: HSTS_VALUE,
+  contentSecurityPolicy: {
+    defaultSrc: ["'none'"],
+    baseUri: ["'none'"],
+    formAction: ["'none'"],
+    frameAncestors: ["'none'"],
+    objectSrc: ["'none'"],
+  },
+});
+
 function createApp() {
   const app = new Hono<AppEnv>();
 
   app.onError(errorHandler);
   app.use('*', hsts);
+
+  // Conector do Claude: fora de /api/v1, sem cookie nem CSRF; só o token do conector vale.
+  for (const path of ['/api/connector/*', '/.well-known/*'] as const) {
+    app.use(path, requestId);
+    app.use(path, requestLogging);
+    app.use(path, noStore);
+    app.use(path, apiHeaders);
+    app.use(path, connectorContext);
+    app.use(path, bodyLimit);
+  }
+  app.route('/api/connector', connectorRoutes);
+  app.route('/.well-known', wellKnownRoutes);
+
   app.use('/api/v1/*', requestId);
   app.use('/api/v1/*', requestLogging);
   app.use('/api/v1/*', noStore);
-  app.use(
-    '/api/v1/*',
-    secureHeaders({
-      strictTransportSecurity: HSTS_VALUE,
-      contentSecurityPolicy: {
-        defaultSrc: ["'none'"],
-        baseUri: ["'none'"],
-        formAction: ["'none'"],
-        frameAncestors: ["'none'"],
-        objectSrc: ["'none'"],
-      },
-    }),
-  );
+  app.use('/api/v1/*', apiHeaders);
   app.use('/api/v1/*', apiContext);
   app.use('/api/v1/*', bodyLimit);
   app.use('/api/v1/*', originAndCsrf);
@@ -75,6 +90,7 @@ function createApp() {
   app.route('/api/v1/personal-records', personalRecordRoutes);
   app.route('/api/v1/habits', habitRoutes);
   app.route('/api/v1/progress', progressRoutes);
+  app.route('/api/v1/connector', connectorManagementRoutes);
 
   app.notFound((c) => {
     return c.json(

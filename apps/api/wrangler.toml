@@ -14,6 +14,8 @@ APP_VERSION = "1.0.1"
 RP_ID = "REPLACE_WITH_RP_ID"
 RP_NAME = "AEGIS"
 ORIGIN = "REPLACE_WITH_ORIGIN"
+# Conector do Claude (ADR-0029): desligado por padrão. "true" liga.
+CONNECTOR_ENABLED = "false"
 # SETUP_TOKEN, CSRF_SECRET e IP_HASH_SALT são segredos:
 #   wrangler secret put SETUP_TOKEN
 #   wrangler secret put CSRF_SECRET
@@ -41,4 +43,4 @@ migrations_dir = "migrations"
 directory = "../web/dist"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
-run_worker_first = ["/api/*"]
+run_worker_first = ["/api/*", "/.well-known/oauth-*"]

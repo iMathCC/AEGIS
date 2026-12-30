@@ -37,7 +37,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/\.well-known\//, /^\/conectar/],
         // Nenhuma resposta de API entra no cache: todas contêm dados privados.
         // Apenas assets versionados são precarregados.
         cleanupOutdatedCaches: true,

@@ -16,6 +16,8 @@ export interface Env {
   CSRF_SECRET: string;
   /** Salt por instalação para hashes de IP e user agent. */
   IP_HASH_SALT: string;
+  /** `"true"` liga o conector do Claude; ausente, as rotas dele respondem 404. */
+  CONNECTOR_ENABLED?: string;
 }
 
 export type AppEnv = {

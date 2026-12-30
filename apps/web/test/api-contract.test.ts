@@ -80,6 +80,11 @@ const CONTRACT: Record<string, Row[]> = {
     ['save', ['goal', ID, B, KEY, V], `PUT /personal-records/goal/${E}`],
     ['archive', ['goal', ID, KEY, V], `DELETE /personal-records/goal/${E}`],
   ],
+  connectorApi: [
+    ['status', [], 'GET /connector'],
+    ['authorize', [B], 'POST /connector/authorizations'],
+    ['revoke', [ID], `DELETE /connector/grants/${E}`],
+  ],
   progressApi: [
     ['month', ['2026-01'], 'GET /progress/month?month=2026-01'],
     ['year', ['2026'], 'GET /progress/year?year=2026'],

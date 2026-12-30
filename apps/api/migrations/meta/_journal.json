@@ -148,6 +148,13 @@
       "when": 1798635500006,
       "tag": "0020_metas_e_ano",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1798637725206,
+      "tag": "0021_conector",
+      "breakpoints": true
     }
   ]
 }

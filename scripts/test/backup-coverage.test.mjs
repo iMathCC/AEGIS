@@ -66,6 +66,8 @@ test('só as tabelas da migration ainda não aplicada em produção constam como
     'habits',
     'habit_rules',
     'habit_logs',
+    'connector_grants',
+    'connector_tokens',
   ]);
 });
 

@@ -18,3 +18,4 @@ export * from './finance-budgets';
 export * from './personal-records';
 export * from './habits';
 export * from './progress';
+export * from './connector';

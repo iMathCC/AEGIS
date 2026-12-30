@@ -68,7 +68,7 @@ npx wrangler secret put IP_HASH_SALT --config apps/api/wrangler.production.toml
 directory = "../web/dist"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
-run_worker_first = ["/api/*"]
+run_worker_first = ["/api/*", "/.well-known/oauth-*"]
 ```
 
 O mesmo roteamento é usado pela config local de exemplo (`apps/api/wrangler.local.example.toml`), de modo que deep links e fallback SPA sejam idênticos em dev e produção.

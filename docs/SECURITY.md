@@ -44,6 +44,7 @@ O AEGIS armazena dados financeiros e de saúde de um único usuário e é expost
 | XSS | Notas, títulos, Markdown, URLs | Escapar por padrão; sanitizar Markdown; CSP; allowlist de URLs |
 | Injeção SQL | Filtros/ordenação | Drizzle parametrizado; nunca concatenar SQL; allowlist de ordenação |
 | IDOR | IDs em rotas | Single-tenant + verificação de existência; sem confiar em IDs do cliente |
+| Abuso do conector do Claude | Token vazado, pedido forjado | Desligado por padrão; PKCE; retorno único; passkey para autorizar; tokens curtos, só em hash e com rotação; lista fechada sem finanças, saúde nem exclusão; revogação imediata (ADR-0029) |
 | Exfiltração via IA | Envio de dados a LLM | Desabilitado por padrão; consentimento; redaction; escopo mínimo |
 | Vazamento em logs | Console/erros | Nunca logar tokens, cookies, notas ou valores financeiros |
 | Vazamento de backup | R2/arquivo local | Bucket privado, URLs assinadas curtas, retenção, criptografia opcional |
@@ -127,6 +128,7 @@ Justificativa:
 | `POST /auth/logout-all`, `DELETE /auth/sessions/:id` | 20 req | 15 min por usuário |
 | Leituras autenticadas | 600 req | 1 min por usuário |
 | Escritas autenticadas | 300 req | 1 min por usuário |
+| Conector: `POST /api/connector/mcp` | 60 req | 1 min por autorização |
 
 Os valores vêm de `RATE_LIMIT_RULES` (`packages/domain/src/rate-limit.ts`). As duas últimas linhas valem para todas as
 rotas de `LIMITED_PATH_PREFIXES` (`apps/api/src/middleware/rate-limit.ts`), inclusive `/studies/*`; as linhas de `/auth/*`
@@ -270,7 +272,7 @@ upgrade-insecure-requests;
 - Timeout (ex.: 20 s), limite de tokens, retry limitado, sem streaming de dados sensíveis para logs.
 - Registrar provedor, modelo, versão de prompt e hash do input; não armazenar a resposta bruta se contiver PII desnecessária.
 - Respostas do LLM são tratadas como **não confiáveis**: renderizar como texto sanitizado, nunca executar instruções.
-- Prompt injection: separar instruções de dados; não permitir que conteúdo do usuário altere ferramentas/permissões; sem tool calling que escreva dados na v1.
+- Prompt injection: separar instruções de dados; não permitir que conteúdo do usuário altere ferramentas/permissões; sem tool calling que escreva dados na v1, exceto a lista fechada do conector do Claude (ADR-0029).
 - Falha da IA não bloqueia o app; UI mostra estado e permite continuar.
 
 ---

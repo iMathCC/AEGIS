@@ -161,6 +161,8 @@ import {
   type PersonalRecordDto,
   type PersonalRecordKind,
   type HealthResponse,
+  type ConnectorAuthorization,
+  type ConnectorStatusDto,
   type CreateEvidenceRequest,
   type CreateHabitInput,
   type ProgressMonthDto,
@@ -679,6 +681,15 @@ function writeHeaders(idempotencyKey: string, version?: number): Record<string, 
     ...(version === undefined ? {} : { 'If-Match': String(version) }),
   };
 }
+
+/** Conector do Claude: autorizar (com passkey recente), listar e revogar. */
+export const connectorApi = {
+  status: (signal?: AbortSignal) => read<ConnectorStatusDto>('/connector', signal),
+  authorize: (input: ConnectorAuthorization) =>
+    mutate<{ redirectTo: string }>('/connector/authorizations', input),
+  revoke: (id: string) =>
+    remove<{ revoked: boolean }>(`/connector/grants/${encodeURIComponent(id)}`, {}),
+};
 
 /** Metas do período, revisão escrita do mês, provas de resultado e visão do ano. */
 export const progressApi = {
