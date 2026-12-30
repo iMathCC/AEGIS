@@ -88,6 +88,8 @@ describe('Tracker de hábitos', () => {
       version: 2,
       auto: false,
     });
+    // O mínimo é texto livre: não entra na auditoria.
+    expect(await all("SELECT id FROM audit_log WHERE after_json LIKE '%10 páginas%'")).toEqual([]);
     const audit = await all<{ entity_type: string; action: string }>(
       "SELECT entity_type, action FROM audit_log WHERE entity_type LIKE 'habit%' ORDER BY id",
     );

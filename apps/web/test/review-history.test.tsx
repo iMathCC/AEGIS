@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ReviewPage } from '@/features/review/ReviewPage';
@@ -59,4 +59,20 @@ it('falha não é vazio, e tentar de novo consulta só o histórico', async () =
   expect(screen.queryByText(FAILED)).toBeNull();
   // Recarregar a revisão descartaria reflexões ainda não salvas.
   expect(api.calls(WEEK)).toHaveLength(1);
+});
+
+it('falha ao carregar mais avisa, mantém a lista e deixa tentar de novo', async () => {
+  api.on(LIST, { data: [saved], meta: { hasMore: true, nextCursor: 'c1' } });
+  open();
+  const more = await screen.findByRole('button', { name: 'Carregar mais' });
+  api.on(LIST, failure(503, 'INTERNAL'));
+  fireEvent.click(more);
+  expect(await screen.findByText(/Não foi possível carregar mais revisões/)).toBeTruthy();
+  expect(screen.getByRole('button', { name: /2026-12-14/ })).toBeTruthy();
+  api.on(LIST, { data: [{ ...saved, id: 'r2' }], meta: { hasMore: false } });
+  fireEvent.click(screen.getByRole('button', { name: 'Carregar mais' }));
+  await waitFor(() =>
+    expect(screen.getAllByRole('button', { name: /2026-12-14/ })).toHaveLength(2),
+  );
+  expect(screen.queryByText(/Não foi possível carregar mais revisões/)).toBeNull();
 });

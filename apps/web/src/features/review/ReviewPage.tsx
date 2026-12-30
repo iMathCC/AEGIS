@@ -369,6 +369,11 @@ export function ReviewPage({ timezone }: ReviewPageProps) {
             ))}
           </ul>
         )}
+        {review.historyMoreFailed && (
+          <p role="alert" className="mt-4 text-sm text-destructive">
+            Não foi possível carregar mais revisões. Tente de novo.
+          </p>
+        )}
         {review.history.hasMore && (
           <Button
             type="button"

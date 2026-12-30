@@ -29,6 +29,7 @@ export interface ReviewController {
   history: Page<WeeklyReviewDto>;
   historyStatus: 'loading' | 'ready' | 'error';
   historyLoadingMore: boolean;
+  historyMoreFailed: boolean;
   /** Só o histórico: recarregar a revisão descartaria reflexões ainda não salvas. */
   reloadHistory: () => void;
   selectWeek: (week: 'current' | 'previous') => void;
@@ -74,6 +75,7 @@ export function useReview(timezone: string): ReviewController {
   const [historyStatus, setHistoryStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [historyAttempt, setHistoryAttempt] = useState(0);
   const { loadingMore: historyLoadingMore, cancel, request } = useNextPage();
+  const [historyMoreFailed, setHistoryMoreFailed] = useState(false);
 
   const reload = useCallback(() => setAttempt((value) => value + 1), []);
   const reloadHistory = useCallback(() => setHistoryAttempt((value) => value + 1), []);
@@ -205,7 +207,7 @@ export function useReview(timezone: string): ReviewController {
   const loadHistoryMore = useCallback(() => {
     const cursor = history.nextCursor;
     if (!history.hasMore || cursor === undefined) return;
-    // Mantém a página atual em caso de falha.
+    setHistoryMoreFailed(false);
     request(
       (signal) => intelligenceApi.listSavedReviews({ limit: 25, cursor }, signal),
       (next) =>
@@ -214,6 +216,8 @@ export function useReview(timezone: string): ReviewController {
           nextCursor: next.nextCursor,
           hasMore: next.hasMore,
         })),
+      // A página atual continua na tela; só o aviso muda.
+      () => setHistoryMoreFailed(true),
     );
   }, [history.hasMore, history.nextCursor, request]);
 
@@ -231,6 +235,7 @@ export function useReview(timezone: string): ReviewController {
     history,
     historyStatus,
     historyLoadingMore,
+    historyMoreFailed,
     reloadHistory,
     selectWeek,
     selectSaved,

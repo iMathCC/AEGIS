@@ -21,6 +21,7 @@ const FREE_TEXT_KEYS = new Set([
   'description',
   'hypotheses',
   'justification',
+  'minimum',
   'name',
   'note',
   'notes',
