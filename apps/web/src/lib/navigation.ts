@@ -7,6 +7,7 @@ export type NavigationKey =
   | 'execution'
   | 'intelligence'
   | 'review'
+  | 'monthReview'
   | 'dailyReview'
   | 'observations'
   | 'strategy'
@@ -201,6 +202,14 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
         group: 'core',
         availability: 'available',
         description: 'Revisão determinística da semana, com reflexões opcionais e histórico.',
+      },
+      {
+        key: 'monthReview',
+        label: 'Revisão do mês',
+        path: '/revisao/mes',
+        group: 'core',
+        availability: 'available',
+        description: 'Tracker diário dos seus hábitos, nota do mês e faixa provável de fechamento.',
       },
       {
         key: 'dailyReview',
@@ -467,7 +476,7 @@ export const DESTINATIONS: readonly Destination[] = [
     path: '/revisar',
     iconKey: 'review',
     description: 'Como cheguei aqui: revisões, observações e histórico.',
-    keys: ['dailyReview', 'review', 'observations'],
+    keys: ['dailyReview', 'review', 'monthReview', 'observations'],
     hub: true,
   },
   {

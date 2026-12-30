@@ -54,6 +54,9 @@ export const EXPORT_TABLES = Object.freeze([
   'weekly_plan_items',
   'finance_budgets',
   'personal_records',
+  'habits',
+  'habit_rules',
+  'habit_logs',
 ] as const);
 
 /** Nunca exportadas: segredos, hashes de sessão/recuperação, credenciais e controle técnico. */

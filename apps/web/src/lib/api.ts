@@ -161,6 +161,11 @@ import {
   type PersonalRecordDto,
   type PersonalRecordKind,
   type HealthResponse,
+  type CreateHabitRequest,
+  type HabitsMonthDto,
+  type HabitsTodayDto,
+  type SaveHabitLogRequest,
+  type UpdateHabitRequest,
 } from '@personal-os/shared';
 import { keyForAttempt, settleAttempt } from './idempotency';
 
@@ -661,6 +666,41 @@ export const personalRecordsApi = {
       'Idempotency-Key': idempotencyKey,
       'If-Match': String(version),
     }),
+};
+
+/** Tracker diário: hábitos, resposta de cada dia e nota do mês. */
+export const habitsApi = {
+  today: (signal?: AbortSignal) => read<HabitsTodayDto>('/habits/today', signal),
+  month: (month: string, signal?: AbortSignal) =>
+    read<HabitsMonthDto>(`/habits?month=${encodeURIComponent(month)}`, signal),
+  create: (input: CreateHabitRequest, idempotencyKey: string) =>
+    mutate<{ id: string; version: number }>('/habits', input, {
+      'Idempotency-Key': idempotencyKey,
+    }),
+  update: (id: string, input: UpdateHabitRequest, idempotencyKey: string, version: number) =>
+    mutate<{ id: string; version: number }>(
+      `/habits/${encodeURIComponent(id)}`,
+      input,
+      { 'Idempotency-Key': idempotencyKey, 'If-Match': String(version) },
+      'PATCH',
+    ),
+  /** `version` é a do registro do dia; omita quando ainda não há resposta. */
+  log: (
+    id: string,
+    date: string,
+    input: SaveHabitLogRequest,
+    idempotencyKey: string,
+    version?: number,
+  ) =>
+    mutate<{ version: number }>(
+      `/habits/${encodeURIComponent(id)}/logs/${encodeURIComponent(date)}`,
+      input,
+      {
+        'Idempotency-Key': idempotencyKey,
+        ...(version === undefined ? {} : { 'If-Match': String(version) }),
+      },
+      'PUT',
+    ),
 };
 
 export const observationsApi = {

@@ -930,6 +930,8 @@ Token temporário para registro de nova passkey durante recuperação.
 
 `finance_budgets(id, category_id → finance_categories ON DELETE RESTRICT, effective_from AAAA-MM, limit_cents 0..10¹³, source_id, version, created/updated_operation_id, created_at, updated_at)` com unicidade `(category_id, effective_from)` (migration 0016, aditiva). É intenção do proprietário, não observação: fora da proveniência de `life`. Vale a partir de `effective_from` até haver linha mais recente; `limit_cents = 0` encerra. Meses encerrados não são alterados (o planejado fica como histórico). Incluída no backup lógico e na exportação pela UI.
 
+`habits(id, name ≤60, minimum ≤120, position, start_date, end_date, source_id, version, created/updated_operation_id, created_at, updated_at)`, `habit_rules(id, habit_id → habits ON DELETE RESTRICT, effective_from AAAA-MM, weight 1..5, rest_mask 0..126, created_at, updated_at)` com unicidade `(habit_id, effective_from)`, e `habit_logs(id, habit_id → habits ON DELETE RESTRICT, local_date, state done|missed|excused|cleared, source_id, version, created/updated_operation_id, created_at, updated_at)` com unicidade `(habit_id, local_date)` (migration 0019, aditiva, **ainda não aplicada em produção**). `rest_mask` usa o bit 0 para domingo e o 6 para sábado. Encerrar preenche `end_date`; `cleared` desfaz a resposta sem apagar a linha. Nota e projeção são derivadas, nunca gravadas. Incluídas no backup lógico e na exportação pela UI. Ver ADR-0027.
+
 ## 8. Campos de check-in (proposta a validar)
 
 Conforme Q-05 da [PRODUCT_SPEC](PRODUCT_SPEC.md), o check-in diário terá:

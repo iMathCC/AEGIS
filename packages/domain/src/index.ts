@@ -18,3 +18,4 @@ export * from './adaptation';
 export * from './observations';
 export * from './weekly-plan';
 export * from './finance-budget';
+export * from './habits';

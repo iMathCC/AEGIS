@@ -243,6 +243,9 @@ try {
       'recovery_code_rotations',
       'finance_budgets',
       'personal_records',
+      'habits',
+      'habit_rules',
+      'habit_logs',
     ].every((t) => tables(db).includes(t)),
   );
   check(
