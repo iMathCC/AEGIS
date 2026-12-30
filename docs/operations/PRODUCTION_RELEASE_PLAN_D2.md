@@ -375,3 +375,11 @@ Nenhuma etapa contrata serviço. Limites a observar no plano Free: D1 (leituras/
 - **Conector do Claude:** publicado, mas desligado (sem `CONNECTOR_ENABLED` na configuração de produção); `POST /api/connector/mcp` responde 404.
 - **Auditoria de dezembro:** foco da captura rápida, aviso quando "Carregar mais" falha e texto livre dos hábitos fora do log de auditoria.
 - Smoke: doze páginas 200 (com `/revisao/mes` e `/revisao/ano`), health 200 com `db: ok`, oito rotas protegidas 401 (com `habits/today`), bundle `index-C0IVD9vQ.js` igual ao build local. As telas novas foram verificadas em testes, não com a conta real em produção.
+
+### 6.50 Quadragésimo oitavo deploy: conector do Claude ligado (2026-12-30)
+
+- Commit `181a665` (PR #175; mesmo código do app do 6.49). **Versão: `ac3aea53-d465-4a56-a96d-dd3819fefac2`.** Rollback: `8b6d4b91-5a66-4dd8-ac81-c63639f8e9c9`, que volta com o conector desligado. Sem migration, sem mudança de dados, secrets, `RP_ID` ou `ORIGIN`.
+- **Configuração de produção, com autorização explícita do proprietário:** `CONNECTOR_ENABLED = "true"` e `run_worker_first = ["/api/*", "/.well-known/oauth-*"]`.
+- Conector: `/.well-known/oauth-protected-resource` (também com o sufixo `/api/connector/mcp`) e `/.well-known/oauth-authorization-server` 200 em JSON; `POST /api/connector/mcp` sem token 401 com `WWW-Authenticate`.
+- Smoke: mesmas doze páginas 200 e oito rotas protegidas 401 do 6.49, health 200 com `db: ok`, bundle `index-C0IVD9vQ.js` igual ao build local.
+- Não testado: autorização com passkey e uso das ferramentas a partir do claude.ai.
