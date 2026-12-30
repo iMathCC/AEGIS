@@ -64,6 +64,12 @@ const paths: Record<IconName, ReactNode> = {
       <path d="M8 3v4M16 3v4M3 9h18M8 13h3M8 17h6" />
     </>
   ),
+  yearReview: (
+    <>
+      <path d="M4 20V4M4 20h16" />
+      <path d="m7 15 4-4 3 2 5-6" />
+    </>
+  ),
   monthReview: (
     <>
       <rect x="3" y="4" width="18" height="17" rx="2" />

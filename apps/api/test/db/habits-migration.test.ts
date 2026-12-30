@@ -1,7 +1,7 @@
 import seedSql from '../../../../packages/db/src/seed.sql?raw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  applyCurrentSchema,
+  applyHabitsSchema,
   applyHabitsMigration,
   applySessionBrowserSchema,
   executeSql,
@@ -28,7 +28,7 @@ describe('migração 0019 — hábitos', () => {
   });
 
   it('instala tabelas, índices únicos e restrições', async () => {
-    await applyCurrentSchema();
+    await applyHabitsSchema();
     await executeSql(seedSql);
     expect(await tableNames()).toEqual(
       expect.arrayContaining(['habits', 'habit_rules', 'habit_logs']),

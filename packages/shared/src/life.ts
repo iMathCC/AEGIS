@@ -289,6 +289,7 @@ export const readingMaterialDtoSchema = z.object({
   kind: z.enum(['book', 'article', 'material']),
   status: z.enum(['planned', 'reading', 'finished', 'paused']),
   totalPages: z.number().int().min(1).max(20_000).nullable(),
+  finishedOn: localDate.nullable(),
   goalId: identifier.nullable(),
   courseId: identifier.nullable(),
 });
@@ -300,6 +301,7 @@ export const createReadingMaterialSchema = z
     kind: z.enum(['book', 'article', 'material']).optional(),
     status: z.enum(['planned', 'reading', 'finished', 'paused']).optional(),
     totalPages: z.number().int().min(1).max(20_000).nullable().optional(),
+    finishedOn: localDate.nullable().optional(),
     goalId: identifier.nullable().optional(),
     courseId: identifier.nullable().optional(),
     externalId: identifier.nullable().optional(),

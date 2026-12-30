@@ -13,6 +13,25 @@ export const DAY_LABEL: Record<HabitDayStateDto, string> = {
 
 export const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'] as const;
 
+export const MONTH_NAMES = [
+  'jan',
+  'fev',
+  'mar',
+  'abr',
+  'mai',
+  'jun',
+  'jul',
+  'ago',
+  'set',
+  'out',
+  'nov',
+  'dez',
+] as const;
+
+export function formatNumber(value: number): string {
+  return value.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+}
+
 export function formatScore(value: number | null): string {
   return value === null
     ? '—'

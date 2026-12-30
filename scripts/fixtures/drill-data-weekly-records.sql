@@ -73,3 +73,17 @@ VALUES (
   '2026-11-02',
   'done'
 );
+
+INSERT INTO period_targets (id, period, kind, ref, target, original_target)
+VALUES ('01f70000-0000-7000-8000-000000000050', '2026-11', 'training', 'lower', 8, 8);
+
+INSERT INTO month_reviews (month, worked, change_text)
+VALUES ('2026-11', 'Texto fictício', 'Mudança fictícia');
+
+INSERT INTO habit_evidence (id, habit_id, local_date, content)
+VALUES (
+  '01f70000-0000-7000-8000-000000000051',
+  '01f70000-0000-7000-8000-000000000040',
+  '2026-11-20',
+  'Resultado fictício'
+);

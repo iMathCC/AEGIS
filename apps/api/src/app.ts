@@ -22,6 +22,7 @@ import { healthRoutes } from './modules/health/routes';
 import { intelligenceRoutes } from './modules/intelligence/routes';
 import { lifeRoutes } from './modules/life/routes';
 import { planningRoutes } from './modules/planning/routes';
+import { progressRoutes } from './modules/progress/routes';
 import { projectsRoutes } from './modules/projects/routes';
 import { studiesRoutes } from './modules/studies/routes';
 import { financeBudgetRoutes } from './modules/finance-budgets/routes';
@@ -73,6 +74,7 @@ function createApp() {
   app.route('/api/v1/finance-budgets', financeBudgetRoutes);
   app.route('/api/v1/personal-records', personalRecordRoutes);
   app.route('/api/v1/habits', habitRoutes);
+  app.route('/api/v1/progress', progressRoutes);
 
   app.notFound((c) => {
     return c.json(

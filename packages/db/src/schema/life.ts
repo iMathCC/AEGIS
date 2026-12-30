@@ -337,6 +337,8 @@ export const readingMaterials = sqliteTable(
       .notNull()
       .default('planned'),
     totalPages: integer('total_pages'),
+    /** Dia da conclusão; nulo em livros concluídos antes da migration 0020. */
+    finishedOn: text('finished_on'),
     goalId: text('goal_id'),
     courseId: text('course_id'),
     ...provenanceColumns(),

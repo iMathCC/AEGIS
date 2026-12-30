@@ -141,6 +141,13 @@
       "when": 1798631892441,
       "tag": "0019_clumsy_mandroid",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1798635500006,
+      "tag": "0020_metas_e_ano",
+      "breakpoints": true
     }
   ]
 }

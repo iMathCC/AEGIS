@@ -24,6 +24,7 @@ Cada ADR registra uma decisão estrutural, o contexto, as alternativas e as cons
 | [0024](0024-observacoes-pessoais-e-evidencias.md) | Observações pessoais, fatos, inferências e evidências | Aceito |
 | [0026](0026-plano-semanal.md) | Plano semanal de prioridades | Aceito |
 | [0027](0027-tracker-de-habitos.md) | Tracker diário de hábitos e nota do mês | Aceito |
+| [0028](0028-metas-e-visao-do-ano.md) | Metas do período, marcação automática e visão do ano | Aceito |
 
 Os números 0015 a 0022 e 0025 não têm arquivo neste repositório.
 

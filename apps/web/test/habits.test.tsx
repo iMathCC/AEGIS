@@ -1,6 +1,13 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import type { HabitDayStateDto, HabitMonthItemDto, HabitsMonthDto } from '@personal-os/shared';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type {
+  HabitDayStateDto,
+  HabitMonthItemDto,
+  HabitsMonthDto,
+  ProgressMonthDto,
+  ProgressYearDto,
+  TargetDto,
+} from '@personal-os/shared';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -11,15 +18,21 @@ import {
   shiftMonth,
 } from '@/features/habits/format';
 import { HabitsMonthPage } from '@/features/habits/HabitsMonthPage';
+import { ReviewYearPage } from '@/features/habits/ReviewYearPage';
 import { HabitsToday } from '@/features/habits/HabitsToday';
 import { failure, fakeApi } from './support/fake-api';
 
 const TODAY = '2027-03-18';
-const item = (state: HabitDayStateDto, date = TODAY, version: number | null = null) => ({
+const item = (
+  state: HabitDayStateDto,
+  date = TODAY,
+  version: number | null = null,
+  auto = false,
+) => ({
   id: 'h1',
   name: 'Inglês',
   minimum: '10 minutos',
-  day: { date, state, version },
+  day: { date, state, version, auto },
 });
 
 function habit(states: Record<number, HabitDayStateDto> = {}): HabitMonthItemDto {
@@ -27,6 +40,7 @@ function habit(states: Record<number, HabitDayStateDto> = {}): HabitMonthItemDto
     date: `2027-03-${String(i + 1).padStart(2, '0')}`,
     state: states[i + 1] ?? (i + 1 > 18 ? 'upcoming' : 'done'),
     version: i + 1 > 18 ? null : 1,
+    auto: false,
   }));
   return {
     id: 'h1',
@@ -36,6 +50,7 @@ function habit(states: Record<number, HabitDayStateDto> = {}): HabitMonthItemDto
     restDays: [0],
     version: 3,
     endDate: null,
+    auto: null,
     done: 14,
     missed: 2,
     score: 8.8,
@@ -57,9 +72,40 @@ const month = (over: Partial<HabitsMonthDto> = {}): HabitsMonthDto => ({
   ...over,
 });
 
+const target = (over: Partial<TargetDto>): TargetDto => ({
+  kind: 'training',
+  period: '2027-03',
+  ref: 'lower',
+  label: 'Lower',
+  target: 8,
+  changedFrom: null,
+  version: 1,
+  value: 5,
+  projected: 8.6,
+  status: 'on',
+  remaining: 3,
+  daysLeft: 14,
+  ...over,
+});
+const progress = (over: Partial<ProgressMonthDto> = {}): ProgressMonthDto => ({
+  algorithm: 'progress-v1',
+  month: '2027-03',
+  today: TODAY,
+  targets: [],
+  books: { quarter: '2027-T1', finished: 0, partial: 0, target: null, pagesPerWeek: null },
+  review: null,
+  previousChange: null,
+  evidence: [],
+  limitations: [],
+  ...over,
+});
+
 let api: ReturnType<typeof fakeApi>;
 beforeEach(() => {
-  api = fakeApi({});
+  api = fakeApi({
+    'GET /progress/month': (call) => ({ data: progress({ month: call.query.month ?? '' }) }),
+    'GET /studies/courses': { data: [{ id: 'c1', title: 'Inglês', status: 'active' }] },
+  });
   vi.useFakeTimers({ toFake: ['Date'], now: new Date(`${TODAY}T12:00:00Z`) });
 });
 afterEach(() => {
@@ -147,6 +193,189 @@ describe('Mínimos do dia', () => {
   });
 });
 
+it('hábito marcado por outro registro não oferece botão', async () => {
+  api.on('GET /habits/today', {
+    data: { today: TODAY, habits: [item('done', TODAY, null, true)], pending: [] },
+  });
+  page(<HabitsToday today={TODAY} />);
+  expect(await screen.findByText('Marcado pelo registro de hoje')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /Inglês/ })).toBeNull();
+});
+
+describe('Metas do mês', () => {
+  beforeEach(() => api.on('GET /habits', { data: month() }));
+
+  it('mostra primeiro o que está em risco, com o que falta e a meta original', async () => {
+    api.on('GET /progress/month', {
+      data: progress({
+        previousChange: 'Falar inglês em semana de prova',
+        targets: [
+          target({}),
+          target({
+            kind: 'study',
+            ref: '',
+            label: 'Estudo',
+            target: 2400,
+            changedFrom: 3000,
+            value: 1200,
+            projected: 2066,
+            status: 'below',
+            remaining: 1200,
+          }),
+          target({ ref: 'upper', label: 'Upper', remaining: 20, status: 'below', target: 25 }),
+        ],
+        books: {
+          quarter: '2027-T1',
+          finished: 6,
+          partial: 0.6,
+          target: target({ kind: 'books', ref: '', target: 8, value: 6, status: 'near' }),
+          pagesPerWeek: 230,
+        },
+      }),
+    });
+    page(<HabitsMonthPage timezone="UTC" />);
+    const card = (await screen.findByRole('heading', { name: 'Metas do mês' })).parentElement;
+    const rows = [...(card?.querySelectorAll('li') ?? [])].map((row) => row.textContent);
+    expect(rows[0]).toContain('20 h de 40 h (a meta era 50 h)');
+    expect(rows[0]).toContain('1 h 26 min por dia nos 14 dias');
+    expect(rows[1]).toContain('não dá mais para fechar');
+    expect(rows[2]).toContain('Vai atingir');
+    expect(screen.getByText('Falar inglês em semana de prova')).toBeTruthy();
+    expect(screen.getByText(/6 concluídos de 8, mais 0,6 em andamento/)).toBeTruthy();
+    expect(screen.getByText(/cerca de 230 páginas por semana/)).toBeTruthy();
+  });
+
+  it('define meta em horas, altera com a versão e retira', async () => {
+    api.on('PUT /progress/targets', { data: { version: 1 } });
+    page(<HabitsMonthPage timezone="UTC" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Configurar hábitos e metas' }));
+    await screen.findByRole('option', { name: 'Estudo: Inglês' });
+    fireEvent.change(screen.getByLabelText('Meta de'), { target: { value: 'study:c1' } });
+    fireEvent.change(screen.getByLabelText('Horas no mês'), { target: { value: '10' } });
+    api.on('GET /progress/month', { data: progress({ targets: [target({ version: 4 })] }) });
+    fireEvent.click(screen.getByRole('button', { name: 'Definir meta' }));
+    await waitFor(() => expect(api.calls('PUT /progress/targets')).toHaveLength(1));
+    expect(api.calls('PUT /progress/targets')[0]?.body).toEqual({
+      kind: 'study',
+      period: '2027-03',
+      ref: 'c1',
+      target: 600,
+    });
+    fireEvent.change(screen.getByLabelText('Meta de'), { target: { value: 'training:lower' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Retirar meta' }));
+    await waitFor(() => expect(api.calls('PUT /progress/targets')).toHaveLength(2));
+    const removed = api.calls('PUT /progress/targets')[1];
+    expect(removed?.body).toMatchObject({ kind: 'training', ref: 'lower', target: 0 });
+    expect(removed?.headers['if-match']).toBe('4');
+  });
+
+  it('registra prova de resultado, remove e salva a revisão', async () => {
+    const evidence = [
+      { id: 'e1', habitId: 'h1', habitName: 'Inglês', date: TODAY, text: 'B2', version: 2 },
+    ];
+    api.on('GET /progress/month', { data: progress({ evidence }) });
+    api.on('POST /progress/evidence', { status: 201, data: { id: 'e2' } });
+    api.on('DELETE /progress/evidence/e1', { data: { archived: true } });
+    api.on('PUT /progress/reviews/2027-03', { status: 201, data: { version: 1 } });
+    page(<HabitsMonthPage timezone="UTC" />);
+    fireEvent.change(await screen.findByLabelText('Resultado'), { target: { value: 'Nota 8,5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar resultado' }));
+    await waitFor(() =>
+      expect(api.calls('POST /progress/evidence')[0]?.body).toEqual({
+        habitId: 'h1',
+        date: TODAY,
+        text: 'Nota 8,5',
+      }),
+    );
+    const remove = screen.getByRole('button', { name: 'Remover: B2' }) as HTMLButtonElement;
+    await waitFor(() => expect(remove.disabled).toBe(false));
+    fireEvent.click(remove);
+    await waitFor(() => expect(api.calls('DELETE /progress/evidence/e1')).toHaveLength(1));
+    fireEvent.change(screen.getByLabelText('O que funcionou'), { target: { value: 'Rotina' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar revisão' }));
+    expect(await screen.findByText('Revisão salva.')).toBeTruthy();
+  });
+
+  it('falha das metas não esconde o tracker', async () => {
+    api.on('GET /progress/month', failure(503, 'INTERNAL'));
+    page(<HabitsMonthPage timezone="UTC" />);
+    expect(await screen.findByText('Metas indisponíveis')).toBeTruthy();
+    expect(await screen.findByText('Tracker diário')).toBeTruthy();
+  });
+
+  it('liga o hábito a uma matéria', async () => {
+    api.on('PATCH /habits/h1', { data: { id: 'h1', version: 4 } });
+    page(<HabitsMonthPage timezone="UTC" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Configurar hábitos e metas' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Editar Inglês' }));
+    const form = within(screen.getByRole('form', { name: 'Editar Inglês' }));
+    fireEvent.change(form.getByLabelText('Marcar sozinho com'), { target: { value: 'study' } });
+    await form.findByRole('option', { name: 'Inglês' });
+    fireEvent.change(form.getByLabelText('Matéria'), { target: { value: 'c1' } });
+    fireEvent.change(form.getByLabelText('Minutos no dia'), { target: { value: '10' } });
+    fireEvent.click(form.getByRole('button', { name: 'Salvar' }));
+    await waitFor(() =>
+      expect(api.calls('PATCH /habits/h1')[0]?.body).toMatchObject({
+        auto: { kind: 'study', ref: 'c1', minutes: 10 },
+      }),
+    );
+  });
+});
+
+describe('Revisão do ano', () => {
+  const year = (over: Partial<ProgressYearDto> = {}): ProgressYearDto => ({
+    algorithm: 'progress-v1',
+    year: '2027',
+    today: TODAY,
+    months: Array.from({ length: 12 }, (_, i) => ({
+      month: `2027-${String(i + 1).padStart(2, '0')}`,
+      score: i < 3 ? 9 - i / 2 : null,
+      final: i < 2,
+    })),
+    habits: [{ id: 'h1', name: 'Inglês', done: 60, due: 75, minutes: 1440, evidence: null }],
+    books: {
+      finished: [4, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      partial: 0.6,
+      quarters: [1, 2, 3, 4].map((n) => ({ quarter: `2027-T${n}`, target: 0, version: null })),
+      previousYear: 24,
+      projected: 28.9,
+    },
+    limitations: ['Limite.'],
+    ...over,
+  });
+
+  it('mostra esforço sem prova, notas abertas e projeção', async () => {
+    api.on('GET /progress/year', { data: year() });
+    page(<ReviewYearPage timezone="UTC" />);
+    expect(await screen.findByText('60 de 75 dias (80%), 24 h')).toBeTruthy();
+    expect(screen.getByText('Nenhuma prova registrada')).toBeTruthy();
+    expect(screen.getByText('8,0*')).toBeTruthy();
+    expect(screen.getByText(/cerca de 29\. No ano anterior foram 24/)).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'Livros concluídos em 2027: 6.' })).toBeTruthy();
+  });
+
+  it('divide a meta do ano e grava só o que mudou', async () => {
+    api.on('GET /progress/year', { data: year() });
+    api.on('PUT /progress/targets', { data: { version: 1 } });
+    page(<ReviewYearPage timezone="UTC" />);
+    fireEvent.change(await screen.findByLabelText('Meta do ano'), { target: { value: '30' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Dividir por trimestre' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar cotas' }));
+    await waitFor(() => expect(api.calls('PUT /progress/targets')).toHaveLength(4));
+    const sent = api.calls('PUT /progress/targets').map((call) => call.body as { target: number });
+    expect(sent.map((body) => body.target)).toEqual([8, 7, 7, 8]);
+  });
+
+  it('ano passado não oferece plano', async () => {
+    api.on('GET /progress/year', (call) => ({ data: year({ year: call.query.year ?? '' }) }));
+    page(<ReviewYearPage timezone="UTC" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Ano anterior' }));
+    expect(await screen.findByRole('heading', { name: '2026' })).toBeTruthy();
+    await screen.findByText('Livros no ano');
+    expect(screen.queryByText('Plano de livros')).toBeNull();
+  });
+});
+
 describe('Revisão do mês', () => {
   it('mostra faixa, teto, grade descrita e corrige um dia', async () => {
     api.on('GET /habits', { data: month() });
@@ -190,6 +419,7 @@ describe('Revisão do mês', () => {
       minimum: '',
       weight: 2,
       restDays: [0],
+      auto: null,
       startDate: '2027-04-01',
     });
   });
@@ -199,6 +429,7 @@ describe('Revisão do mês', () => {
     api.on('PATCH /habits/h1', { data: { id: 'h1', version: 4 } });
     page(<HabitsMonthPage timezone="UTC" />);
     expect(await screen.findByText('Nota até agora')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Configurar hábitos e metas' }));
     fireEvent.click(screen.getByRole('button', { name: 'Editar Inglês' }));
     fireEvent.click(screen.getByRole('button', { name: 'Encerrar hábito' }));
     expect(api.calls('PATCH /habits/h1')).toHaveLength(0);

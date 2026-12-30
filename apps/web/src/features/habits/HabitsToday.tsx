@@ -122,23 +122,33 @@ function TodayRow({
   readonly onAnswer: (item: HabitTodayItemDto, state: SaveHabitLogRequest['state']) => void;
 }) {
   const done = item.day.state === 'done';
-  const note = item.day.state === 'open' || done ? item.minimum : DAY_LABEL[item.day.state];
+  const note = item.day.auto
+    ? 'Marcado pelo registro de hoje'
+    : item.day.state === 'open' || done
+      ? item.minimum
+      : DAY_LABEL[item.day.state];
   return (
     <li className="flex items-center justify-between gap-3 py-2">
       <span className="min-w-0">
         <span className="block text-sm font-medium break-words">{item.name}</span>
         {note !== '' && <span className="block text-xs text-muted-foreground">{note}</span>}
       </span>
-      <Button
-        type="button"
-        variant={done ? 'default' : 'outline'}
-        className="w-24 shrink-0"
-        disabled={busy}
-        aria-label={done ? `Feito: ${item.name}. Desfazer` : `Marcar ${item.name}`}
-        onClick={() => onAnswer(item, done ? 'cleared' : 'done')}
-      >
-        {done ? 'Feito' : 'Marcar'}
-      </Button>
+      {item.day.auto ? (
+        <span className="inline-flex min-h-11 w-24 shrink-0 items-center justify-center text-sm font-medium text-success">
+          Feito
+        </span>
+      ) : (
+        <Button
+          type="button"
+          variant={done ? 'default' : 'outline'}
+          className="w-24 shrink-0"
+          disabled={busy}
+          aria-label={done ? `Feito: ${item.name}. Desfazer` : `Marcar ${item.name}`}
+          onClick={() => onAnswer(item, done ? 'cleared' : 'done')}
+        >
+          {done ? 'Feito' : 'Marcar'}
+        </Button>
+      )}
     </li>
   );
 }

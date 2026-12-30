@@ -3,9 +3,10 @@ import { NavLink } from 'react-router';
 const TABS = [
   { to: '/revisao', label: 'Semana' },
   { to: '/revisao/mes', label: 'Mês' },
+  { to: '/revisao/ano', label: 'Ano' },
 ] as const;
 
-/** Alterna entre as revisões da semana e do mês. */
+/** Alterna entre as revisões da semana, do mês e do ano. */
 export function ReviewTabs() {
   return (
     <nav aria-label="Período da revisão" className="flex gap-2">

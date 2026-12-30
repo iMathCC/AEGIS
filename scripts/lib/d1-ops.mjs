@@ -66,6 +66,9 @@ export const BACKUP_TABLES = Object.freeze([
   'habits',
   'habit_rules',
   'habit_logs',
+  'period_targets',
+  'month_reviews',
+  'habit_evidence',
 ]);
 
 export const EXCLUDED_TABLES = Object.freeze([
@@ -85,7 +88,14 @@ const MANAGED_TABLES = Object.freeze(['d1_migrations']);
  * Tabelas criadas por migration ainda não aplicada em produção; hoje, nenhuma. Só com
  * --pre-migration o backup tolera a ausência delas (e de nenhuma outra).
  */
-export const PENDING_TABLES = Object.freeze(['habits', 'habit_rules', 'habit_logs']);
+export const PENDING_TABLES = Object.freeze([
+  'period_targets',
+  'month_reviews',
+  'habit_evidence',
+  'habits',
+  'habit_rules',
+  'habit_logs',
+]);
 
 /**
  * Tabelas a restaurar. Um backup comum precisa ter todas; um feito antes de uma migration pode não

@@ -78,11 +78,16 @@ describe('Tracker de hábitos', () => {
 
     expect((await log(id, today, 'done')).status).toBe(201);
     view = await current();
-    expect(view.habits[0]?.day).toEqual({ date: today, state: 'done', version: 1 });
+    expect(view.habits[0]?.day).toEqual({ date: today, state: 'done', version: 1, auto: false });
     expect((await month()).score).toBe(10);
 
     expect((await log(id, today, 'cleared', 1)).status).toBe(200);
-    expect((await current()).habits[0]?.day).toEqual({ date: today, state: 'open', version: 2 });
+    expect((await current()).habits[0]?.day).toEqual({
+      date: today,
+      state: 'open',
+      version: 2,
+      auto: false,
+    });
     const audit = await all<{ entity_type: string; action: string }>(
       "SELECT entity_type, action FROM audit_log WHERE entity_type LIKE 'habit%' ORDER BY id",
     );

@@ -80,6 +80,15 @@ const CONTRACT: Record<string, Row[]> = {
     ['save', ['goal', ID, B, KEY, V], `PUT /personal-records/goal/${E}`],
     ['archive', ['goal', ID, KEY, V], `DELETE /personal-records/goal/${E}`],
   ],
+  progressApi: [
+    ['month', ['2026-01'], 'GET /progress/month?month=2026-01'],
+    ['year', ['2026'], 'GET /progress/year?year=2026'],
+    ['saveTarget', [B, KEY, V], 'PUT /progress/targets'],
+    ['saveTarget', [B, KEY], 'PUT /progress/targets'],
+    ['saveReview', ['2026-01', B, KEY, V], 'PUT /progress/reviews/2026-01'],
+    ['addEvidence', [B, KEY], 'POST /progress/evidence'],
+    ['removeEvidence', [ID, KEY, V], `DELETE /progress/evidence/${E}`],
+  ],
   habitsApi: [
     ['today', [], 'GET /habits/today'],
     ['month', ['2026-01'], 'GET /habits?month=2026-01'],

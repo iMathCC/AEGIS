@@ -59,19 +59,35 @@ export function habitRuleFor<T extends HabitRule>(
   return sorted.filter((rule) => rule.effectiveFrom <= month).at(-1) ?? sorted[0];
 }
 
+/** Datas de referência calculadas uma vez: o ano inteiro são milhares de dias por consulta. */
+export interface HabitClock {
+  readonly today: string;
+  readonly pendingFrom: string;
+}
+
+export function habitClock(today: string): HabitClock {
+  return { today, pendingFrom: addLocalDays(today, -HABIT_PENDING_DAYS) };
+}
+
+export function weekdayOf(date: string): number {
+  return new Date(`${date}T00:00:00.000Z`).getUTCDay();
+}
+
+/** `log` é a resposta do dia, manual ou automática; ela vale mais que a folga fixa. */
 export function habitDayState(
   date: string,
-  today: string,
+  weekday: number,
+  clock: HabitClock,
   span: HabitSpan,
   restDays: readonly number[],
   log: HabitLogState | undefined,
 ): HabitDayState {
   if (date < span.startDate || (span.endDate !== null && date > span.endDate)) return 'inactive';
   if (log !== undefined) return log;
-  if (restDays.includes(new Date(`${date}T00:00:00.000Z`).getUTCDay())) return 'rest';
-  if (date > today) return 'upcoming';
-  if (date === today) return 'open';
-  return addLocalDays(date, HABIT_PENDING_DAYS) >= today ? 'pending' : 'missed';
+  if (restDays.includes(weekday)) return 'rest';
+  if (date > clock.today) return 'upcoming';
+  if (date === clock.today) return 'open';
+  return date >= clock.pendingFrom ? 'pending' : 'missed';
 }
 
 export interface HabitTally {

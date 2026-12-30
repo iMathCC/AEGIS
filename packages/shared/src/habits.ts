@@ -20,6 +20,22 @@ const restDays = z
   .max(6)
   .refine((days) => new Set(days).size === days.length, 'Dias repetidos.');
 
+/**
+ * Marcação automática a partir de outro registro. `study`: minutos no dia, de um curso (`ref`) ou
+ * de todo o estudo sem hábito próprio. `training`: qualquer sessão no dia.
+ */
+export const habitAutoSchema = z.discriminatedUnion('kind', [
+  z
+    .object({
+      kind: z.literal('study'),
+      ref: z.uuid().nullable(),
+      minutes: z.number().int().min(1).max(1440),
+    })
+    .strict(),
+  z.object({ kind: z.literal('training') }).strict(),
+]);
+export type HabitAuto = z.infer<typeof habitAutoSchema>;
+
 export const habitsMonthQuerySchema = z.object({ month }).strict();
 export const habitLogParamsSchema = z.object({ id: z.uuid(), date: localDate }).strict();
 
@@ -31,9 +47,12 @@ export const createHabitRequestSchema = z
     restDays: restDays.default([]),
     /** Primeiro dia que conta; padrão: hoje no fuso da conta. */
     startDate: localDate.optional(),
+    auto: habitAutoSchema.nullable().default(null),
   })
   .strict();
 export type CreateHabitRequest = z.infer<typeof createHabitRequestSchema>;
+/** Corpo aceito pela API, com os campos que têm valor padrão opcionais. */
+export type CreateHabitInput = z.input<typeof createHabitRequestSchema>;
 
 export const updateHabitRequestSchema = z
   .object({
@@ -41,6 +60,7 @@ export const updateHabitRequestSchema = z
     minimum: minimum.optional(),
     weight: weight.optional(),
     restDays: restDays.optional(),
+    auto: habitAutoSchema.nullable().optional(),
     /** Encerra o hábito hoje; o histórico permanece. */
     archive: z.literal(true).optional(),
   })
@@ -71,6 +91,8 @@ const dayDto = z.object({
   state: habitDayStateSchema,
   /** Versão do registro do dia, para `If-Match`; nula quando ainda não há registro. */
   version: z.number().int().positive().nullable(),
+  /** Feito por outro registro (estudo ou treino), sem resposta manual. */
+  auto: z.boolean(),
 });
 export type HabitDayDto = z.infer<typeof dayDto>;
 
@@ -82,6 +104,7 @@ export const habitMonthItemSchema = z.object({
   restDays: z.array(z.number().int()),
   version: z.number().int().positive(),
   endDate: localDate.nullable(),
+  auto: habitAutoSchema.nullable(),
   done: z.number().int().nonnegative(),
   missed: z.number().int().nonnegative(),
   score: z.number().min(0).max(10).nullable(),

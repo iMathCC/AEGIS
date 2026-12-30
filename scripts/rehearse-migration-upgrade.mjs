@@ -246,6 +246,9 @@ try {
       'habits',
       'habit_rules',
       'habit_logs',
+      'period_targets',
+      'month_reviews',
+      'habit_evidence',
     ].every((t) => tables(db).includes(t)),
   );
   check(
