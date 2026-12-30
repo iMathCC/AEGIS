@@ -631,6 +631,11 @@ Export retorna `Content-Disposition` e checksum no header `X-Content-SHA256`.
 | PUT | `/progress/reviews/:month` | `{ worked, hindered, change }`. `Idempotency-Key`; `If-Match` quando existe. `400` para mês futuro |
 | POST | `/progress/evidence` | `{ habitId, date, text }`. `Idempotency-Key`. `400` para data futura |
 | DELETE | `/progress/evidence/:id` | Arquiva a prova. `Idempotency-Key` e `If-Match` |
+| GET | `/connector` | Conector do Claude: `enabled`, `url` e autorizações ativas |
+| POST | `/connector/authorizations` | Autoriza o Claude (pedido OAuth + `allowWrite`) e devolve `redirectTo`. Exige passkey nos últimos 10 min. `404` com o conector desligado |
+| DELETE | `/connector/grants/:id` | Revoga na hora |
+
+Fora de `/api/v1`, usadas pelo servidor do Claude e nunca por cookie: `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, `POST /api/connector/oauth/register`, `POST /api/connector/oauth/token` e `POST /api/connector/mcp`. Respondem `404` sem `CONNECTOR_ENABLED = "true"`. Ver ADR-0029.
 | POST | `/life/imports/preview` e `/life/imports` | Importação CSV ou JSON de registros de vida. Valores em dinheiro só em colunas que dizem centavos (`amount_cents` ou `valor_centavos`, inteiro); colunas que não dizem a unidade (`amount`, `initial_balance`, `duracao`, `distancia`) e campos desconhecidos são recusados (400), em CSV e JSON. Em `health_observations`, a coluna `unit` (ou `unidade`) é obrigatória e precisa ser igual à da métrica. Números são inteiros, sem separador. Linha com conta ou métrica inexistente ou arquivada volta como inválida. |
 | DELETE | `/life/<domínio>/:id` | Arquiva o registro (`status = archived`, versão +1, auditoria `delete`): sai das listagens e resumos, permanece no banco e no histórico. Exige `Idempotency-Key` e `If-Match`. `409` para versão divergente, registro inativo ou conta com lançamentos/patrimônio ativos |
 

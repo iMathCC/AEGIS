@@ -26,7 +26,7 @@ Navegador / PWA  --HTTPS-->  workers.dev (rota gratuita do Worker "personal-os")
 - `apps/api/wrangler.toml` é o **modelo** com placeholders. `npm run deploy:prepare` gera a config efetiva
   (modo `0600`, gitignored) e `npm run deploy:check` valida placeholders, bindings, assets e observabilidade.
 - Assets: `directory = "../web/dist"`, `not_found_handling = "single-page-application"` e
-  `run_worker_first = ["/api/*"]`. A API passa primeiro pelo Worker; deep links caem no `index.html`.
+  `run_worker_first = ["/api/*", "/.well-known/oauth-*"]`. A API passa primeiro pelo Worker; deep links caem no `index.html`.
 - Segurança: CSP e headers rígidos permanecem; respostas de API usam `Cache-Control: no-store, no-cache,
   must-revalidate`; a PWA precacheia somente o shell. Cookie de sessão `__Host-pos_session` com `Secure`, `HttpOnly`
   e `SameSite` apropriado; toda mutação exige sessão + CSRF.

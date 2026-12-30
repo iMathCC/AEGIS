@@ -249,6 +249,8 @@ try {
       'period_targets',
       'month_reviews',
       'habit_evidence',
+      'connector_grants',
+      'connector_tokens',
     ].every((t) => tables(db).includes(t)),
   );
   check(

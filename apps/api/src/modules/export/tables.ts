@@ -73,6 +73,8 @@ export const EXPORT_EXCLUDED_TABLES = Object.freeze([
   'recovery_code_rotations',
   'recovery_codes',
   'recovery_tokens',
+  'connector_grants',
+  'connector_tokens',
   'sessions',
   'd1_migrations',
 ] as const);

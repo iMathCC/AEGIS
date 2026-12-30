@@ -79,6 +79,8 @@ export const EXCLUDED_TABLES = Object.freeze([
   'recovery_codes',
   'recovery_tokens',
   'sessions',
+  'connector_grants',
+  'connector_tokens',
 ]);
 
 /** Tabela de controle criada pelo Wrangler; não é dado de domínio nem segredo. */
@@ -95,6 +97,8 @@ export const PENDING_TABLES = Object.freeze([
   'habits',
   'habit_rules',
   'habit_logs',
+  'connector_grants',
+  'connector_tokens',
 ]);
 
 /**

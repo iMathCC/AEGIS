@@ -38,7 +38,7 @@ npm run deploy:check
 npx wrangler deploy --config apps/api/wrangler.production.toml --dry-run
 ```
 
-Validações: placeholders ausentes, RP_ID/ORIGIN válidos e coerentes, UUID D1 válido, sem DB_TEST, bindings DB/ASSETS, SPA fallback, `/api/*` run_worker_first, secrets required, `redact_query_string=true`, HSTS em `apps/web/dist/_headers`, `preview_urls=false`.
+Validações: placeholders ausentes, RP_ID/ORIGIN válidos e coerentes, UUID D1 válido, sem DB_TEST, bindings DB/ASSETS, SPA fallback, `/api/*` run_worker_first (e `/.well-known/oauth-*`, se `CONNECTOR_ENABLED = "true"`), secrets required, `redact_query_string=true`, HSTS em `apps/web/dist/_headers`, `preview_urls=false`.
 
 ## Valores que dependem do usuário/conta
 - Subdomínio/hostname definitivo `workers.dev` ou domínio aprovado.

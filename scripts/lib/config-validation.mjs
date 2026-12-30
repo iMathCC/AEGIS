@@ -94,8 +94,15 @@ export function checkRenderedConfig(text) {
   if (!/not_found_handling\s*=\s*"single-page-application"/.test(text)) {
     errors.push('Fallback SPA de assets não configurado.');
   }
-  if (!/run_worker_first\s*=\s*\["\/api\/\*"\]/.test(text)) {
+  const workerFirst = /run_worker_first\s*=\s*\[([^\]]*)\]/.exec(text)?.[1] ?? '';
+  if (!workerFirst.includes('"/api/*"')) {
     errors.push('Rotas /api/* não estão priorizadas para o Worker.');
+  }
+  if (
+    /^\s*CONNECTOR_ENABLED\s*=\s*"true"/m.test(text) &&
+    !workerFirst.includes('"/.well-known/oauth-*"')
+  ) {
+    errors.push('Conector ligado sem "/.well-known/oauth-*" em run_worker_first.');
   }
   if (!/directory\s*=\s*"\.\.\/web\/dist"/.test(text)) {
     errors.push('Diretório de assets não aponta para ../web/dist.');

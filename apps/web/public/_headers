@@ -9,6 +9,10 @@
   Content-Security-Policy: default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; child-src 'self'; upgrade-insecure-requests
   Cache-Control: no-store
 
+# Aberta pelo Claude em janela própria: sem isto, o retorno a claude.ai perderia a janela de origem.
+/conectar
+  ! Cross-Origin-Opener-Policy
+
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 

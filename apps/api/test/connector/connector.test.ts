@@ -1,0 +1,530 @@
+import { addLocalDays, localDateFor } from '@personal-os/domain';
+import type { ConnectorStatusDto } from '@personal-os/shared';
+import { beforeEach, describe, expect, it } from 'vitest';
+import seedSql from '../../../../packages/db/src/seed.sql?raw';
+import { app } from '../../src/app';
+import { bytesToBase64Url, sha256Hex } from '../../src/modules/auth/security';
+import {
+  bodyOf,
+  ORIGIN,
+  performSetup,
+  reauthWith,
+  testEnv,
+  type Client,
+  type SetupResult,
+} from '../auth/helpers';
+import { applyCurrentSchema, executeSql, first, resetDatabase, run } from '../db/helpers';
+
+const CALLBACK = 'https://claude.ai/api/mcp/auth_callback';
+const RESOURCE = `${ORIGIN}/api/connector/mcp`;
+const VERIFIER = 'v'.repeat(64);
+
+interface Tokens {
+  access_token: string;
+  refresh_token: string;
+  scope: string;
+  expires_in: number;
+}
+interface ToolReply {
+  ok: boolean;
+  text: string;
+  data: Record<string, unknown>;
+}
+
+async function challengeOf(verifier: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+  return bytesToBase64Url(new Uint8Array(digest));
+}
+
+/** Requisição como o servidor do Claude faz: sem cookie, sem Origin. */
+function raw(path: string, init: RequestInit = {}, env: object = {}) {
+  return app.request(`${ORIGIN}${path}`, init, { ...testEnv(), ...env });
+}
+const form = (path: string, fields: Record<string, string>) =>
+  raw(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams(fields).toString(),
+  });
+const tokenRequest = (fields: Record<string, string>) =>
+  form('/api/connector/oauth/token', { client_id: 'claude', ...fields });
+const refresh = (token: string) =>
+  tokenRequest({ grant_type: 'refresh_token', refresh_token: token });
+
+describe('Conector do Claude', () => {
+  let setup: SetupResult;
+  let client: Client;
+  let today: string;
+
+  async function authorization(over: object = {}) {
+    return client.request('/connector/authorizations', {
+      method: 'POST',
+      json: {
+        response_type: 'code',
+        client_id: 'claude',
+        redirect_uri: CALLBACK,
+        code_challenge: await challengeOf(VERIFIER),
+        code_challenge_method: 'S256',
+        state: 'estado-1',
+        resource: RESOURCE,
+        allowWrite: true,
+        ...over,
+      },
+    });
+  }
+  async function newCode(over: object = {}): Promise<string> {
+    const response = await authorization(over);
+    expect(response.status).toBe(201);
+    const { data } = await bodyOf<{ data: { redirectTo: string } }>(response);
+    return new URL(data.redirectTo).searchParams.get('code') ?? '';
+  }
+  const exchange = (code: string, over: Record<string, string> = {}) =>
+    tokenRequest({
+      grant_type: 'authorization_code',
+      code,
+      code_verifier: VERIFIER,
+      redirect_uri: CALLBACK,
+      resource: RESOURCE,
+      ...over,
+    });
+  async function connect(over: object = {}): Promise<Tokens> {
+    const response = await exchange(await newCode(over));
+    expect(response.status).toBe(200);
+    return bodyOf<Tokens>(response);
+  }
+  const rpc = (token: string, message: unknown, headers: Record<string, string> = {}) =>
+    raw('/api/connector/mcp', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+        ...headers,
+      },
+      body: typeof message === 'string' ? message : JSON.stringify(message),
+    });
+  async function call(token: string, name: string, args: object = {}): Promise<ToolReply> {
+    const response = await rpc(token, {
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/call',
+      params: { name, arguments: args },
+    });
+    expect(response.status, name).toBe(200);
+    const body = await bodyOf<{
+      result: { isError: boolean; content: Array<{ text: string }> };
+    }>(response);
+    const text = body.result.content[0]?.text ?? '';
+    const ok = !body.result.isError;
+    return { ok, text, data: ok ? (JSON.parse(text) as Record<string, unknown>) : {} };
+  }
+  async function create(path: string, json: object): Promise<string> {
+    const response = await client.request(path, {
+      method: 'POST',
+      json,
+      headers: { 'Idempotency-Key': crypto.randomUUID() },
+    });
+    expect(response.status, path).toBe(201);
+    return (await bodyOf<{ data: { id: string } }>(response)).data.id;
+  }
+  const count = async (from: string) =>
+    (await first<{ n: number }>(`SELECT count(*) AS n FROM ${from}`)).n;
+
+  beforeEach(async () => {
+    await resetDatabase();
+    await applyCurrentSchema();
+    await executeSql(seedSql);
+    setup = await performSetup();
+    client = setup.client;
+    expect((await reauthWith(client, setup.authenticator)).status).toBe(200);
+    await run("UPDATE users SET timezone = 'UTC'");
+    today = localDateFor(Date.now(), 'UTC');
+  });
+
+  describe('desligado', () => {
+    it.each([undefined, 'false', '1'])('CONNECTOR_ENABLED=%s responde 404', async (value) => {
+      const env = { CONNECTOR_ENABLED: value };
+      for (const path of [
+        '/.well-known/oauth-protected-resource',
+        '/.well-known/oauth-authorization-server',
+        '/api/connector/mcp',
+      ]) {
+        expect((await raw(path, {}, env)).status, path).toBe(404);
+      }
+      for (const path of ['oauth/register', 'oauth/token', 'mcp']) {
+        const response = await raw(`/api/connector/${path}`, { method: 'POST', body: '{}' }, env);
+        expect(response.status, path).toBe(404);
+      }
+    });
+  });
+
+  describe('descoberta e registro', () => {
+    it('publica os metadados que o Claude usa para conectar', async () => {
+      for (const suffix of ['', '/api/connector/mcp']) {
+        const response = await raw(`/.well-known/oauth-protected-resource${suffix}`);
+        expect(response.status).toBe(200);
+        expect(await response.json()).toMatchObject({
+          resource: RESOURCE,
+          authorization_servers: [ORIGIN],
+        });
+      }
+      const server = await raw('/.well-known/oauth-authorization-server');
+      expect(server.headers.get('Cache-Control')).toContain('no-store');
+      expect(await server.json()).toMatchObject({
+        issuer: ORIGIN,
+        authorization_endpoint: `${ORIGIN}/conectar`,
+        code_challenge_methods_supported: ['S256'],
+        token_endpoint_auth_methods_supported: ['none'],
+      });
+    });
+
+    it('registra só o retorno do Claude e não grava nada', async () => {
+      const register = (body: string) =>
+        raw('/api/connector/oauth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body,
+        });
+      const accepted = await register(JSON.stringify({ redirect_uris: [CALLBACK] }));
+      expect(accepted.status).toBe(201);
+      expect(await accepted.json()).toMatchObject({ client_id: 'claude' });
+      for (const uri of [
+        'https://evil.example/cb',
+        `${CALLBACK}/x`,
+        `${CALLBACK}?a=1`,
+        'https://claude.ai.evil.example/api/mcp/auth_callback',
+        'http://localhost/callback',
+      ]) {
+        const response = await register(JSON.stringify({ redirect_uris: [CALLBACK, uri] }));
+        expect(response.status, uri).toBe(400);
+      }
+      expect((await register('não é json')).status).toBe(400);
+      expect(await count('connector_grants')).toBe(0);
+    });
+  });
+
+  describe('autorização', () => {
+    it('exige sessão, passkey recente e um pedido reconhecido', async () => {
+      const denied: Array<[object, number]> = [
+        [{ redirect_uri: 'https://evil.example/cb' }, 400],
+        [{ client_id: 'outro' }, 400],
+        [{ code_challenge_method: 'plain' }, 400],
+        [{ response_type: 'token' }, 400],
+        [{ resource: 'https://outro.example/mcp' }, 400],
+      ];
+      for (const [over, status] of denied) {
+        expect((await authorization(over)).status, JSON.stringify(over)).toBe(status);
+      }
+      await run("UPDATE sessions SET last_reauthenticated_at = '2020-01-01T00:00:00.000Z'");
+      expect((await authorization()).status).toBe(403);
+      client.cookies['__Host-pos_session'] = '';
+      expect((await authorization()).status).not.toBe(201);
+      expect(await count('connector_grants')).toBe(0);
+    });
+
+    it('devolve código, estado e emissor, e só guarda hashes', async () => {
+      const response = await authorization();
+      const { data } = await bodyOf<{ data: { redirectTo: string } }>(response);
+      const target = new URL(data.redirectTo);
+      expect(`${target.origin}${target.pathname}`).toBe(CALLBACK);
+      expect(target.searchParams.get('state')).toBe('estado-1');
+      expect(target.searchParams.get('iss')).toBe(ORIGIN);
+      const code = target.searchParams.get('code') ?? '';
+      const pair = await bodyOf<Tokens>(await exchange(code));
+      expect(pair.expires_in).toBe(3600);
+      const stored = await first<{ all: string }>(
+        `SELECT group_concat(token_hash) AS "all" FROM connector_tokens`,
+      );
+      for (const secret of [code, pair.access_token, pair.refresh_token]) {
+        expect(stored.all).not.toContain(secret);
+        expect(stored.all).toContain(await sha256Hex(secret));
+      }
+    });
+  });
+
+  describe('troca e renovação de tokens', () => {
+    it('recusa verificador, retorno, recurso, cliente e formato errados', async () => {
+      expect((await exchange(await newCode(), { code_verifier: 'x'.repeat(64) })).status).toBe(400);
+      expect((await exchange(await newCode(), { redirect_uri: 'https://x.example' })).status).toBe(
+        400,
+      );
+      const other = await exchange(await newCode(), { resource: 'https://x.example' });
+      expect(await other.json()).toEqual({ error: 'invalid_target' });
+      const stranger = await exchange(await newCode(), { client_id: 'outro' });
+      expect(await stranger.json()).toEqual({ error: 'invalid_client' });
+      const grant = await tokenRequest({ grant_type: 'password' });
+      expect(await grant.json()).toEqual({ error: 'unsupported_grant_type' });
+      const missing = await tokenRequest({ grant_type: 'refresh_token' });
+      expect(await missing.json()).toEqual({ error: 'invalid_request' });
+      const json = await raw('/api/connector/oauth/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+      });
+      expect(json.status).toBe(400);
+      expect(await count("connector_tokens WHERE kind <> 'code'")).toBe(0);
+    });
+
+    it('código vale uma vez; reuso revoga a autorização', async () => {
+      const code = await newCode();
+      const pair = await bodyOf<Tokens>(await exchange(code));
+      expect((await call(pair.access_token, 'consultar_dia')).ok).toBe(true);
+      expect(await (await exchange(code)).json()).toEqual({ error: 'invalid_grant' });
+      expect((await rpc(pair.access_token, {})).status).toBe(401);
+      expect((await refresh(pair.refresh_token)).status).toBe(400);
+    });
+
+    it('código e tokens vencidos não valem', async () => {
+      const code = await newCode();
+      await run("UPDATE connector_tokens SET expires_at = '2020-01-01T00:00:00.000Z'");
+      expect((await exchange(code)).status).toBe(400);
+      const pair = await connect();
+      await run("UPDATE connector_tokens SET expires_at = '2020-01-01T00:00:00.000Z'");
+      expect((await rpc(pair.access_token, {})).status).toBe(401);
+      expect((await refresh(pair.refresh_token)).status).toBe(400);
+    });
+
+    it('renovação troca o par; corrida é tolerada e reuso tardio revoga', async () => {
+      const one = await connect();
+      const two = await bodyOf<Tokens>(await refresh(one.refresh_token));
+      expect(two.refresh_token).not.toBe(one.refresh_token);
+      // Repetição imediata falha, mas não derruba a conexão.
+      expect((await refresh(one.refresh_token)).status).toBe(400);
+      expect((await call(two.access_token, 'consultar_dia')).ok).toBe(true);
+      await run(
+        "UPDATE connector_tokens SET used_at = '2020-01-01T00:00:00.000Z' WHERE used_at IS NOT NULL",
+      );
+      expect((await refresh(one.refresh_token)).status).toBe(400);
+      expect((await rpc(two.access_token, {})).status).toBe(401);
+    });
+
+    it('duas renovações simultâneas: só uma vence', async () => {
+      const pair = await connect();
+      const results = await Promise.all([refresh(pair.refresh_token), refresh(pair.refresh_token)]);
+      expect(results.map((item) => item.status).sort()).toEqual([200, 400]);
+    });
+  });
+
+  describe('revogação', () => {
+    async function status(): Promise<ConnectorStatusDto> {
+      return (await bodyOf<{ data: ConnectorStatusDto }>(await client.request('/connector'))).data;
+    }
+
+    it('lista, revoga pelo app e corta o acesso na hora', async () => {
+      const pair = await connect();
+      await call(pair.access_token, 'consultar_dia');
+      const before = await status();
+      expect(before).toMatchObject({ enabled: true, url: RESOURCE });
+      expect(before.grants).toHaveLength(1);
+      expect(before.grants[0]).toMatchObject({ clientName: 'Claude', canWrite: true });
+      expect(before.grants[0]?.lastUsedAt).not.toBeNull();
+      const path = `/connector/grants/${before.grants[0]?.id}`;
+      expect((await client.request(path, { method: 'DELETE', json: {} })).status).toBe(200);
+      expect((await client.request(path, { method: 'DELETE', json: {} })).status).toBe(404);
+      expect((await status()).grants).toEqual([]);
+      expect((await rpc(pair.access_token, {})).status).toBe(401);
+      expect((await refresh(pair.refresh_token)).status).toBe(400);
+    });
+
+    it('sair de todos os dispositivos também encerra o conector', async () => {
+      const pair = await connect();
+      const response = await client.request('/auth/logout-all', { method: 'POST', json: {} });
+      expect(response.ok).toBe(true);
+      expect((await rpc(pair.access_token, {})).status).toBe(401);
+    });
+  });
+
+  describe('protocolo', () => {
+    it('sem token, responde 401 com o caminho dos metadados e não grava', async () => {
+      const writes = await count('rate_limits');
+      for (const authorization of ['', `Bearer ${'a'.repeat(43)}`]) {
+        const headers = { Authorization: authorization };
+        const response = await raw('/api/connector/mcp', { method: 'POST', headers, body: '{}' });
+        expect(response.status).toBe(401);
+        expect(response.headers.get('WWW-Authenticate')).toContain(
+          `resource_metadata="${ORIGIN}/.well-known/oauth-protected-resource/api/connector/mcp"`,
+        );
+      }
+      expect(await count('rate_limits')).toBe(writes);
+    });
+
+    it('cookie de sessão não autentica o conector, nem o token autentica o app', async () => {
+      const cookie = Object.entries(client.cookies)
+        .map(([name, value]) => `${name}=${value}`)
+        .join('; ');
+      const response = await raw('/api/connector/mcp', {
+        method: 'POST',
+        headers: { Cookie: cookie },
+        body: '{}',
+      });
+      expect(response.status).toBe(401);
+      const pair = await connect();
+      const me = await raw('/api/v1/auth/me', {
+        headers: { Authorization: `Bearer ${pair.access_token}` },
+      });
+      expect(me.status).toBe(401);
+    });
+
+    it('negocia versão, lista ferramentas e trata mensagens inválidas', async () => {
+      const { access_token: token } = await connect();
+      const init = await rpc(token, {
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'initialize',
+        params: { protocolVersion: '2025-06-18', capabilities: {} },
+      });
+      expect(await init.json()).toMatchObject({
+        id: 1,
+        result: { protocolVersion: '2025-06-18', serverInfo: { name: 'aegis' } },
+      });
+      const unknown = await rpc(token, {
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'initialize',
+        params: { protocolVersion: '1999-01-01' },
+      });
+      expect(await unknown.json()).toMatchObject({ result: { protocolVersion: '2025-11-25' } });
+      const note = await rpc(token, { jsonrpc: '2.0', method: 'notifications/initialized' });
+      expect(note.status).toBe(202);
+      expect(await note.text()).toBe('');
+      const ping = await rpc(token, { jsonrpc: '2.0', id: 'a', method: 'ping' });
+      expect(await ping.json()).toEqual({ jsonrpc: '2.0', id: 'a', result: {} });
+
+      const list = await bodyOf<{
+        result: { tools: Array<{ name: string; inputSchema: { type: string } }> };
+      }>(await rpc(token, { jsonrpc: '2.0', id: 2, method: 'tools/list' }));
+      expect(list.result.tools).toHaveLength(9);
+      expect(list.result.tools.every((tool) => tool.inputSchema.type === 'object')).toBe(true);
+      const names = list.result.tools.map((tool) => tool.name).join(' ');
+      expect(names).not.toMatch(/apagar|excluir|financ|saude|export/);
+
+      expect((await rpc(token, '{')).status).toBe(400);
+      expect((await rpc(token, [])).status).toBe(400);
+      const method = await rpc(token, { jsonrpc: '2.0', id: 3, method: 'resources/list' });
+      expect(await method.json()).toMatchObject({ error: { code: -32601 } });
+      const tool = { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'x' } };
+      expect(await (await rpc(token, tool)).json()).toMatchObject({ error: { code: -32602 } });
+      expect((await rpc(token, {}, { Origin: 'https://evil.example' })).status).toBe(403);
+      expect((await rpc(token, {}, { 'MCP-Protocol-Version': '1999-01-01' })).status).toBe(400);
+      expect((await raw('/api/connector/mcp')).status).toBe(405);
+      expect((await rpc(token, 'x'.repeat(17_000))).status).toBe(413);
+    });
+
+    it('limita as chamadas por autorização', async () => {
+      const { access_token: token } = await connect();
+      await call(token, 'listar_opcoes');
+      await run("UPDATE rate_limits SET count = 60 WHERE key LIKE 'connector:call:%'");
+      const response = await rpc(token, { jsonrpc: '2.0', id: 1, method: 'ping' });
+      expect(response.status).toBe(429);
+      expect(Number(response.headers.get('Retry-After'))).toBeGreaterThan(0);
+    });
+  });
+
+  describe('ferramentas', () => {
+    let token: string;
+    beforeEach(async () => {
+      token = (await connect()).access_token;
+    });
+
+    it('só consulta: ferramentas de escrita não existem para a autorização', async () => {
+      const reader = (await connect({ allowWrite: false })).access_token;
+      const list = await bodyOf<{ result: { tools: unknown[] } }>(
+        await rpc(reader, { jsonrpc: '2.0', id: 1, method: 'tools/list' }),
+      );
+      expect(list.result.tools).toHaveLength(3);
+      const response = await rpc(reader, {
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: { name: 'criar_tarefa', arguments: { titulo: 'X' } },
+      });
+      expect(await response.json()).toMatchObject({ error: { code: -32602 } });
+      expect(await count('tasks')).toBe(0);
+    });
+
+    it('responde hábitos por nome, sem acento, e audita a origem', async () => {
+      await create('/habits', { name: 'Inglês', weight: 2 });
+      const done = await call(token, 'responder_habito', { habito: 'ingles', situacao: 'feito' });
+      expect(done.data).toMatchObject({ gravado: true });
+      const again = await call(token, 'responder_habito', { habito: 'Inglês', situacao: 'feito' });
+      expect(again.data).toMatchObject({ gravado: false });
+      // Ir e voltar no mesmo dia são operações distintas.
+      for (const situacao of ['falta', 'feito', 'limpar', 'feito']) {
+        const reply = await call(token, 'responder_habito', { habito: 'Inglês', situacao });
+        expect(reply.data, situacao).toMatchObject({ gravado: true });
+      }
+      const day = await call(token, 'consultar_dia');
+      expect(day.data).toMatchObject({ hoje: today, habitos: [{ situacao: 'done' }] });
+      expect(await count("audit_log WHERE request_id LIKE 'mcp_%'")).toBeGreaterThan(0);
+
+      const wrong = await call(token, 'responder_habito', { habito: 'Yoga', situacao: 'feito' });
+      expect(wrong).toMatchObject({ ok: false });
+      expect(wrong.text).toContain('Inglês');
+      const future = await call(token, 'responder_habito', {
+        habito: 'Inglês',
+        situacao: 'feito',
+        dia: addLocalDays(today, 1),
+      });
+      expect(future.ok).toBe(false);
+    });
+
+    it('registra estudo uma vez; repetir exige confirmação explícita', async () => {
+      const course = await create('/studies/courses', { title: 'Cálculo' });
+      const args = { assunto: 'Limites', minutos: 40, materia: 'calculo' };
+      expect((await call(token, 'registrar_estudo', args)).data).toMatchObject({ gravado: true });
+      expect((await call(token, 'registrar_estudo', args)).data).toMatchObject({ gravado: false });
+      expect(await count(`study_sessions WHERE course_id = '${course}'`)).toBe(1);
+      const second = await call(token, 'registrar_estudo', { ...args, repeticao: 2 });
+      expect(second.data).toMatchObject({ gravado: true });
+      const yesterday = addLocalDays(today, -1);
+      await call(token, 'registrar_estudo', { ...args, dia: yesterday });
+      expect(await count(`study_sessions WHERE local_date = '${yesterday}'`)).toBe(1);
+      expect((await call(token, 'registrar_estudo', { ...args, materia: 'X' })).ok).toBe(false);
+      expect((await call(token, 'registrar_estudo', { ...args, minutos: 0 })).ok).toBe(false);
+      expect((await call(token, 'registrar_estudo', { ...args, dia: '2026-02-30' })).ok).toBe(
+        false,
+      );
+    });
+
+    it('registra treino, leitura, conclusão de livro, tarefa e resultado', async () => {
+      await create('/habits', { name: 'Treino' });
+      const workout = await call(token, 'registrar_treino', { atividade: 'Lower', minutos: 60 });
+      expect(workout.data).toMatchObject({ gravado: true });
+
+      await create('/life/reading/materials', { title: 'Livro A', status: 'reading' });
+      const options = await call(token, 'listar_opcoes');
+      expect(options.data).toMatchObject({ livros: [{ titulo: 'Livro A' }] });
+      expect((await call(token, 'registrar_leitura', { livro: 'Livro A' })).ok).toBe(false);
+      const pages = await call(token, 'registrar_leitura', { livro: 'livro a', paginas: 20 });
+      expect(pages.data).toMatchObject({ gravado: true });
+      const end = await call(token, 'registrar_leitura', { livro: 'Livro A', terminou: true });
+      expect(end.data).toMatchObject({ gravado: true });
+      const month = await call(token, 'consultar_mes');
+      expect(month.data).toMatchObject({ livros: { concluidos: 1 } });
+      expect((await call(token, 'listar_opcoes')).data).toMatchObject({ livros: [] });
+
+      const task = await call(token, 'criar_tarefa', { titulo: 'Prova', prazo: today });
+      expect(task.data).toMatchObject({ gravado: true });
+      expect((await call(token, 'consultar_dia')).data).toMatchObject({
+        tarefas: [{ titulo: 'Prova', prazo: today }],
+      });
+
+      const proof = await call(token, 'registrar_resultado', {
+        habito: 'Treino',
+        texto: 'Agachamento 80 kg',
+      });
+      expect(proof.data).toMatchObject({ gravado: true });
+      expect((await call(token, 'consultar_mes')).data).toMatchObject({
+        provas: [{ texto: 'Agachamento 80 kg' }],
+      });
+    });
+
+    it('recusa argumento desconhecido e não vaza finanças nem saúde', async () => {
+      const extra = await call(token, 'consultar_dia', { sql: 'DROP TABLE users' });
+      expect(extra.ok).toBe(false);
+      const all = await Promise.all(
+        ['consultar_dia', 'consultar_mes', 'listar_opcoes'].map((name) => call(token, name)),
+      );
+      expect(all.map((item) => item.text).join()).not.toMatch(/amount|financ|health|sono|peso_kg/i);
+    });
+  });
+});

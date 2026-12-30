@@ -8,6 +8,7 @@ import { useSessions } from '@/features/auth/use-sessions';
 import { formatClock } from '@/features/dashboard/format';
 import { Button } from '@/components/ui/button';
 import { AppearanceSection } from './AppearanceSection';
+import { ConnectorSection } from '@/features/connector/ConnectorSection';
 import { ExportSection } from './ExportSection';
 import type { PasskeyDto, RecoveryStatusDto } from '@personal-os/shared';
 
@@ -569,6 +570,8 @@ export function SettingsPage({ account, onSignOut, onAccountRefresh }: SettingsP
           </div>
         )}
       </section>
+
+      <ConnectorSection timezone={account.user.timezone} />
 
       <ExportSection />
 

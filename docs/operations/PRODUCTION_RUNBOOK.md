@@ -35,7 +35,7 @@ npx wrangler deploy --config apps/api/wrangler.production.toml --dry-run
 ## 5. Recursos e bindings
 - Worker `personal-os`, `workers_dev=true`, `preview_urls=false`.
 - D1 binding `DB`, database `personal-os`, migrations `apps/api/migrations`.
-- Assets `apps/web/dist`, SPA fallback, `run_worker_first=["/api/*"]`.
+- Assets `apps/web/dist`, SPA fallback, `run_worker_first=["/api/*", "/.well-known/oauth-*"]`.
 - Secrets: `SETUP_TOKEN`, `CSRF_SECRET`, `IP_HASH_SALT`.
 
 ## 6. Deploy remoto (autorização explícita necessária)
