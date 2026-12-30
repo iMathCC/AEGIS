@@ -349,6 +349,11 @@ export function IntelligencePage() {
                   description="As alterações registradas aparecerão aqui."
                 />
               )}
+              {timeline.status === 'ready' && timeline.message !== null && (
+                <p role="alert" className="mb-3 text-sm text-destructive">
+                  {timeline.message}
+                </p>
+              )}
               {timeline.page.items.length > 0 && (
                 <ul className="space-y-2">
                   {timeline.page.items.map((event) => (

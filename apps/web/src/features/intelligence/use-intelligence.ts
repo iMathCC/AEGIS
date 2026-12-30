@@ -107,6 +107,7 @@ export function useIntelligenceTimeline(
     const cursor = page.nextCursor;
     if (!page.hasMore || cursor === undefined) return;
     // Falha ao paginar mantém a página atual; o usuário pode tentar de novo.
+    setMessage(null);
     request(
       (signal) =>
         intelligenceApi.timeline(
@@ -119,6 +120,7 @@ export function useIntelligenceTimeline(
           nextCursor: next.nextCursor,
           hasMore: next.hasMore,
         })),
+      () => setMessage('Não foi possível carregar mais eventos. Tente de novo.'),
     );
   }, [area, page.hasMore, page.nextCursor, request]);
 

@@ -139,9 +139,13 @@ describe('captura rápida', () => {
 
   it('foca o campo assim que ele existe e tenta de novo até lá', () => {
     vi.useFakeTimers();
-    const input = { scrollIntoView: vi.fn(), focus: vi.fn() };
+    const doc: { activeElement: unknown; querySelector: () => unknown } = {
+      activeElement: null,
+      querySelector: () => (present ? input : null),
+    };
+    const input = { scrollIntoView: vi.fn(), focus: vi.fn(() => void (doc.activeElement = input)) };
     let present = false;
-    vi.stubGlobal('document', { querySelector: () => (present ? input : null) });
+    vi.stubGlobal('document', doc);
     vi.stubGlobal('window', { setTimeout: (fn: () => void, ms: number) => setTimeout(fn, ms) });
     focusQuickCapture(1000);
     expect(input.focus).not.toHaveBeenCalled();
@@ -149,6 +153,12 @@ describe('captura rápida', () => {
     vi.advanceTimersByTime(150);
     expect(input.focus).toHaveBeenCalledTimes(1);
     expect(input.scrollIntoView).toHaveBeenCalled();
+    // A troca de tela levou o foco embora: recupera uma vez e para.
+    doc.activeElement = null;
+    vi.advanceTimersByTime(100);
+    expect(input.focus).toHaveBeenCalledTimes(2);
+    vi.advanceTimersByTime(2000);
+    expect(input.focus).toHaveBeenCalledTimes(2);
   });
 
   it('desiste sem erro quando o campo nunca aparece', () => {

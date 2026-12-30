@@ -1,14 +1,20 @@
-# AEGIS — estado atual (2026-12-27)
+# AEGIS — estado atual (2026-12-30)
 
 Documento vivo: é a fonte de verdade do "onde estamos". O registro de cada entrega fica na descrição do PR correspondente.
 
 ## Fase atual: 1.0.1, estável (2026-12-27)
 A auditoria de segurança, integridade de dados, cálculos e qualidade foi concluída, e o projeto está estável. Dos 40 achados, 39 foram corrigidos; os itens baixos que sobraram foram corrigidos ou aceitos com motivo (PRs #163 a #165 e #167, com revisão por um agente que não escreveu o código). Novas funcionalidades só com pedido do proprietário. As candidatas estão em "Ideias futuras".
 
+## No repositório, ainda não publicado (2026-12-30)
+- **Tracker diário de hábitos** com nota e projeção do mês (#171, ADR-0027).
+- **Metas do período, marcação automática e visão do ano** (#172, ADR-0028).
+- **Conector do Claude**, desligado por padrão (#173, ADR-0029).
+- Publicar exige as migrations 0019 a 0021, com autorização específica do proprietário. O conector exige também `CONNECTOR_ENABLED = "true"` e `/.well-known/oauth-*` em `run_worker_first`.
+
 ## Produção (verificado por smoke test; sem escrita de dados)
 - URL: `https://personal-os.imathscc.workers.dev` (Worker `personal-os`; a URL é o `RP_ID` das passkeys e não muda).
 - Versão: 1.0.1, `78c2fe43-51ab-4568-9957-4daa526546f0` (commit `8ebb455`). Histórico e rollback de cada versão: `docs/operations/PRODUCTION_RELEASE_PLAN_D2.md` §6.
-- Banco: migrations 0000–0018 aplicadas em produção. Nenhuma pendente.
+- Banco: migrations 0000–0018 aplicadas em produção. Pendentes: 0019 a 0021, dos PRs acima.
 - Custo recorrente: **R$ 0** (somente plano gratuito da Cloudflare; GitHub gratuito, repositório público).
 
 ## O que o produto faz hoje
@@ -30,15 +36,13 @@ A auditoria de segurança, integridade de dados, cálculos e qualidade foi concl
 - Cobertura medida em todos os arquivos; o CI reprova abaixo do limite. API 96,7% das linhas e 86,5% dos desvios (limites 90 e 85); domínio 94,8% e 87,0% (90 e 85); lógica do frontend, isto é, os arquivos `.ts` de `apps/web/src`, 94,9% das linhas (80).
 - E2E no Chromium (passkey virtual) e, nos fluxos que não dependem dela, no Firefox. O axe (WCAG A e AA) cobre todas as telas em 360 e 1280 px, claro e escuro, e o mesmo teste reprova rolagem horizontal e salto de layout acima de 0,1. Workflow `E2E`, check obrigatório da `main`.
 - Desempenho no celular (Lighthouse local, 360 px): telas carregadas sob demanda, nenhum arquivo inicial acima de 261 kB. Mediana de 5 na mesma máquina: Hoje passou de 81 para 85 ao adiar as consultas do que fica longe da primeira tela. Revisão oscila em torno de 80 (77 a 81).
-- Auditorias: `docs/quality/SECURITY_AUDIT_20261222.md`, `..._CYCLE2.md` e `SECURITY_AUDIT_20261223.md`. Verificação externa da produção a cada 6 h (workflow `Verificação de saúde da produção`). `npm audit`: 0 vulnerabilidades (26/12/2026; `glob` do `workbox-build` fixado em `~15.0.9` por override no `package.json`). CodeQL: 0 alertas abertos (5 descartados, scripts de desenvolvimento).
+- Auditorias: `docs/quality/SECURITY_AUDIT_20261222.md`, `..._CYCLE2.md` e `SECURITY_AUDIT_20261223.md`. Verificação externa da produção a cada 6 h (workflow `Verificação de saúde da produção`). `npm audit`: 0 vulnerabilidades (30/12/2026; `glob` do `workbox-build` fixado em `~15.0.9` por override no `package.json`). CodeQL: 0 alertas abertos (5 descartados, scripts de desenvolvimento).
 
 ## Pendências conhecidas
 - **Desempenho da Revisão, limite aceito:** a nota oscila em torno da meta de 80, que não mudou. Adiar o histórico não trouxe ganho e foi desfeito; o restante já aparece ao abrir, e reduzir exige juntar consultas em um endpoint.
 - **Tabelas técnicas, aceito:** desafios, idempotência e limites não têm limpeza automática; com um usuário, o crescimento é pequeno perto do limite gratuito.
 - **Caderninho:** número que pode ser data ou repetições (`8-10 agachamentos`, `8/10`) deixa os registros desmarcados até a confirmação, inclusive os das linhas seguintes. Por isso um cabeçalho como `10/12` também pede confirmação; com o ano (`10/12/26`), não.
 - **Caderninho, peso:** só entra marcado como peso corporal quando a linha inteira é de saúde; carga de exercício é recusada ou pede confirmação. Limite conhecido: exercício em uma linha e `peso 60kg` na linha seguinte ainda é lido como peso corporal.
-- **Histórico da Revisão:** se "Carregar mais" falhar, a lista continua como está, sem aviso. Registrado, não tratado.
-- **Captura pela paleta ou pela barra inferior:** às vezes o foco não chega ao campo de tarefa. Causa provável, não confirmada: a troca de tela também move o foco para o conteúdo. Nada se perde, basta tocar no campo. No E2E aparece como falha intermitente em `navigation.spec.ts`. Registrado, não tratado.
 - **Validação física** (2026-12-23, relato do proprietário, execução manual do roteiro em computador e celular reais): acesso por passkey no computador e no celular, reautenticação, barra inferior, login por QR, uso diário (Hoje e revisão), finanças, treino e saúde pelo caderninho, leitura, carreira, exportação CSV/JSON e persistência após sair e entrar foram reportados como corretos. Não houve captura de evidências (prints, vídeo) nem medições; o leitor de tela (TalkBack) não consta como testado.
 - Sem modo offline com dados (hoje nenhuma resposta da API é guardada no aparelho; a exceção é a reflexão diária, um rascunho no `localStorage` do navegador, apagado ao sair ou quando a sessão expira).
 - Decisões de produto registradas como aceitas: contador de passkey em anomalia só audita; Google/QR/e-mail de login descartados (PR #17 fechado).
