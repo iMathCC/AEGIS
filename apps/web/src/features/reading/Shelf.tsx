@@ -382,7 +382,8 @@ function MaterialCard({
       await lifeApi.correct(
         'reading_materials',
         material.id,
-        { status },
+        // A data da conclusão define em que mês e trimestre o livro conta.
+        { status, finishedOn: status === 'finished' ? today : null },
         crypto.randomUUID(),
         material.version,
       );

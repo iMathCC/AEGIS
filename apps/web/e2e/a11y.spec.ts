@@ -25,9 +25,9 @@ async function seedRecords(page: Page): Promise<void> {
   const failures = await page.evaluate(async () => {
     const csrf = (await (await fetch('/api/v1/auth/csrf')).json()).data.csrfToken as string;
     const failed: string[] = [];
-    const post = async (path: string, json: object): Promise<{ id: string }> => {
+    const post = async (path: string, json: object, method = 'POST'): Promise<{ id: string }> => {
       const response = await fetch(`/api/v1${path}`, {
-        method: 'POST',
+        method,
         headers: {
           'Content-Type': 'application/json',
           'X-CSRF-Token': csrf,
@@ -51,6 +51,16 @@ async function seedRecords(page: Page): Promise<void> {
       });
     for (const name of ['Leitura', 'Estudo', 'Inglês', 'Treino'])
       await post('/habits', { name, minimum: '10 minutos', weight: 2, restDays: [0] });
+    const put = (path: string, json: object) => post(path, json, 'PUT');
+    const month = day(0).slice(0, 7);
+    const quarter = `${month.slice(0, 4)}-T${Math.ceil(Number(month.slice(5)) / 3)}`;
+    const habit = await post('/habits', { name: 'Projeto', auto: { kind: 'training' } });
+    await post('/progress/evidence', { habitId: habit.id, date: day(0), text: 'Nota 8,5' });
+    await put(`/progress/reviews/${month}`, { worked: 'Rotina', hindered: '', change: 'Dormir' });
+    const target = { period: month, target: 20 };
+    await put('/progress/targets', { ...target, kind: 'training', ref: 'cardio' });
+    await put('/progress/targets', { ...target, kind: 'study', ref: '', target: 6000 });
+    await put('/progress/targets', { kind: 'books', period: quarter, ref: '', target: 8 });
     const account = await post('/life/finance/accounts', { name: 'Conta', type: 'checking' });
     const book = await post('/life/reading/materials', { title: 'Livro sintético' });
     for (let ago = 0; ago < 6; ago += 1) {

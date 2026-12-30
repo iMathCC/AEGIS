@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  habitDayState,
+  habitClock,
+  habitDayState as stateOn,
   habitMonthScore,
   habitRuleFor,
   habitScore,
@@ -9,7 +10,16 @@ import {
   tallyHabit,
   type HabitDayState,
   type HabitTally,
+  weekdayOf,
 } from '../src/habits';
+
+const habitDayState = (
+  date: string,
+  today: string,
+  period: Parameters<typeof stateOn>[3],
+  rest: number[],
+  log: Parameters<typeof stateOn>[5],
+) => stateOn(date, weekdayOf(date), habitClock(today), period, rest, log);
 
 const span = { startDate: '2027-03-02', endDate: null };
 const tally = (weight: number, done: number, missed: number, remaining: number): HabitTally => ({

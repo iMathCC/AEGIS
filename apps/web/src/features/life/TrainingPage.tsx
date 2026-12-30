@@ -15,7 +15,7 @@ import {
 import { formatMinutes, formatRatio, useDefaultPeriod, useLifeResource } from './shared-helpers';
 
 const fields: readonly FieldDef[] = [
-  { key: 'activityType', label: 'Atividade', required: true, placeholder: 'corrida' },
+  { key: 'activityType', label: 'Atividade', required: true, placeholder: 'Lower + cardio' },
   { key: 'date', label: 'Data', type: 'date', required: true },
   { key: 'durationMinutes', label: 'Duração (minutos)', type: 'number', required: true },
   { key: 'volume', label: 'Volume', type: 'number', nullable: true },
@@ -46,7 +46,7 @@ export function TrainingPage() {
       <PageHeader
         eyebrow="Áreas da vida · treinamento"
         title="Treinamento registrado"
-        description="Sessões observadas, sem prescrição de treino nem recomendação médica. Volume e distância ausentes ficam fora da soma."
+        description="Sessões observadas, sem prescrição de treino nem recomendação médica. Volume e distância ausentes ficam fora da soma. Para as metas do mês, escreva na atividade: Upper, Lower, Push, Pull, Legs, Full body ou Cardio."
       />
       <NotebookImport
         scope="training"

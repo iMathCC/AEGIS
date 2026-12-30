@@ -13,6 +13,14 @@ export const habits = sqliteTable(
     position: integer('position').notNull(),
     startDate: text('start_date').notNull(),
     endDate: text('end_date'),
+    /**
+     * Marcação automática: `study` (minutos no dia; `auto_ref` = curso, vazio = todo o estudo sem
+     * hábito próprio) ou `training` (qualquer sessão no dia). Sem CHECK para a migration só
+     * acrescentar colunas; a API valida.
+     */
+    autoKind: text('auto_kind', { enum: ['study', 'training'] }),
+    autoRef: text('auto_ref'),
+    autoMinutes: integer('auto_minutes'),
     sourceId: text('source_id')
       .notNull()
       .default('src_manual')

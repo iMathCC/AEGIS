@@ -161,7 +161,12 @@ import {
   type PersonalRecordDto,
   type PersonalRecordKind,
   type HealthResponse,
-  type CreateHabitRequest,
+  type CreateEvidenceRequest,
+  type CreateHabitInput,
+  type ProgressMonthDto,
+  type ProgressYearDto,
+  type SaveMonthReviewRequest,
+  type SaveTargetRequest,
   type HabitsMonthDto,
   type HabitsTodayDto,
   type SaveHabitLogRequest,
@@ -668,12 +673,53 @@ export const personalRecordsApi = {
     }),
 };
 
+function writeHeaders(idempotencyKey: string, version?: number): Record<string, string> {
+  return {
+    'Idempotency-Key': idempotencyKey,
+    ...(version === undefined ? {} : { 'If-Match': String(version) }),
+  };
+}
+
+/** Metas do período, revisão escrita do mês, provas de resultado e visão do ano. */
+export const progressApi = {
+  month: (month: string, signal?: AbortSignal) =>
+    read<ProgressMonthDto>(`/progress/month?month=${encodeURIComponent(month)}`, signal),
+  year: (year: string, signal?: AbortSignal) =>
+    read<ProgressYearDto>(`/progress/year?year=${encodeURIComponent(year)}`, signal),
+  saveTarget: (input: SaveTargetRequest, idempotencyKey: string, version?: number) =>
+    mutate<{ version: number }>(
+      '/progress/targets',
+      input,
+      writeHeaders(idempotencyKey, version),
+      'PUT',
+    ),
+  saveReview: (
+    month: string,
+    input: SaveMonthReviewRequest,
+    idempotencyKey: string,
+    version?: number,
+  ) =>
+    mutate<{ version: number }>(
+      `/progress/reviews/${encodeURIComponent(month)}`,
+      input,
+      writeHeaders(idempotencyKey, version),
+      'PUT',
+    ),
+  addEvidence: (input: CreateEvidenceRequest, idempotencyKey: string) =>
+    mutate<{ id: string }>('/progress/evidence', input, writeHeaders(idempotencyKey)),
+  removeEvidence: (id: string, idempotencyKey: string, version: number) =>
+    remove<{ archived: boolean }>(
+      `/progress/evidence/${encodeURIComponent(id)}`,
+      writeHeaders(idempotencyKey, version),
+    ),
+};
+
 /** Tracker diário: hábitos, resposta de cada dia e nota do mês. */
 export const habitsApi = {
   today: (signal?: AbortSignal) => read<HabitsTodayDto>('/habits/today', signal),
   month: (month: string, signal?: AbortSignal) =>
     read<HabitsMonthDto>(`/habits?month=${encodeURIComponent(month)}`, signal),
-  create: (input: CreateHabitRequest, idempotencyKey: string) =>
+  create: (input: CreateHabitInput, idempotencyKey: string) =>
     mutate<{ id: string; version: number }>('/habits', input, {
       'Idempotency-Key': idempotencyKey,
     }),

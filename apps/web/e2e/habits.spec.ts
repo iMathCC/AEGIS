@@ -56,10 +56,53 @@ test('hábitos: cria, marca no Hoje, persiste, vê a nota do mês e corrige', as
     { state: 'done', version: 2 },
   ]);
 
+  // Uma sessão de treino marca o hábito ligado a treino e entra na meta do mês.
+  await page.getByRole('button', { name: 'Configurar hábitos e metas' }).click();
+  await form.getByLabel('Nome').fill('Treino');
+  await form.getByLabel('Marcar sozinho com').selectOption('training');
+  await form.getByRole('button', { name: 'Adicionar hábito' }).click();
+  await expect(page.getByText('marca com qualquer treino')).toBeVisible();
+  const target = page.getByRole('form', { name: 'Meta do mês' });
+  await target.getByRole('combobox').selectOption('training:lower');
+  await target.getByLabel('Dias no mês').fill('8');
+  await target.getByRole('button', { name: 'Definir meta' }).click();
+  await expect(page.getByText('0 dias de 8 dias')).toBeVisible();
+  const status = await page.evaluate(async () => {
+    const csrf = (await (await fetch('/api/v1/auth/csrf')).json()).data.csrfToken as string;
+    const today = (await (await fetch('/api/v1/habits/today')).json()).data.today as string;
+    const response = await fetch('/api/v1/life/training/sessions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': csrf,
+        'Idempotency-Key': crypto.randomUUID(),
+      },
+      body: JSON.stringify({ activityType: 'Legs', date: today, durationMinutes: 50 }),
+    });
+    return response.status;
+  });
+  expect(status).toBe(201);
+  await page.reload();
+  await expect(page.getByText('1 dia de 8 dias')).toBeVisible();
+  await page.goto('/');
+  await expect(today.getByText('Marcado pelo registro de hoje')).toBeVisible();
+
+  // Prova de resultado aparece no ano.
+  await today.getByRole('link', { name: 'Ver o mês' }).click();
+  const proof = page.getByRole('form', { name: 'Nova prova de resultado' });
+  await proof.getByLabel('Resultado').fill('Teste de nível: B2');
+  await page.getByRole('button', { name: 'Registrar resultado' }).click();
+  await expect(page.getByRole('button', { name: 'Remover: Teste de nível: B2' })).toBeVisible();
+  const tabs = page.getByRole('navigation', { name: 'Período da revisão' });
+  await tabs.getByRole('link', { name: 'Ano' }).click();
+  await expect(page.getByText(/Teste de nível: B2 \(/)).toBeVisible();
+  await page.getByLabel('Meta do ano').fill('30');
+  await page.getByRole('button', { name: 'Dividir por trimestre' }).click();
+  await page.getByRole('button', { name: 'Salvar cotas' }).click();
+  // Trimestres já encerrados não recebem cota: o último sempre está aberto.
+  await expect(page.getByText(/^\d+ de 8$/).last()).toBeVisible();
+
   // As abas ligam a revisão do mês à da semana.
-  await page
-    .getByRole('navigation', { name: 'Período da revisão' })
-    .getByRole('link', { name: 'Semana' })
-    .click();
+  await tabs.getByRole('link', { name: 'Semana' }).click();
   await expect(page.getByRole('heading', { name: 'Revisão semanal', level: 2 })).toBeVisible();
 });

@@ -1,14 +1,22 @@
 import { useState } from 'react';
-import type { HabitsMonthDto } from '@personal-os/shared';
+import type { CourseDto, HabitsMonthDto, ProgressMonthDto } from '@personal-os/shared';
 import { ErrorPanel, LoadingPanel } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { useLifeResource } from '@/features/life/shared-helpers';
-import { habitsApi } from '@/lib/api';
+import { habitsApi, progressApi, studiesApi } from '@/lib/api';
 import { useCurrentDay } from '@/lib/use-current-day';
 import { formatScore, monthLabel, shiftMonth } from './format';
 import { DayCorrection, HabitSettings } from './HabitForms';
 import { HabitGrid } from './HabitGrid';
+import {
+  BooksCard,
+  EvidenceCard,
+  MonthReview,
+  PreviousChange,
+  TargetsCard,
+} from './ProgressSections';
 import { ReviewTabs } from './ReviewTabs';
+import { TargetSettings } from './TargetSettings';
 
 /** Revisão do mês: a mesma tela mostra o mês em andamento e o mês fechado. */
 export function HabitsMonthPage({ timezone }: { readonly timezone: string }) {
@@ -18,6 +26,8 @@ export function HabitsMonthPage({ timezone }: { readonly timezone: string }) {
   const resource = useLifeResource((signal) => habitsApi.month(month, signal), [month]);
   // Enquanto o novo mês carrega, os dados na memória ainda são do anterior.
   const data = resource.data?.month === month ? resource.data : null;
+  const progress = useLifeResource((signal) => progressApi.month(month, signal), [month]);
+  const progressData = progress.data?.month === month ? progress.data : null;
 
   function changed(startDate?: string) {
     resource.reload();
@@ -62,22 +72,45 @@ export function HabitsMonthPage({ timezone }: { readonly timezone: string }) {
       {data === null && resource.status === 'loading' && (
         <LoadingPanel label="Carregando o mês…" lines={4} fill />
       )}
-      {data !== null && <MonthView key={month} data={data} onChanged={changed} />}
+      {progress.status === 'error' && (
+        <ErrorPanel
+          title="Metas indisponíveis"
+          message={progress.error ?? 'Não foi possível carregar as metas do mês.'}
+          onRetry={progress.reload}
+        />
+      )}
+      {data !== null && (
+        <MonthView
+          key={month}
+          data={data}
+          progress={progressData}
+          onChanged={changed}
+          onProgressChanged={progress.reload}
+        />
+      )}
     </div>
   );
 }
 
 function MonthView({
   data,
+  progress,
   onChanged,
+  onProgressChanged,
 }: {
   readonly data: HabitsMonthDto;
+  readonly progress: ProgressMonthDto | null;
   readonly onChanged: (startDate?: string) => void;
+  readonly onProgressChanged: () => void;
 }) {
-  const isPast = data.month < data.today.slice(0, 7);
+  const current = data.today.slice(0, 7);
+  const isPast = data.month < current;
+  const started = data.month <= current;
+  const empty = data.habits.length === 0;
+  const [configuring, setConfiguring] = useState(empty);
   return (
     <>
-      {data.habits.length === 0 ? (
+      {empty ? (
         <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
           Nenhum hábito neste mês.
           {isPast ? '' : ' Adicione o primeiro abaixo para começar a acompanhar.'}
@@ -85,6 +118,7 @@ function MonthView({
       ) : (
         <>
           <ScoreCard data={data} />
+          {progress !== null && <PreviousChange data={progress} />}
           <section
             aria-labelledby="habit-grid-title"
             className="rounded-xl border border-border bg-card p-4"
@@ -94,20 +128,82 @@ function MonthView({
             </h3>
             <HabitGrid habits={data.habits} />
           </section>
-          {data.open && data.month <= data.today.slice(0, 7) && (
-            <DayCorrection data={data} onChanged={() => onChanged()} />
-          )}
         </>
       )}
-      {!isPast && <HabitSettings habits={data.habits} onChanged={onChanged} />}
+      {progress !== null && (
+        <>
+          <TargetsCard data={progress} />
+          <BooksCard data={progress} />
+        </>
+      )}
+      {!empty && data.open && started && (
+        <DayCorrection data={data} onChanged={() => onChanged()} />
+      )}
+      {!empty && started && progress !== null && (
+        <>
+          <EvidenceCard data={progress} habits={data.habits} onChanged={onProgressChanged} />
+          <MonthReview month={data.month} review={progress.review} onChanged={onProgressChanged} />
+        </>
+      )}
+      {!isPast && (
+        <Button
+          type="button"
+          variant="outline"
+          aria-expanded={configuring}
+          onClick={() => setConfiguring(!configuring)}
+        >
+          Configurar hábitos e metas
+        </Button>
+      )}
+      {!isPast && configuring && (
+        <Settings
+          data={data}
+          progress={progress}
+          onChanged={onChanged}
+          onProgressChanged={onProgressChanged}
+        />
+      )}
       <details className="rounded-xl border border-border bg-card p-4 text-sm">
         <summary className="min-h-11 cursor-pointer font-medium">Como a nota é calculada</summary>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-muted-foreground">
-          {data.limitations.map((text) => (
+          {[...data.limitations, ...(progress?.limitations ?? [])].map((text) => (
             <li key={text}>{text}</li>
           ))}
         </ul>
       </details>
+    </>
+  );
+}
+
+const NO_COURSES: readonly CourseDto[] = [];
+
+function Settings({
+  data,
+  progress,
+  onChanged,
+  onProgressChanged,
+}: {
+  readonly data: HabitsMonthDto;
+  readonly progress: ProgressMonthDto | null;
+  readonly onChanged: (startDate?: string) => void;
+  readonly onProgressChanged: () => void;
+}) {
+  const courses = useLifeResource((signal) => studiesApi.courses(signal), []);
+  const active = courses.data?.filter((course) => course.status !== 'dropped') ?? NO_COURSES;
+  return (
+    <>
+      {courses.status === 'error' && (
+        <p role="alert" className="text-sm text-destructive">
+          Matérias indisponíveis. {courses.error}{' '}
+          <button type="button" className="min-h-11 underline" onClick={courses.reload}>
+            Tentar novamente
+          </button>
+        </p>
+      )}
+      <HabitSettings habits={data.habits} courses={active} onChanged={onChanged} />
+      {progress !== null && (
+        <TargetSettings data={progress} courses={active} onChanged={onProgressChanged} />
+      )}
     </>
   );
 }

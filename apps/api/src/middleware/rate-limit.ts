@@ -70,6 +70,7 @@ const LIMITED_PATH_PREFIXES = [
   '/api/v1/finance-budgets/',
   '/api/v1/personal-records/',
   '/api/v1/habits/',
+  '/api/v1/progress/',
 ] as const;
 
 function isRegisteredApiPath(path: string): boolean {
