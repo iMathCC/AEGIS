@@ -17,6 +17,7 @@ import { DayTasksSection } from './DayTasksSection';
 import { NextActionSection, OtherPriorities } from './PrioritySections';
 import { ACTION_CLASS } from './styles';
 import { deriveAttention, isoWeekdayOf } from './attention';
+import { HabitsToday } from '@/features/habits/HabitsToday';
 import { LifeToday } from './LifeToday';
 import { QuickCapture } from './QuickCapture';
 import { OnboardingGuide } from './OnboardingGuide';
@@ -155,6 +156,8 @@ export function TodayPage({ timezone }: TodayPageProps) {
           </Link>
         </div>
       </section>
+
+      <HabitsToday today={today.today} />
 
       <OnboardingGuide
         hasGoals={goals.length > 0}

@@ -17,6 +17,7 @@ import { authRoutes } from './modules/auth/routes';
 import { exportRoutes } from './modules/export/routes';
 import { executionRoutes } from './modules/execution/routes';
 import { goalsRoutes } from './modules/goals/routes';
+import { habitRoutes } from './modules/habits/routes';
 import { healthRoutes } from './modules/health/routes';
 import { intelligenceRoutes } from './modules/intelligence/routes';
 import { lifeRoutes } from './modules/life/routes';
@@ -71,6 +72,7 @@ function createApp() {
   app.route('/api/v1/weekly-plan', weeklyPlanRoutes);
   app.route('/api/v1/finance-budgets', financeBudgetRoutes);
   app.route('/api/v1/personal-records', personalRecordRoutes);
+  app.route('/api/v1/habits', habitRoutes);
 
   app.notFound((c) => {
     return c.json(

@@ -53,3 +53,23 @@ VALUES (
   'weekly',
   '{"pagesPerWeek":50}'
 );
+
+INSERT INTO habits (id, name, minimum, position, start_date)
+VALUES ('01f70000-0000-7000-8000-000000000040', 'Hábito fictício', '10 minutos', 1, '2026-11-01');
+
+INSERT INTO habit_rules (id, habit_id, effective_from, weight, rest_mask)
+VALUES (
+  '01f70000-0000-7000-8000-000000000041',
+  '01f70000-0000-7000-8000-000000000040',
+  '2026-11',
+  2,
+  1
+);
+
+INSERT INTO habit_logs (id, habit_id, local_date, state)
+VALUES (
+  '01f70000-0000-7000-8000-000000000042',
+  '01f70000-0000-7000-8000-000000000040',
+  '2026-11-02',
+  'done'
+);

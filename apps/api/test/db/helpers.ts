@@ -18,6 +18,7 @@ import d55AuthRecoveryMigration from '../../migrations/0014_black_thunderbolts.s
 import weeklyPlansMigration from '../../migrations/0015_empty_mercury.sql?raw';
 import financeBudgetsMigration from '../../migrations/0016_sparkling_outlaw_kid.sql?raw';
 import personalRecordsMigration from '../../migrations/0017_remarkable_the_initiative.sql?raw';
+import habitsMigration from '../../migrations/0019_clumsy_mandroid.sql?raw';
 import sessionBrowserMigration from '../../migrations/0018_session_browser_summary.sql?raw';
 
 export type Binding = string | number | null | Uint8Array | ArrayBuffer;
@@ -36,6 +37,9 @@ export function testDb(): D1Database {
 // Ordem inversa das dependências: filhos antes dos pais, para que o DROP não
 // viole FKs remanescentes. Inclui as tabelas da migração 0003.
 const DROP_ORDER = [
+  'habit_logs',
+  'habit_rules',
+  'habits',
   'personal_records',
   'finance_budgets',
   'weekly_plan_items',
@@ -363,10 +367,21 @@ export async function applySessionBrowserMigration(): Promise<void> {
   await applyMigration(sessionBrowserMigration);
 }
 
-/** Schema completo até a entrega atual. */
-export async function applyCurrentSchema(): Promise<void> {
+/** Schema completo até a migração 0018. */
+export async function applySessionBrowserSchema(): Promise<void> {
   await applyPersonalRecordsSchema();
   await applySessionBrowserMigration();
+}
+
+/** Apenas a migração 0019, para testes de upgrade a partir da migração 0018. */
+export async function applyHabitsMigration(): Promise<void> {
+  await applyMigration(habitsMigration);
+}
+
+/** Schema completo até a entrega atual. */
+export async function applyCurrentSchema(): Promise<void> {
+  await applySessionBrowserSchema();
+  await applyHabitsMigration();
 }
 
 export async function all<T>(sql: string, ...values: Binding[]): Promise<T[]> {

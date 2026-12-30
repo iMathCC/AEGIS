@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import type { ReviewSectionItem, WeeklyReflections, WeeklyReviewDto } from '@personal-os/shared';
 import { formatMetricValue, formatTrend, metricLabel } from '@/features/intelligence/format';
 import { WeeklyPriorities } from '@/features/weekly-plan/WeeklyPriorities';
+import { ReviewTabs } from '@/features/habits/ReviewTabs';
 import { LifeWeek } from './LifeWeek';
 import { useReview } from './use-review';
 
@@ -116,7 +117,10 @@ export function ReviewPage({ timezone }: ReviewPageProps) {
           A revisão é calculada a partir de registros reais, usando a semana local da conta (
           {timezone}). Fatos, tendências e limitações aparecem separadamente das reflexões manuais.
         </p>
-        <div className="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label="Semana">
+        <div className="mt-4">
+          <ReviewTabs />
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Semana">
           <Button
             type="button"
             variant={isCurrent ? 'default' : 'outline'}

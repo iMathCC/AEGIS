@@ -15,6 +15,7 @@ const FIRST = [
   'GET /intelligence/next-actions',
   'GET /intelligence/dashboard',
   'GET /weekly-plan',
+  'GET /habits/today',
 ];
 const LATER = [
   'GET /planning/capacity/profile',

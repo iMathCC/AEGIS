@@ -58,8 +58,8 @@ test('o ensaio acusa a tabela que ficou sem dados', () => {
   assert.deepEqual(ops.emptyTables(counts), ['weekly_plans']);
 });
 
-test('nenhuma tabela já aplicada em produção consta como pendente', () => {
-  assert.deepEqual(ops.PENDING_TABLES, []);
+test('só as tabelas da migration ainda não aplicada em produção constam como pendentes', () => {
+  assert.deepEqual(ops.PENDING_TABLES, ['habits', 'habit_rules', 'habit_logs']);
 });
 
 test('restaura backup comum só completo e aceita o anterior a uma migration', () => {

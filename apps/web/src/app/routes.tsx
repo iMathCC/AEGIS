@@ -141,6 +141,11 @@ const StrategyPage = lazyPage(
   'StrategyPage',
 );
 const ReviewPage = lazyPage('/revisao', () => import('@/features/review/ReviewPage'), 'ReviewPage');
+const HabitsMonthPage = lazyPage(
+  '/revisao/mes',
+  () => import('@/features/habits/HabitsMonthPage'),
+  'HabitsMonthPage',
+);
 const WeeklyPlanPage = lazyPage(
   '/planejamento/semana',
   () => import('@/features/weekly-plan/WeeklyPlanPage'),
@@ -249,6 +254,7 @@ function PageRoutes({ account, onSignOut, onAccountRefresh }: AppRoutesProps) {
       <Route path="/desempenho/revisões" element={<PerformanceReviewsPage />} />
       <Route path="/adaptacao" element={<AdaptationPage />} />
       <Route path="/revisao" element={<ReviewPage timezone={account.user.timezone} />} />
+      <Route path="/revisao/mes" element={<HabitsMonthPage timezone={account.user.timezone} />} />
       <Route path="/estrategia" element={<StrategyPage />} />
       <Route path="/planejamento" element={<PlanningPage />} />
       <Route path="/planejamento/semana" element={<WeeklyPlanPage />} />

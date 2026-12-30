@@ -49,6 +49,8 @@ async function seedRecords(page: Page): Promise<void> {
         dueDate: day(index - 2),
         projectId: project.id,
       });
+    for (const name of ['Leitura', 'Estudo', 'Inglês', 'Treino'])
+      await post('/habits', { name, minimum: '10 minutos', weight: 2, restDays: [0] });
     const account = await post('/life/finance/accounts', { name: 'Conta', type: 'checking' });
     const book = await post('/life/reading/materials', { title: 'Livro sintético' });
     for (let ago = 0; ago < 6; ago += 1) {
