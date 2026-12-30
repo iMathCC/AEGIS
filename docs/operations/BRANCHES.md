@@ -120,3 +120,12 @@ Branches remotas redundantes. Para recriar qualquer uma: `git branch <nome> <sha
 | `reconciliation/d1-phase-2b3-planning-life` | `1e92ea2` | Idem. |
 | `reconciliation/d1-phase-2b4-observations` | `f4c6b56` | Idem. |
 | `docs/d2-g1-production-readonly` | `7bae637` | 1 commit de documentação obsoleto (o deploy citado consta no plano de release). |
+
+## Remoção de 2026-12-30 (autorizada pelo proprietário)
+
+Branches remotas que ficaram depois dos merges dos PRs #171 e #173. As duas estão contidas na `main`; `git branch <nome> <sha>` recria qualquer uma.
+
+| Branch | Ponta (SHA) | Onde | Motivo |
+|---|---|---|---|
+| `feat/tracker-diario` | `bbb27a558c85` | remota | Contida na `main` (PR #171). |
+| `feat/conector-claude` | `ca050e16d391` | remota | Contida na `main` (PR #173). |
