@@ -149,7 +149,7 @@ Código local, código no GitHub, código implantado e estado do D1 são coisas 
 
 # 8. Dependências e segurança contínua
 
-- CI roda `npm audit --audit-level=high`; CodeQL e Dependabot estão ativos (gratuitos). O audit está zerado (26/12/2026) com um override de `glob` para o `workbox-build`; remova-o quando o `workbox-build` passar a exigir uma versão corrigida, conferindo o precache (`npm run verify:pwa`). Não use `--force` sem avaliar.
+- CI roda `npm audit --audit-level=high`; CodeQL e Dependabot estão ativos (gratuitos). O audit está zerado (01/01/2027) com dois overrides, só de ferramentas de desenvolvimento: `glob` para o `workbox-build` e `ws` para o `miniflare`. Remova cada um quando o pacote que o usa passar a exigir uma versão corrigida, conferindo o precache (`npm run verify:pwa`) e a suíte da API. Não use `--force` sem avaliar.
 - Auditorias de código periódicas: SQL parametrizado, XSS, autorização por rota, cookies, segredos, CI, erros. Registrar achados e correções em `docs/quality/`.
 - Rotina de operação (backup, saúde da produção, recuperação de acesso): `docs/operations/OPERACAO_DIARIA.md`. Um workflow agendado verifica a produção a cada 6 horas.
 
